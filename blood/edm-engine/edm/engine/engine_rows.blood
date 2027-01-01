@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The list's rows in the window's words, as `edm_window_rows` and `edm_window_places` of
-//! `crates/edm-window-abi/src/lib.rs` hand them over, from the rows as saved.
+//! rows are saved from the rows.
 
 namespace edm.engine
 

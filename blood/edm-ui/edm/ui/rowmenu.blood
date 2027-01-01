@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! A row's right-click menu and the questions its items ask. Every word and rule is told by
-//! `crates/edm-window-abi/src/rowmenu.rs`, which lists the lines read here.
+//! lists the lines read here.
 
 namespace edm.ui
 

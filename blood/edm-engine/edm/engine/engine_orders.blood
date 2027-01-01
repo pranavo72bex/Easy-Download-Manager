@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What Properties' Save, the row menu and a queue's Start and Stop make of the list
-//! (`crates/edm-window-abi/src/properties.rs` and `rowmenu.rs`, with
+//! properties and rowmenu, with
 //! `crates/edm-core/src/queue/edit.rs` and `queues.rs`). Nothing is written here.
 
 namespace edm.engine

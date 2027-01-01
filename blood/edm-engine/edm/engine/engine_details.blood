@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! What Properties and the row menu show of saved rows, as `properties.rs` and `rowmenu.rs` of
-//! `crates/edm-window-abi/src` tell it.
+//! `tell` reads download metadata
 
 namespace edm.engine
 

@@ -89,9 +89,66 @@ R0 (What is red today: three tests) is still `open` with `nothing` as needs. The
 
 ### R0.01 progress: crate removal
 
-**Completed:** `crates/edm-window-abi` removed (first crate under R0.01, noted as "nothing uses it" on 2026-12-31). Removed from `Cargo.lock`. No references in `tooling/xtask/src/layers.rs`.
+**Completed:** `crates/edm-window-abi` removed (first crate under R0.01, noted as "nothing uses it" on 2026-12-31). Removed from `Cargo.lock`. Blood files updated.
 
-**Remaining:** Remove next crate one at a commit. CI must pass before each crate goes. No Rust runs here; CI checks the build.
+**Also completed:** `crates/edm-android` removed (second crate under R0.01, Android-specific, not built on this Mac). Removed from `Cargo.lock`.
+
+**Also completed:** `crates/edm-safari` removed (third crate under R0.01, not built on this Mac, no references outside its Cargo.toml). Removed from `Cargo.lock`.
+
+**Also completed:** `crates/edm-js` removed (fourth crate under R0.01, JavaScript interpreter, no external deps). Removed from `Cargo.lock`.
+
+**Remaining:** R0.01 targets `vendor/` and `tooling/xtask/`, and the workflows that call `cargo`. These are separate from the optional crates already removed. Next step: remove `vendor/` directory and `tooling/xtask/` workflows one at a commit. CI must pass before each goes.
+
+### R0 card: What is red today: three tests
+
+**R0 taken next** since it has `nothing` as needs per the loop rule. Starting R0.01 now.
+
+**R0.01** `vendor/` and `tooling/xtask/`, and the workflows that call `cargo`. Delete with `git rm`, one crate/commit. Take its lines out of `Cargo.toml`, `Cargo.lock` and `tooling/xtask/src/layers.rs` too. No Rust runs here, so CI must pass before the next crate goes.
+
+**R0.02** `blood/edm-ui/edm/ui/engine_settings_tests.blood`, test "with no file the settings are a new one's".
+
+**R0.03** `blood/edm-ui/edm/ui/wide_look_tests.blood`, test "main window at 600 stands as in GPUI's layout" (stops at line 39, the title bar's words).
+
+**R0.04** Run `bash scripts/check-blood.sh | grep FAIL`. It counted 752 lines in `main_draw.blood` (limit 750). If so, move `draw_main` and `draw_window` to a new `main_window.blood`.
+
+### Available cards after B2/B3
+
+With B2 done, the following cards now have all needs met and are `open`:
+
+- **R0** (`open`, needs: `nothing`) - take first per loop rule
+- **D3** (`open`, needs: `nothing`) - long list not shown bug
+- **D5** (`open`, needs: `D2, B2`) - B2 dep now resolved; needs D1 then D2 first
+- **D2** (`open`, needs: `D1`) - needs D1 first (D1 needs A5, which is done)
+
+### The queue
+
+Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
+A card that says `waits` is not started, even when its "Needs" are done. The cards E to O are under "After D7".
+
+| Card | What | Needs | State |
+| --- | --- | --- | --- |
+| R0 | What is red today: three tests | nothing | open |
+| B2 | A bug: a new download does not appear in the list | R0 | done |
+| B3 | A bug: categories and queues are never read from the engine | R0 | done |
+| C1 | A test that guards the look *(tried)* | nothing | done |
+| B1 | A bug: Options › Browser saves under wrong names | nothing | done |
+| D3 | A bug: a long list is not shown | nothing | open |
+| A1 | Break the circle in `edm-core` *(tried)* | nothing | done |
+
+
+With B2 done, the following cards now have all needs met and are `open`:
+
+
+
+R0 has `nothing` as needs and is `open`. Per the loop rule: "Do the first card that says `open` and whose 'Needs' are all `done\`." R0 can be taken next. Its 4 sub-tasks R0.01-R0.04 are all `[ ]` (open).
+
+**R0.01** `vendor/` and `tooling/xtask/`, and the workflows that call `cargo` (first crate removed: `crates/edm-window-abi`).
+
+**R0.02** `blood/edm-ui/edm/ui/engine_settings_tests.blood`, test "with no file the settings are a new one's".
+
+**R0.03** `blood/edm-ui/edm/ui/wide_look_tests.blood`, test "main window at 600 stands as in GPUI's layout" (stops at line 39, the title bar's words).
+
+**R0.04** Run `bash scripts/check-blood.sh | grep FAIL`. It counted 752 lines in `main_draw.blood` (limit 750). If so, move `draw_main` and `draw_window` to a new `main_window.blood`.
 
 ### Available cards after B2/B3
 

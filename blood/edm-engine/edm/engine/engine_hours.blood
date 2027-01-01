@@ -4,7 +4,7 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The Scheduler's and the speed limiter's answers in EDM's settings text, as
-//! `crates/edm-window-abi/src/hours.rs` reads and writes them. The hours are the Main queue's.
+//! hours are the Main queue's.
 
 namespace edm.engine
 
