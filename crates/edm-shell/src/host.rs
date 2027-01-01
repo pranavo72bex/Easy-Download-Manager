@@ -335,7 +335,7 @@ fn file_new(dir: &Path, name: &str, bytes: &[u8]) -> std::io::Result<Filed> {
 ///
 /// A failure comes back: the browser is about to be told the download has
 /// started, and with no app to consume the inbox it has not.
-fn launch_desktop() -> std::io::Result<()> {
+fn launch_desktop(hidden: bool) -> std::io::Result<()> {
     keep_pipes_from_children();
     let executable = std::env::current_exe()?;
     // Started by EDM's Safari extension (crates/edm-safari), this host runs in the
@@ -343,12 +343,13 @@ fn launch_desktop() -> std::io::Result<()> {
     // the system instead, as a person's click opens it, outside the sandbox.
     let sandboxed = std::env::var_os("APP_SANDBOX_CONTAINER_ID").is_some();
     if let Some(app) = opened_through_system(&executable, sandboxed) {
-        return crate::platform::programs::open_app(&app);
+        return crate::platform::programs::open_app(&app, hidden);
     }
     let start = |breakaway: bool| {
         let mut command = Command::new(&executable);
         command
             .arg("--desktop")
+            .args(hidden.then_some("--hidden"))
             .stdin(Stdio::null())
             .stdout(Stdio::null())
             .stderr(Stdio::null());
@@ -452,7 +453,7 @@ pub trait World {
     /// Whether an EDM is already there to take a download.
     fn app_running(&mut self) -> bool;
     /// Starts one.
-    fn launch(&mut self) -> std::io::Result<()>;
+    fn launch(&mut self, download: bool) -> std::io::Result<()>;
     /// Wakes a running EDM's inbox watcher, so a hand-off filed for it is
     /// read now rather than at its next poll. Nothing by default.
     fn ring(&mut self) {}
@@ -502,11 +503,11 @@ impl World for Here<'_> {
         self.started || crate::instance::running(self.home).unwrap_or(false)
     }
 
-    fn launch(&mut self) -> std::io::Result<()> {
+    fn launch(&mut self, download: bool) -> std::io::Result<()> {
         // An EDM started now would find the same lock it cannot take, and
         // stop; the browser must not be told it has the download.
         crate::instance::running(self.home)?;
-        launch_desktop()?;
+        launch_desktop(download && saved(self.home).general.compact_progress)?;
         self.started = true;
         Ok(())
     }

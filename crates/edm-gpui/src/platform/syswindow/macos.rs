@@ -30,6 +30,23 @@ pub fn hide(window: &Window) {
     }
 }
 
+/// Whether `window` can be kept above the others.
+pub fn can_keep_above(_: &Window) -> bool {
+    true
+}
+
+/// Keeps `window` above every other, or no longer (`-[NSWindow setLevel:]`).
+pub fn keep_above(window: &Window, above: bool) -> Result<(), Error> {
+    if let Some(ns_window) = ns_window(window) {
+        ns_window.setLevel(if above {
+            objc2_app_kit::NSFloatingWindowLevel
+        } else {
+            objc2_app_kit::NSNormalWindowLevel
+        });
+    }
+    Ok(())
+}
+
 /// Puts `window`'s top-left corner at (`x`, `y`), in the points of the
 /// screen whose top-left is (0, 0), as `ui.windows` reports where windows
 /// stand.

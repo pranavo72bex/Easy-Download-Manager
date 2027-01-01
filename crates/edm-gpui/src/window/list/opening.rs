@@ -130,9 +130,10 @@ pub(super) fn listen(hidden: bool, window: &mut Window, cx: &mut Context<Downloa
     // logoff, a shutdown or restart) quits GPUI from its own window, which
     // ends the process as soon as this returns. The downloads are stopped
     // and awaited here first, as Exit stops them.
-    cx.on_app_quit(|this, _| {
+    cx.on_app_quit(|this, cx| {
         if !this.questions.quit_asked {
             this.wind_down();
+            crate::window::sizes::keep(cx);
             this.questions.quit_asked = true;
         }
         async {}

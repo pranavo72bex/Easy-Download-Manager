@@ -2626,7 +2626,7 @@ def small_progress_window(origin, on):
               until(lambda: shows("told.bin")), said())
         pause(2)
         check("B46", "it says how far the download is",
-              any(re.match(r"^\d+%$", t) for t in edm.dialog_texts()), said())
+              any(re.match(r"^\d+\.\d%$", t) for t in edm.dialog_texts()), said())
         edm.click("Stop")
         stopped = edm.wait("told.bin", ("paused",), 10)
         check("B46", "its Stop stops the download, and the window stays with Resume",

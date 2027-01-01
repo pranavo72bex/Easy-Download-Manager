@@ -16,7 +16,7 @@ use std::sync::{Arc, Mutex};
 use edm_core::{AddOptions, State};
 use edm_desktop_base::i18n::{t, tf};
 use edm_desktop_base::project;
-use edm_shell::app::update::Update;
+use edm_shell::app::update::{silent, Installer, Update};
 use gpui::{
     div, prelude::*, size, App, Bounds, Context, KeyDownEvent, SharedString, WeakEntity, Window,
     WindowBounds, WindowOptions,
@@ -369,7 +369,7 @@ impl Downloads {
 
     /// The weekly update check: about once a week, where turned on, a look
     /// for a newer EDM, and About opened to offer it when there is one.
-    /// Nothing is installed without the person.
+    /// Nothing is installed without the person, or their having said so in Options.
     pub(crate) fn weekly_update(&mut self, cx: &mut Context<Self>) {
         // Due again a week after the last, however long EDM has been running:
         // the time of the last check is what decides.
@@ -390,12 +390,57 @@ impl Downloads {
         {
             edm_shell::app::update::fresh_rules(&self.backend);
         }
-        if self.threads.weekly_pending
-            && matches!(*edm_core::lock(&self.threads.checked), Update::Newer(..))
-        {
+        if self.threads.weekly_pending {
+            let found = edm_core::lock(&self.threads.checked).clone();
+            let Update::Newer(version, installer) = found else {
+                return;
+            };
             self.threads.weekly_pending = false;
-            self.open_about(false, cx);
+            let general = self.backend.settings().general;
+            match installer {
+                Some(installer) if general.install_updates && silent::possible() => {
+                    self.prepare_update(version, installer, cx);
+                }
+                _ => self.open_about(false, cx),
+            }
         }
+    }
+
+    /// The update made ready for EDM's next start (Options › General); offered in About, as
+    /// without that, where it could not be.
+    fn prepare_update(&mut self, version: String, installer: Installer, cx: &mut Context<Self>) {
+        let (tell, told) = async_channel::bounded(1);
+        silent::prepare(
+            &self.backend,
+            version.clone(),
+            installer,
+            self.threads.checked.clone(),
+            move |made| {
+                let _ = tell.try_send(made);
+            },
+        );
+        cx.spawn(async move |this, cx| {
+            let Ok(made) = told.recv().await else {
+                return;
+            };
+            let _ = this.update(cx, |this, cx| {
+                match made {
+                    Ok(()) => {
+                        this.say(project::update_words(
+                            &Update::Ready(version),
+                            env!("CARGO_PKG_VERSION"),
+                        ));
+                        this.refresh_about(cx);
+                    }
+                    Err(e) => {
+                        edm_core::note!(warn, "EDM: the update could not be made ready: {e}");
+                        this.open_about(false, cx);
+                    }
+                }
+                cx.notify();
+            });
+        })
+        .detach();
     }
 
     /// EDM's update, downloaded and checked against its release's digest:

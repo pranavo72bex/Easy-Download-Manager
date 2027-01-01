@@ -11,11 +11,14 @@
 //! there is no server to run; it is believed only with the project's
 //! signature beside it ([`SIGNING_KEY`]). When a newer one is
 //! out, a presentation offers to download the installer for this machine, as
-//! any other download in its own queue; the person opens it when they choose. Reading the manifest,
+//! any other download in its own queue; the person opens it when they choose, or has EDM make it
+//! ready for its next start ([`silent`]). Reading the manifest,
 //! the version, the installer and its digest, and the rules are the
 //! application's; what is said of an [`Update`] is the presentation's.
 
 use std::sync::{Arc, Mutex};
+
+pub mod silent;
 
 /// Where a release's notes may be: its page on the project's releases.
 pub const NOTES: &str = "https://github.com/pranavo72bex/Easy-Download-Manager/releases/tag/";
@@ -145,6 +148,8 @@ pub enum Update {
     /// A later version, and the installer for this machine when the
     /// release lists one with its digest.
     Newer(String, Option<Installer>),
+    /// A later version, made ready with nobody asked: EDM is it from its next start.
+    Ready(String),
     /// The update server answered that it has no release at all: nothing
     /// to update to, which is not a failure to reach it.
     NoRelease,
@@ -274,10 +279,11 @@ pub fn rules_in(manifest: &str, prefix: &str) -> Option<RulesEntry> {
 /// The lower-case hex SHA-256 of `bytes`.
 fn sha256_hex(bytes: &[u8]) -> String {
     use sha2::{Digest as _, Sha256};
-    Sha256::digest(bytes)
-        .iter()
-        .map(|b| format!("{b:02x}"))
-        .collect()
+    hex(&Sha256::digest(bytes))
+}
+
+fn hex(digest: &[u8]) -> String {
+    digest.iter().map(|b| format!("{b:02x}")).collect()
 }
 
 /// Fetches the rules document `entry` names and keeps it in `home` when it is the digest the
@@ -376,7 +382,9 @@ pub fn check(
             if let Some(entry) = rules_in(&text, RELEASES) {
                 let _ = fetch_rules(&client, &entry, &crate::settings::home()).await;
             }
-            Ok(if newer(&published, running) {
+            Ok(if silent::is_ready(&published) {
+                Update::Ready(published)
+            } else if newer(&published, running) {
                 // Offered only with its digest: an installer that cannot be
                 // checked is left to the releases page.
                 let installer = installer_in(

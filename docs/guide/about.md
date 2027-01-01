@@ -38,7 +38,12 @@ away, and **Install now**, which opens the installer and then exits EDM
 second button is **Open folder**, which shows the downloaded file.
 
 With **Options › General › Check for updates weekly** on, EDM checks by
-itself once a week and opens About EDM when a newer version is out.
+itself once a week and opens About EDM when a newer version is out. With
+**Install updates automatically** on as well, EDM downloads and checks the
+newer version in the background instead, and the status bar says "EDM … is
+ready. It starts the next time you open EDM." The EDM that is running is not
+touched. That switch is there for the AppImage on Linux and for EDM installed
+by its setup on Windows.
 
 **Escape** closes the window.
 

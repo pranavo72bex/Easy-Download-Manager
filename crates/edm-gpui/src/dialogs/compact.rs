@@ -14,13 +14,14 @@ use edm_desktop_base::format;
 use edm_desktop_base::i18n::{t, tf};
 use edm_shell::app::rules::GoOn;
 use gpui::{
-    canvas, div, point, prelude::*, size, App, Bounds, Context, FontWeight, WeakEntity, Window,
-    WindowBounds, WindowOptions,
+    canvas, div, point, prelude::*, size, svg, App, Bounds, Context, FontWeight, WeakEntity,
+    Window, WindowBounds, WindowOptions,
 };
 
 use crate::widgets::{native, space};
 use crate::window::list::Downloads;
 use crate::window::screen::{Screen, Screens};
+use crate::window::sizes;
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
@@ -53,6 +54,18 @@ impl Compact {
             0.0
         };
         keep(&mut self.speeds, Instant::now(), speed);
+    }
+
+    /// Keeps the window above every other one, or no longer, and says so if it cannot.
+    fn pin(&mut self, window: &Window, cx: &mut Context<Self>) {
+        let _ = self.view.update(cx, |view, cx| {
+            let above = !sizes::compact_on_top(cx);
+            match crate::platform::syswindow::keep_above(window, above) {
+                Ok(()) => sizes::set_compact_on_top(above, cx),
+                Err(e) => view.say(e.to_string()),
+            }
+            cx.notify();
+        });
     }
 
     /// Stop, or Resume: asked first where the schedule holds it.
@@ -132,6 +145,57 @@ fn graph(speeds: Vec<(Instant, f64)>, colour: gpui::Hsla) -> impl IntoElement {
     .size_full()
 }
 
+/// How much of each of the download's parts is done.
+fn parts(shares: Vec<f32>) -> impl IntoElement {
+    div()
+        .flex()
+        .map(crate::window::mirror::row)
+        .gap(px(space::XXS))
+        .children(shares.into_iter().map(|share| {
+            div()
+                .flex_1()
+                .h(px(16.0))
+                .rounded(px(3.0))
+                .bg(crate::window::table::block_colour(share))
+        }))
+}
+
+impl Compact {
+    /// The button that keeps this window over other programs' (issue 416), lit while it does.
+    fn pin_button(&self, on: bool, theme: Theme, cx: &Context<Self>) -> gpui::AnyElement {
+        let words = t("Always on top");
+        let (face, ink) = if on {
+            (theme.accent, theme.on_accent)
+        } else {
+            (theme.control, theme.text)
+        };
+        div()
+            .id("on-top")
+            .tab_index(0)
+            .focus_visible(move |s| s.border_2().border_color(theme.ring(on)))
+            .flex_none()
+            .size(px(24.0))
+            .mx(px(space::S))
+            .rounded_full()
+            .flex()
+            .items_center()
+            .justify_center()
+            .bg(face)
+            .hover(move |b| b.bg(theme.answering(face, crate::window::theme::HOVERED)))
+            .tooltip(move |window, cx| {
+                gpui_component::tooltip::Tooltip::new(words).build(window, cx)
+            })
+            // Its own click: not the bar's, whose press moves the window.
+            .on_mouse_down(gpui::MouseButton::Left, |_, _, cx| cx.stop_propagation())
+            .on_click(cx.listener(|this, _, window, cx| this.pin(window, cx)))
+            .child(self.screen.mark(
+                words,
+                svg().path("icons/pin.svg").size(px(16.0)).text_color(ink),
+            ))
+            .into_any_element()
+    }
+}
+
 impl Render for Compact {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         let theme = Theme::of(window.appearance());
@@ -145,6 +209,7 @@ impl Render for Compact {
             return div().size_full().bg(theme.window).into_any_element();
         };
         let running = view.running_rows();
+        let on = sizes::compact_on_top(cx);
         let at = running.iter().position(|r| r.id == row.id);
         let several = running.len() > usize::from(at.is_some());
         // The button goes with the second download: the window takes its keys back, for Escape.
@@ -158,30 +223,47 @@ impl Render for Compact {
 
         let name = edm_shell::app::names::name_of(&row);
         let p = &row.progress;
-        let percent = edm_desktop_base::progress::percent_of(p.downloaded, p.total);
-        let title = tf("Download progress — {}", &[&name]);
+        let percent = edm_desktop_base::progress::percent_text(p.downloaded, p.total);
+        let going = row.state == State::Running;
+        // The status as the list says it, up to what follows its first word or words: how far a
+        // stopped one got stands below.
+        let status = edm_desktop_base::rows::status_of(&row);
+        let (word, more) = status.split_once(" · ").unwrap_or((&status, ""));
+        let title = tf(
+            "Download progress — {}",
+            &[&if going { t("Downloading") } else { word }],
+        );
         crate::window::screen::set_title(
             window,
-            &match percent {
-                Some(n) => format!("{n}% {title}"),
+            &match &percent {
+                Some(n) => format!("{n} {title}"),
                 None => title.clone(),
             },
             cx,
         );
-        let going = row.state == State::Running;
         let now = if going {
             let mut words = vec![format::rate(p.speed)];
             words.extend(p.eta.map(|eta| tf("{} left", &[&format::span(eta)])));
             words.join(" · ")
         } else {
-            edm_desktop_base::rows::status_of(&row)
+            // "Stopped · 64%": its percentage is already beside this.
+            more.trim_end_matches(|c: char| c.is_ascii_digit() || c == '%')
+                .to_string()
         };
         let fetched = match p.total {
             Some(total) => format!("{} / {}", format::bytes(p.downloaded), format::bytes(total)),
             None => format::bytes(p.downloaded),
         };
-        let shares = crate::window::table::shares(&row);
         let paused = row.state == State::Paused;
+
+        let pin = crate::platform::syswindow::can_keep_above(window)
+            .then(|| self.pin_button(on, theme, cx));
+        // In the title bar where EDM draws it, else beside the name.
+        let (in_bar, beside) = if native::draws_bar(window) {
+            (pin, None)
+        } else {
+            (None, pin)
+        };
 
         let line = || {
             div()
@@ -191,7 +273,7 @@ impl Render for Compact {
                 .justify_between()
                 .gap(px(space::M))
         };
-        native::dialog("compact", title, theme, cx, window)
+        native::dialog_pinned("compact", title, in_bar, theme, cx, window)
             .track_focus(&self.focus)
             .flex()
             .flex_col()
@@ -216,7 +298,8 @@ impl Render for Compact {
                                                 .update(cx, |view, cx| view.next_compact(cx));
                                         })),
                                 )
-                            }),
+                            })
+                            .children(beside),
                     )
                     .child(
                         line()
@@ -225,23 +308,11 @@ impl Render for Compact {
                                 div()
                                     .text_size(px(native::FIGURE_TEXT))
                                     .font_weight(FontWeight::SEMIBOLD)
-                                    .child(screen.label(format!("{n}%")))
+                                    .child(screen.label(n))
                             }))
                             .child(screen.label(now)),
                     )
-                    .child(
-                        div()
-                            .flex()
-                            .map(crate::window::mirror::row)
-                            .gap(px(space::XXS))
-                            .children(shares.into_iter().map(|share| {
-                                div()
-                                    .flex_1()
-                                    .h(px(16.0))
-                                    .rounded(px(3.0))
-                                    .bg(crate::window::table::block_colour(share))
-                            })),
-                    )
+                    .child(parts(crate::window::table::shares(&row)))
                     .child(
                         div()
                             .flex_1()
@@ -295,7 +366,13 @@ pub fn open(
         return;
     }
     let (width, height) = native::WindowSize::Compact.here();
-    let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
+    let least = size(px(300.0), px(220.0));
+    let mut wanted =
+        sizes::left(sizes::COMPACT, Some(least), cx).unwrap_or(size(px(width), px(height)));
+    if let Some(display) = cx.primary_display() {
+        wanted = wanted.min(&display.bounds().size);
+    }
+    let bounds = Bounds::centered(None, wanted, cx);
     crate::window::screen::open_window(
         cx,
         WindowOptions {
@@ -306,7 +383,7 @@ pub fn open(
             }),
             focus: false,
             is_resizable: true,
-            window_min_size: Some(size(px(300.0), px(220.0))),
+            window_min_size: Some(least),
             ..Default::default()
         },
         move |window, cx| {
@@ -320,6 +397,12 @@ pub fn open(
                     cx.notify();
                 })
                 .detach();
+                if sizes::compact_on_top(cx) {
+                    // Once it is on the screen: a window manager ignores it before.
+                    window.on_next_frame(|window, _| {
+                        let _ = crate::platform::syswindow::keep_above(window, true);
+                    });
+                }
                 let focus = cx.focus_handle();
                 window.focus(&focus, cx);
                 Compact {
@@ -331,6 +414,7 @@ pub fn open(
                     next: cx.focus_handle().tab_index(0).tab_stop(true),
                 }
             });
+            sizes::watch(sizes::COMPACT, wanted, &compact, window, cx);
             native::close_is_cancel(&compact, window, cx);
             cx.new(|cx| gpui_component::Root::new(compact, window, cx))
         },

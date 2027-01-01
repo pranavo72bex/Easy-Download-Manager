@@ -207,7 +207,7 @@ impl Downloads {
     /// A download handed over by the browser, routed by the application
     /// (`Hands::next`): Download details for it, the question for an
     /// address already listed, or added straight in.
-    fn take_handed(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn take_handed(&mut self, cx: &mut Context<Self>) {
         use edm_shell::app::handoff::{Asking, Route};
         let asking = if self.questions.handed_open {
             Asking::Busy
@@ -215,10 +215,20 @@ impl Downloads {
             Asking::Free
         };
         let settings = self.backend.settings();
+        let arrived = edm_core::lock(&self.backend.handed).len() > self.questions.handed_left;
         let route =
             self.session
                 .hands
                 .next(&self.backend, &settings, &self.rows, asking, Instant::now());
+        self.questions.handed_left = edm_core::lock(&self.backend.handed).len();
+        // The small progress window or a question's own says what became of it: the main window
+        // only where Options has no such window, or it alone can say (issue 416).
+        let alone = matches!(route, Route::Listed { .. } | Route::Added(Err(_)));
+        if alone || arrived && !settings.general.compact_progress {
+            self.port
+                .show_asked
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         let me = cx.entity().downgrade();
         match route {
             Route::Nothing | Route::Again => {}

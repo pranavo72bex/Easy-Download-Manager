@@ -294,6 +294,18 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
             true,
             |s| s.general.check_updates = !s.general.check_updates,
         );
+        // Only where this copy of EDM can be: elsewhere About offers the update.
+        if edm_shell::app::update::silent::possible() {
+            check(
+                p,
+                cx,
+                "install-updates",
+                t("Install updates automatically"),
+                s.general.install_updates,
+                s.general.check_updates,
+                |s| s.general.install_updates = !s.general.install_updates,
+            );
+        }
     }
 }
 

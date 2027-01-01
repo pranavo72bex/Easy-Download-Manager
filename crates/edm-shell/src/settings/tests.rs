@@ -1790,6 +1790,7 @@ const A_FULL_FILE: &str = r#"{
     "watch_clipboard": true,
     "start_on_login": false,
     "check_updates": true,
+    "install_updates": true,
     "language": "de",
     "show_complete": false,
     "compact_progress": true,

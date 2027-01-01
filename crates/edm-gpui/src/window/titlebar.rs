@@ -41,15 +41,18 @@ use search::{search_box, search_focused};
 /// A dialog's bar head: the dialog's title with minimize, maximize (restore) and close,
 /// like the home screen's top bar. On Windows the system's title bar is transparent so
 /// this is the single bar; on Linux EDM draws the frame so this is the single bar too.
-/// macOS keeps the system's title bar and is not touched here.
+/// macOS keeps the system's title bar and is not touched here. `pin`, a button of the window's
+/// own, stands where maximize would (a double-click on the bar still maximizes).
 pub(crate) fn dialog_bar_head(
     title: SharedString,
     theme: Theme,
     layout: Option<gpui::WindowButtonLayout>,
     window: &Window,
+    pin: Option<gpui::AnyElement>,
     on_close: impl Fn(&mut gpui::Window, &mut gpui::App) + 'static + Clone,
 ) -> gpui::Div {
-    let (leading, trailing) = dialog_window_buttons(theme, layout, window, on_close.clone());
+    let maximizes = pin.is_none();
+    let (leading, trailing) = dialog_window_buttons(theme, layout, window, maximizes, on_close);
     div()
         .h(px(height()))
         .flex_none()
@@ -78,6 +81,7 @@ pub(crate) fn dialog_bar_head(
                         .child(title),
                 ),
         )
+        .children(pin)
         .children(trailing)
 }
 
@@ -88,9 +92,10 @@ pub(crate) fn dialog_window_buttons(
     theme: Theme,
     layout: Option<gpui::WindowButtonLayout>,
     window: &Window,
+    maximizes: bool,
     on_close: impl Fn(&mut gpui::Window, &mut gpui::App) + 'static + Clone,
 ) -> (Vec<gpui::AnyElement>, Vec<gpui::AnyElement>) {
-    buttons::dialog_window_buttons(theme, layout, window, on_close)
+    buttons::dialog_window_buttons(theme, layout, window, maximizes, on_close)
 }
 
 /// Whether the top bar is always the window's title bar (macOS, Windows). On Linux it is

@@ -183,6 +183,7 @@ pub fn tab_settings(tab: Tab) -> Vec<&'static str> {
             "theme",
             "start_on_login",
             "check_updates",
+            "install_updates",
             "sound_on_complete",
             "sound_on_failure",
             "mica",

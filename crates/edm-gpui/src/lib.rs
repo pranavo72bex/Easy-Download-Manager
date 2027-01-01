@@ -61,7 +61,7 @@ pub fn set_keyboard_requester(requester: fn(Keyboard)) {
 /// this thread. The desktop's `main` hands GPUI's own platform for the computer
 /// (`gpui_platform::application`); a phone hands its own.
 pub fn run_app(args: &[String], application: impl FnOnce() -> gpui::Application) {
-    let args = args.to_vec();
+    let mut args = args.to_vec();
     // What the command line asks for, read once (`edm_desktop_base::modes`).
     // Every way EDM runs with no window ends here: the browser's host, the
     // warm page reader, --version, --help, the command-line client,     // --register and --unregister, a typo.
@@ -71,6 +71,13 @@ pub fn run_app(args: &[String], application: impl FnOnce() -> gpui::Application)
             return;
         }
         std::process::exit(code);
+    }
+
+    use edm_shell::app::update::silent::{at_start, Start};
+    match at_start(&args, env!("CARGO_PKG_VERSION")) {
+        Start::Asked => {}
+        Start::Hidden => args.push("--hidden".into()),
+        Start::Installing => return,
     }
 
     let handed = edm_shell::shell::orders(&args);

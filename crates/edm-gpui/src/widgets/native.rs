@@ -510,7 +510,28 @@ pub fn dialog_back<V: CloseButton>(
     cx: &gpui::Context<V>,
     window: &mut gpui::Window,
 ) -> Stateful<Div> {
-    dialog_with(id, label, back, true, theme, cx, window)
+    dialog_with(id, label, back, true, None, theme, cx, window)
+}
+
+/// Whether EDM draws `window`'s title bar: Windows has no caption of its own (transparent title
+/// bar), Linux where EDM draws the frame; under a window manager's own title bar the head said the
+/// title twice (openbox, 2026-12-17). macOS keeps the system's.
+pub fn draws_bar(window: &gpui::Window) -> bool {
+    cfg!(target_os = "windows")
+        || cfg!(target_os = "linux") && crate::window::decorations::drawn_here(window)
+}
+
+/// [`dialog`] with `pin`, a button of the window's own, in its bar where maximize would be.
+pub fn dialog_pinned<V: CloseButton>(
+    id: impl Into<gpui::ElementId>,
+    label: impl Into<SharedString>,
+    pin: Option<gpui::AnyElement>,
+    theme: Theme,
+    cx: &gpui::Context<V>,
+    window: &mut gpui::Window,
+) -> Stateful<Div> {
+    let back = edm_desktop_base::i18n::t("Back");
+    dialog_with(id, label, back, true, pin, theme, cx, window)
 }
 
 /// [`dialog`] drawn as a phone's bottom sheet: no top bar, the caller's content sits over a scrim.
@@ -521,14 +542,25 @@ pub fn dialog_sheet<V: CloseButton>(
     cx: &gpui::Context<V>,
     window: &mut gpui::Window,
 ) -> Stateful<Div> {
-    dialog_with(id, label, SharedString::default(), false, theme, cx, window)
+    dialog_with(
+        id,
+        label,
+        SharedString::default(),
+        false,
+        None,
+        theme,
+        cx,
+        window,
+    )
 }
 
+#[allow(clippy::too_many_arguments)]
 fn dialog_with<V: CloseButton>(
     id: impl Into<gpui::ElementId>,
     label: impl Into<SharedString>,
     back: impl Into<SharedString>,
     bar: bool,
+    pin: Option<gpui::AnyElement>,
     theme: Theme,
     cx: &gpui::Context<V>,
     window: &mut gpui::Window,
@@ -549,13 +581,8 @@ fn dialog_with<V: CloseButton>(
         .size_full()
         .bg(theme.window);
     // A desktop dialog's bar head: title with minimize/maximize/restore/close, like the home
-    // screen's top bar. Windows draws no caption (transparent title bar), Linux draws the
-    // frame (client decorations); macOS keeps the system's title bar and is not touched here.
-    // On Linux only where EDM draws the frame: under a window manager's own title bar the head
-    // said the title twice (openbox, 2026-12-17).
-    let head = cfg!(target_os = "windows")
-        || cfg!(target_os = "linux") && crate::window::decorations::drawn_here(window);
-    if !crate::platform::ON_A_PHONE && head {
+    // screen's top bar.
+    if !crate::platform::ON_A_PHONE && draws_bar(window) {
         #[cfg(target_os = "linux")]
         window.set_client_inset(px(0.0));
         // The dialog's own Cancel, as Escape does: only a listener supplies a &mut Context<V>.
@@ -568,7 +595,8 @@ fn dialog_with<V: CloseButton>(
             theme,
             cx.button_layout(),
             window,
-            on_close.clone(),
+            pin,
+            on_close,
         ));
     }
     // A phone's dialog has no title bar of the system's: its own top bar names it, and its Back
