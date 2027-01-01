@@ -61,9 +61,12 @@ fn way() -> Option<Way> {
             .then_some(Way::Setup);
     }
     if cfg!(target_os = "macos") {
-        return crate::host::app_bundle(&exe)
-            .filter(|app| !crate::register::transient(&exe) && bundle::replaceable(app))
-            .map(Way::Bundle);
+        let app = crate::host::app_bundle(&exe)?;
+        if crate::register::transient(&exe) || !bundle::replaceable(&app) {
+            return None;
+        }
+        return (!bundle_keeps_data(&app, exe.parent()?, &crate::settings::home()))
+            .then_some(Way::Bundle(app));
     }
     if !cfg!(target_os = "linux") {
         return None;
@@ -74,6 +77,16 @@ fn way() -> Option<Way> {
             .map(PathBuf::from)
     };
     appimage(&var("APPIMAGE")?, &var("APPDIR")?, &exe).map(Way::Replace)
+}
+
+/// Portable copies get the manual offer. An explicitly chosen home inside the
+/// bundle must also be preserved, including when it is reached through a symlink.
+fn bundle_keeps_data(app: &Path, program_dir: &Path, home: &Path) -> bool {
+    crate::settings::portable_marker_dir(program_dir).is_some()
+        || home.starts_with(app)
+        || app
+            .canonicalize()
+            .is_ok_and(|app| home.canonicalize().is_ok_and(|home| home.starts_with(app)))
 }
 
 /// The AppImage `exe` runs from. An EDM started by another program's AppImage inherits that

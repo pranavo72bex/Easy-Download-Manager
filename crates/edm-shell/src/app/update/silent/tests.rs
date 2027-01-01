@@ -112,6 +112,30 @@ async fn a_kept_setup_runs_once_at_the_next_start_and_only_as_it_was_fetched() {
     assert_eq!(start_in(&folder, false, "1.0.0", true, never), Start::Asked);
 }
 
+#[test]
+fn portable_bundles_and_in_bundle_homes_are_protected_from_replacement() {
+    let root = tempfile::tempdir().unwrap();
+    let app = root.path().join("EDM.app");
+    let program_dir = app.join("Contents/MacOS");
+    let external_home = root.path().join("external");
+    std::fs::create_dir_all(&program_dir).unwrap();
+    assert!(!bundle_keeps_data(&app, &program_dir, &external_home));
+
+    for dir in [&program_dir, root.path()] {
+        let marker = dir.join(crate::settings::PORTABLE_MARKER);
+        std::fs::write(&marker, "").unwrap();
+        assert!(bundle_keeps_data(&app, &program_dir, &external_home));
+        std::fs::remove_file(marker).unwrap();
+    }
+
+    assert!(bundle_keeps_data(&app, &program_dir, &app.join("data")));
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(&program_dir, &external_home).unwrap();
+        assert!(bundle_keeps_data(&app, &program_dir, &external_home));
+    }
+}
+
 /// The whole way on a real disk image, made here with the system's own tools.
 #[cfg(target_os = "macos")]
 #[tokio::test]

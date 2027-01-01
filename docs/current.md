@@ -355,8 +355,10 @@ files. It does not:
   opening: `window/sizes.rs` keeps the content's there. The main window draws under its title bar
   and was right. And `general.install_updates` works on macOS: the new disk image's EDM.app is
   copied beside the installed one, its signature checked, and the two change places in one step
-  (`renamex_np`, `platform/bundle.rs`). Not for one run from its disk image, or where the account
-  may not write. Signed ad hoc, a new version may be asked again for a folder's permission, as one
+  (`renamex_np`, `platform/bundle.rs`). About offers the update for portable copies, copies
+  run from a disk image, and copies that keep their data inside EDM.app or that the account
+  cannot replace because it cannot write to EDM.app or its parent. Signed ad hoc, a new
+  version may be asked again for a folder's permission, as one
   installed by hand is.
 - 2026-12-27, row CN1 planned in steps in `docs/gaps.md` (CN1a to CN1e). `edm.crawl` will be the
   third connector of EDM's own program, off until used: it reads a site's pages and saves an
