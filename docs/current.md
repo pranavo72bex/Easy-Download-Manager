@@ -336,6 +336,20 @@ files. It does not:
   failed download retried opens it again, it stays open between two downloads in line, and its
   graph keeps speeds by age. Options, any setting: one changed and changed back while Options is
   open is put back in force (`Options::apply_now` tells a change from what it last applied).
+- 2027-01-01, issue 416's second list (the maintainer: "implement these suggestion in this
+  update"). With the small progress window on, a browser's download no longer raises EDM's window:
+  the native host starts EDM with `--hidden`, and a running EDM raises it only for a link already
+  in the list or one that could not be added. The small window says its status
+  in its title and has a pin in Maximize's place (none under Wayland or on a phone, where
+  Maximize stays). Its size and the pin are kept in `window-sizes.json` (`window/sizes.rs`), and
+  with them the sizes of Options, Statistics, the activity and the connections windows, for the
+  same comfort. A window as tall as what it holds (`widgets::fit`) still sizes itself.
+  `general.install_updates`, off at first (`edm-shell/src/app/update/silent.rs`): the weekly
+  check's find is fetched and checked against the signed manifest's digest, never installed while
+  EDM runs. An AppImage is replaced where it is; Windows' setup waits in the home's `update`
+  folder and runs at the next start by the person (`/S /R`), once. Not on macOS, a package or a
+  portable copy: there the switch is not shown and About offers the update. Not run on a real
+  Windows.
 - 2026-12-27, row CN1 planned in steps in `docs/gaps.md` (CN1a to CN1e). `edm.crawl` will be the
   third connector of EDM's own program, off until used: it reads a site's pages and saves an
   offline copy, and answers page by page with `connector.pages`. The Grabber's window, `Search`,

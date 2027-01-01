@@ -2542,6 +2542,125 @@ def speed_limit_while_present():
             edm.proc.kill()
 
 
+def hand_over(home, url):
+    """A download handed to the EDM of `home` as the browser does: EDM started as the native host."""
+    frames = b"".join(struct.pack("<I", len(m)) + m for m in (json.dumps(x).encode() for x in (
+        {"protocolVersion": 1, "type": "engine.hello"},
+        {"protocolVersion": 1, "type": "download.start", "id": "qa", "url": url})))
+    run = subprocess.run([str(BINARY), "chrome-extension://fojpndfjodldkfbamkofdmnfedgjjejo/"], input=frames,
+                         capture_output=True, timeout=60, env=dict(os.environ, EDM_HOME=str(home)))
+    return b"download.started" in run.stdout
+
+
+def x_windows(pid, name):
+    """The X11 windows of `pid` on screen whose title matches `name`."""
+    found = subprocess.run(["xdotool", "search", "--all", "--onlyvisible", "--pid", str(pid), "--name", name],
+                           capture_output=True, text=True, timeout=20)
+    return found.stdout.split()
+
+
+def small_progress_window_kept(origin):
+    """B46, B63: what issue 416 asked for next (2027-01-01), with the small window turned on: its
+    status and pin, and where X11 can be asked, its size, a restart, and a browser's download
+    opening it alone."""
+    if HEADLESS or sys.platform != "linux" or not (
+            os.environ.get("DISPLAY") and shutil.which("xdotool") and shutil.which("xprop")):
+        print("  NOT RUN: what the small window keeps, its title and its pin (needs --headed on X11, xdotool, xprop)")
+        return
+    # A Wayland desktop's X server takes the request and may ignore it (COSMIC does, 2027-01-01).
+    pins = not os.environ.get("WAYLAND_DISPLAY")
+    if not pins:
+        print("  NOT RUN: Always on top (a Wayland desktop; needs a real X11 one)")
+    home = WORK / "small-progress-kept"
+    home.mkdir(parents=True)
+    (home / "settings.json").write_text(json.dumps({
+        "download_dir": str(home / "downloads"), "theme": "dark", "popups_version": 3,
+        "show_complete": False, "compact_progress": True,
+        "ask_caught_downloads": False, "ask_panel_downloads": False}), encoding="utf-8")
+    edm = Dm(home, headless=HEADLESS)
+
+    def until(done, within=10):
+        end = time.time() + within
+        while time.time() < end:
+            if done():
+                return True
+            time.sleep(0.25)
+        return bool(done())
+
+    def is_open():
+        return any("Download progress" in d for d in edm.dialogs())
+
+    def said():
+        return f"windows {edm.dialogs()}; words {edm.dialog_texts()[:12]}"
+
+    def small():
+        return x_windows(edm.proc.pid, "Download progress")
+
+    def title():
+        found = small()   # `ui.texts` gives a fixed name, without the status
+        return found and subprocess.run(["xdotool", "getwindowname", found[0]],
+                                        capture_output=True, text=True, timeout=20).stdout.strip()
+
+    def size():
+        out = subprocess.run(["xdotool", "getwindowgeometry", "--shell", small()[0]],
+                             capture_output=True, text=True, timeout=20).stdout
+        return tuple(int(re.search(rf"{k}=(\d+)", out)[1]) for k in ("WIDTH", "HEIGHT"))
+
+    def above():
+        return "_NET_WM_STATE_ABOVE" in subprocess.run(
+            ["xprop", "-id", small()[0], "_NET_WM_STATE"], capture_output=True, text=True, timeout=20).stdout
+
+    edm.start()
+    try:
+        edm.call("downloads.speed_limit", kb=100)
+        edm.call("downloads.add", urls=[f"{origin}/files/told.bin"])
+        edm.wait("told.bin", ("running",), 20)
+        check("B46", "its title says Downloading",
+              until(lambda: (title() or "").endswith("Download progress — Downloading")), title())
+        edm.click("Stop")
+        edm.wait("told.bin", ("paused",), 10)
+        check("B46", "and Paused or Stopped once stopped",
+              until(lambda: (title() or "").endswith(
+                  ("Download progress — Paused", "Download progress — Stopped"))), title())
+        edm.click("Resume")
+        edm.wait("told.bin", ("running",), 10)
+        edm.click("Always on top")
+        if pins:
+            check("B46", "Always on top keeps it over other windows", until(above), said())
+        before = size()
+        wanted = (before[0] + 90, before[1] + 70)
+        subprocess.run(["xdotool", "windowsize", "--sync", small()[0], *map(str, wanted)], timeout=20)
+        until(lambda: size() == wanted)
+        pause(1)
+        edm.quit()
+        edm.start()
+        edm.call("downloads.speed_limit", kb=100)
+        edm.call("ui.window", to="tray")
+        main = r"^EDM|Easy Download Manager"
+        hidden = until(lambda: not x_windows(edm.proc.pid, main))
+        edm.call("downloads.cancel", ids=[edm.row("told.bin")["id"]])
+        until(lambda: not is_open())
+        taken = hand_over(edm.home, f"{origin}/files/fresh.bin")
+        opened = until(lambda: bool(small()), 20)
+        pause(2)
+        check("B63", "a browser's download opens the small window alone, EDM's own staying hidden",
+              hidden and taken and opened and not x_windows(edm.proc.pid, main),
+              f"hidden before {hidden}; taken {taken}; opened {opened}; main {x_windows(edm.proc.pid, main)}")
+        check("B46", "after a restart it opens at the size it was left", opened and size() == wanted,
+              f"{opened and size()}, left at {wanted}")
+        if pins:
+            check("B46", "and is still over other windows", opened and until(above), said())
+            edm.click("Always on top")
+            check("B46", "pressed again, it is not", until(lambda: not above()), said())
+    except Exception as e:   # a step that broke is a failure of its row, and the rest still run
+        check("B46", "the steps for what the small window keeps ran to their end", False, repr(e))
+    finally:
+        try:
+            edm.quit()
+        except Exception:
+            edm.proc.kill()
+
+
 def small_progress_window(origin, on):
     """B46, B63: the small progress window (issue 416). Off, as at first and for a home whose old
     `show_progress` is on, it never opens; `on`, turned on in Options, it follows the running
@@ -2626,7 +2745,7 @@ def small_progress_window(origin, on):
               until(lambda: shows("told.bin")), said())
         pause(2)
         check("B46", "it says how far the download is",
-              any(re.match(r"^\d+%$", t) for t in edm.dialog_texts()), said())
+              any(re.match(r"^\d+[.,]\d%$", t) for t in edm.dialog_texts()), said())
         edm.click("Stop")
         stopped = edm.wait("told.bin", ("paused",), 10)
         check("B46", "its Stop stops the download, and the window stays with Resume",
@@ -3412,6 +3531,7 @@ def main():
     torrent_row_commands()
     for on in (False, True):
         small_progress_window(origin, on)
+    small_progress_window_kept(origin)
     fourth_network()
     forgetting()
     backing_up()
@@ -3471,6 +3591,9 @@ if "--progress-window" in sys.argv:
     if not BINARY.exists():
         sys.exit(f"no EDM at {BINARY}: cargo build -p {SHIPPED}")
     shutil.rmtree(WORK, ignore_errors=True)
-    small_progress_window(start_server(), asked == ["on"])
+    served = start_server()
+    small_progress_window(served, asked == ["on"])
+    if asked == ["on"]:
+        small_progress_window_kept(served)
     sys.exit(0 if all(ok for got in RESULTS.values() for ok, _, _ in got) else 1)
 main()

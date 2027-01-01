@@ -237,7 +237,7 @@ impl World for Pretend {
     fn app_running(&mut self) -> bool {
         self.running
     }
-    fn launch(&mut self) -> std::io::Result<()> {
+    fn launch(&mut self, _: bool) -> std::io::Result<()> {
         self.launched = true;
         self.launches
             .map_err(|()| std::io::Error::other("no such program"))

@@ -16,6 +16,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use gpui::{div, prelude::*, AnyWindowHandle, App, Bounds, Global, Pixels, SharedString};
 
+use crate::window::sizes;
+
 /// A piece of text, and where it was laid out (window points).
 #[derive(Debug, Clone)]
 pub struct Drawn {
@@ -383,6 +385,16 @@ fn open<V: 'static + gpui::Render>(
             options.window_decorations = Some(gpui::WindowDecorations::Client);
         }
     }
+    // As large as it was left.
+    let kept_as = title
+        .as_ref()
+        .filter(|_| dialog)
+        .and_then(|t| sizes::named(t));
+    if let (Some(name), Some(bounds)) = (kept_as, options.window_bounds.as_mut()) {
+        if let Some(left) = sizes::left(name, options.window_min_size, cx) {
+            *bounds = gpui::WindowBounds::Windowed(Bounds::centered(None, left, cx));
+        }
+    }
     // Not a window opened hidden, which a question is on macOS before it hangs from EDM's window as
     // a sheet: the system places a sheet itself, and one asked for at a corner of its own was
     // not shown in turn (B17, B39, B40 and B48 failing in `human-qa.py`, 2026-11-23).
@@ -403,6 +415,7 @@ fn open<V: 'static + gpui::Render>(
     let asked_at = (dialog && crate::window::frame::DESKTOP_PLACES_IT)
         .then(|| options.window_bounds.map(|b| b.get_bounds().origin))
         .flatten();
+    let opened_at = options.window_bounds.map(|b| b.get_bounds().size);
     let title = title.filter(|t| !t.is_empty());
     if let Some(title) = &title {
         cx.default_global::<Screens>().4.push(title.clone());
@@ -415,7 +428,11 @@ fn open<V: 'static + gpui::Render>(
         }
         #[cfg(any(target_os = "macos", windows))]
         let _ = asked_at;
-        build(window, cx)
+        let view = build(window, cx);
+        if let (Some(name), Some(opened)) = (kept_as, opened_at) {
+            sizes::watch(name, opened, &view, window, cx);
+        }
+        view
     });
     cx.spawn(async move |cx| {
         let opened = opened.await.map(AnyWindowHandle::from);

@@ -9,8 +9,9 @@ use edm_core::State;
 
 use crate::harness::world::world;
 use crate::harness::Harness;
+use crate::window::sizes;
 
-/// Its title has the percentage and the name too.
+/// Its title has the percentage and the status too.
 fn open(h: &mut Harness) -> bool {
     h.dialogs().iter().any(|d| d.contains("Download progress"))
 }
@@ -152,4 +153,135 @@ fn the_progress_window_stays_between_two_downloads() {
         view.follow_compact(cx);
         assert_eq!(view.windows.compact_id, Some(next));
     });
+}
+
+/// Issue 416: a browser's download opened the main window beside the small one.
+#[test]
+fn a_browsers_download_brings_the_main_window_forward_only_without_the_progress_window() {
+    for compact in [true, false] {
+        let world = world();
+        let mut h =
+            world.harness_with(world.settings_with(|s| s.general.compact_progress = compact));
+        let request = edm_shell::host::Request {
+            url: world.url("ranges-stall.bin"),
+            caught: true,
+            ..Default::default()
+        };
+        // Looked at before the window's next step takes the flag.
+        let asked = h.update(|view, cx| {
+            view.backend.handed.lock().unwrap().push_back(request);
+            view.take_handed(cx);
+            view.port
+                .show_asked
+                .load(std::sync::atomic::Ordering::Relaxed)
+        });
+        assert_eq!(asked, !compact, "with the progress window {compact}");
+        h.until("it listed", |h| h.rows().len() == 1);
+    }
+}
+
+/// Download details is a card in the main window, and links added for later open no window:
+/// with EDM in the tray, neither was seen.
+#[test]
+fn a_hand_off_only_the_main_window_shows_brings_it_forward_beside_the_progress_window() {
+    for links in [false, true] {
+        let world = world();
+        let mut h = world.harness_with(world.settings_with(|s| {
+            s.general.compact_progress = true;
+            s.general.ask_caught_downloads = true;
+            s.general.ask_panel_downloads = false;
+        }));
+        let url = world.url("ranges-stall.bin");
+        let request = edm_shell::host::Request {
+            links: if links { vec![url.clone()] } else { Vec::new() },
+            caught: !links,
+            url,
+            ..Default::default()
+        };
+        let asked = h.update(|view, cx| {
+            view.backend.handed.lock().unwrap().push_back(request);
+            view.take_handed(cx);
+            view.port
+                .show_asked
+                .load(std::sync::atomic::Ordering::Relaxed)
+        });
+        assert!(asked, "links {links}");
+    }
+}
+
+#[test]
+fn the_progress_window_says_its_status_and_keeps_its_size_and_pin() {
+    let world = world();
+    let mut h = world.harness_with(world.settings_with(|s| s.general.compact_progress = true));
+    h.add_url(&world.url("ranges-stall.bin"), "Start now");
+    let titled = |h: &mut Harness, word: &str| {
+        h.dialogs()
+            .iter()
+            .any(|d| d.ends_with(&format!("Download progress — {word}")))
+    };
+    h.until("Downloading", |h| titled(h, "Downloading"));
+    h.click("Stop");
+    h.until("Stopped", |h| titled(h, "Stopped"));
+
+    h.click("Always on top");
+    h.until("it on top", |h| h.update(|_, cx| sizes::compact_on_top(cx)));
+
+    let wanted = gpui::size(gpui::px(520.0), gpui::px(360.0));
+    h.update(|view, cx| {
+        let window = view.windows.compact_window.expect("open");
+        window
+            .update(cx, |_, window, _| window.resize(wanted))
+            .unwrap()
+    });
+    h.until("its size seen", |h| {
+        h.update(|_, cx| sizes::left(sizes::COMPACT, None, cx)) == Some(wanted)
+    });
+    h.close_dialogs();
+    let id = h.row("ranges-stall.bin").id;
+    h.update(|view, cx| view.show_compact(id, cx));
+    h.until("it again", open);
+    let now = h.update(|view, cx| {
+        let window = view.windows.compact_window.expect("open");
+        window
+            .update(cx, |_, window, _| window.window_bounds().get_bounds().size)
+            .unwrap()
+    });
+    assert_eq!(now, wanted);
+    assert!(h.update(|_, cx| sizes::compact_on_top(cx)));
+}
+
+#[test]
+fn a_window_opens_again_at_the_size_it_was_left() {
+    let world = world();
+    let mut h = world.harness();
+    let size_of = |h: &mut Harness, to: Option<gpui::Size<gpui::Pixels>>| {
+        h.until("Statistics", |h| {
+            h.dialogs().iter().any(|d| d == "Statistics")
+        });
+        h.update(|_, cx| {
+            let (window, _, _) = crate::window::screen::Screens::all(cx)
+                .into_iter()
+                .find(|(_, _, dialog)| *dialog)
+                .expect("open");
+            window
+                .update(cx, |_, window, _| {
+                    if let Some(to) = to {
+                        window.resize(to);
+                    }
+                    window.window_bounds().get_bounds().size
+                })
+                .unwrap()
+        })
+    };
+    let open = |h: &mut Harness| h.update(|view, cx| view.open_statistics(cx));
+    open(&mut h);
+    let first = size_of(&mut h, None);
+    let wanted = first + gpui::size(gpui::px(80.0), gpui::px(60.0));
+    size_of(&mut h, Some(wanted));
+    h.until("its size seen", |h| {
+        h.update(|_, cx| sizes::left("Statistics", None, cx)) == Some(wanted)
+    });
+    h.close_dialogs();
+    open(&mut h);
+    assert_eq!(size_of(&mut h, None), wanted);
 }

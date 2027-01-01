@@ -78,6 +78,10 @@ pub fn update_words(update: &Update, running: &str) -> String {
             "EDM {} is out (this is {}). It is on the project’s releases page.",
             &[v, &running],
         ),
+        Update::Ready(version) => tf(
+            "EDM {} is ready. It starts the next time you open EDM.",
+            &[version],
+        ),
         Update::NoRelease => tf("No newer release yet (you have {}).", &[&running]),
         // In plain words where EDM knows them (the raw
         // "error sending request for url (…)" offline).

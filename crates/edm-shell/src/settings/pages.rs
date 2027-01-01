@@ -33,6 +33,10 @@ pub struct GeneralSettings {
     /// Look for a newer EDM about once a week. Off unless turned on: it asks
     /// GitHub, and EDM otherwise contacts nothing but what is downloaded.
     pub check_updates: bool,
+    /// A newer EDM the weekly check finds is made ready with nobody asked, in force from the
+    /// next start (`app::update::silent`). Off unless turned on (issue 416).
+    #[serde(default)]
+    pub install_updates: bool,
     /// The window's language, by code ("es", "pt-BR"); empty follows the
     /// system's where EDM has it.
     pub language: String,
@@ -97,6 +101,7 @@ impl Default for GeneralSettings {
             watch_clipboard: false,
             start_on_login: true,
             check_updates: false,
+            install_updates: false,
             language: String::new(),
             show_complete: true,
             compact_progress: false,

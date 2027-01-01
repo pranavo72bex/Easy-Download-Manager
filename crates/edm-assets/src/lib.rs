@@ -125,6 +125,8 @@ pub const ICONS: &[(&str, &[u8])] = icons!(
     "window-maximize",
     "window-restore",
     "window-close",
+    // The small progress window's Always on top.
+    "pin",
 );
 
 /// The picture at `path` (`icons/<name>.svg`), if EDM has it.

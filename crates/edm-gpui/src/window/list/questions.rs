@@ -255,6 +255,7 @@ impl Downloads {
             return;
         }
         self.wind_down();
+        crate::window::sizes::keep(cx);
         // The questions it closes are not answered, and none waiting is asked.
         crate::dialogs::question::quitting();
         self.questions.sheets.clear();
