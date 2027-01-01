@@ -117,7 +117,14 @@ pub fn watch<V: 'static>(
     view.update(cx, |_, cx| {
         cx.observe_window_bounds(window, move |_, window, cx| {
             if let WindowBounds::Windowed(now) = window.window_bounds() {
-                all(cx).saw(name, opened, points(now.size));
+                // macOS's has the system's title bar in it, which the size a window is opened
+                // at leaves out: kept, each opening was a title bar taller (issue 423).
+                let now = if cfg!(target_os = "macos") {
+                    window.viewport_size()
+                } else {
+                    now.size
+                };
+                all(cx).saw(name, opened, points(now));
             }
         })
         .detach();

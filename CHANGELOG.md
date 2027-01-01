@@ -3,6 +3,11 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- macOS: the small progress window, Options, Statistics, Activity from scripts and What EDM connected to open at the size you left them; each opened a title bar taller than before. A window already too tall keeps that height until you resize it once.
+- macOS: **Install updates automatically** (Options › General, off at first) works for EDM.app too: the newer version is downloaded, checked and put in its place in the background, and starts the next time you open EDM.
+
 ## App 0.10.12, extension 3.8.1
 
 ### New in the app

@@ -42,8 +42,9 @@ itself once a week and opens About EDM when a newer version is out. With
 **Install updates automatically** on as well, EDM downloads and checks the
 newer version in the background instead, and the status bar says "EDM … is
 ready. It starts the next time you open EDM." The EDM that is running is not
-touched. That switch is there for the AppImage on Linux and for EDM installed
-by its setup on Windows.
+touched. That switch is there for the AppImage on Linux, for EDM installed by its
+setup on Windows, and on macOS for EDM.app in a folder your account can
+change (not run from its disk image).
 
 **Escape** closes the window.
 

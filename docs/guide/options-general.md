@@ -52,8 +52,9 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
   downloads it beside it.
 - **Check for updates weekly:** EDM asks the project's release page
   once a week whether there is a newer EDM (see [About EDM](about.md)).
-- **Install updates automatically** (off at first; the Linux AppImage, and
-  EDM installed by its setup on Windows): a newer EDM the weekly check finds
+- **Install updates automatically** (off at first; the Linux AppImage,
+  EDM installed by its setup on Windows, and EDM.app on macOS in a folder your
+  account can change): a newer EDM the weekly check finds
   is downloaded and checked in the background, and is the one that starts
   the next time you open EDM.
 

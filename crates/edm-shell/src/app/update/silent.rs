@@ -9,14 +9,16 @@
 //!
 //! An AppImage is replaced by the new one where it is, as the running one keeps the file it
 //! opened. An EDM installed by Windows' setup keeps the new setup in its home and runs it, with
-//! no window, when it is next opened ([`at_start`]). Every other EDM (macOS, a package, a
-//! portable copy) is offered the update as before. What is fetched is believed only with the
-//! digest the signed manifest gave.
+//! no window, when it is next opened ([`at_start`]). On macOS EDM.app is changed for the new one
+//! where it is, as the running one keeps the program it opened. Every other EDM (a package, a
+//! portable copy, one run from its disk image) is offered the update as before. What is fetched
+//! is believed only with the digest the signed manifest gave.
 
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 
 use super::{Installer, Update};
+use crate::platform::{bundle, programs};
 
 /// The version made ready by this EDM, so a later check does not fetch it again.
 static READY: Mutex<Option<String>> = Mutex::new(None);
@@ -37,6 +39,8 @@ const MOST: u64 = 1 << 30;
 enum Way {
     /// This AppImage, replaced where it is.
     Replace(PathBuf),
+    /// This EDM.app, changed for the one in the new disk image.
+    Bundle(PathBuf),
     /// Windows' setup, kept until the next start.
     Setup,
 }
@@ -55,6 +59,11 @@ fn way() -> Option<Way> {
             .with_file_name("uninstall.exe")
             .is_file()
             .then_some(Way::Setup);
+    }
+    if cfg!(target_os = "macos") {
+        return crate::host::app_bundle(&exe)
+            .filter(|app| !crate::register::transient(&exe) && bundle::replaceable(app))
+            .map(Way::Bundle);
     }
     if !cfg!(target_os = "linux") {
         return None;
@@ -100,6 +109,7 @@ pub fn prepare(
     backend.runtime.spawn(async move {
         let made = match way() {
             Some(Way::Replace(image)) => replace(&client, &installer, &image).await,
+            Some(Way::Bundle(app)) => replace_bundle(&client, &installer, &app).await,
             Some(Way::Setup) => {
                 let folder = crate::settings::home().join(edm_core::paths::UPDATE);
                 keep(&client, &version, &installer, &folder).await
@@ -114,16 +124,49 @@ pub fn prepare(
     });
 }
 
+/// Where the new one is made ready: hidden, and on `current`'s own disk.
+fn beside(current: &Path) -> PathBuf {
+    let mut name = std::ffi::OsString::from(".");
+    name.push(current.file_name().unwrap_or_default());
+    name.push(".update");
+    current.with_file_name(name)
+}
+
+/// The EDM.app in the new disk image in the place of `app`.
+async fn replace_bundle(
+    client: &edm_core::reqwest::Client,
+    installer: &Installer,
+    app: &Path,
+) -> Result<(), crate::Error> {
+    let folder = beside(app);
+    // One cut short left it.
+    let _ = std::fs::remove_dir_all(&folder);
+    let mounted = folder.join("mounted");
+    std::fs::create_dir_all(&mounted).map_err(|e| e.to_string())?;
+    let put = async {
+        let image = folder.join("EDM.dmg");
+        fetch(client, installer, &image).await?;
+        let (app, new) = (app.to_path_buf(), folder.join("EDM.app"));
+        tokio::task::spawn_blocking(move || {
+            programs::app_from_image(&image, &mounted, &new)?;
+            bundle::swap(&new, &app).map_err(|e| e.to_string().into())
+        })
+        .await
+        .map_err(|e| e.to_string())?
+    }
+    .await;
+    // The one before it with it, once they changed places.
+    let _ = std::fs::remove_dir_all(&folder);
+    put
+}
+
 /// The new AppImage in the place of `image`, as runnable as it was.
 async fn replace(
     client: &edm_core::reqwest::Client,
     installer: &Installer,
     image: &Path,
 ) -> Result<(), crate::Error> {
-    let mut name = std::ffi::OsString::from(".");
-    name.push(image.file_name().unwrap_or_default());
-    name.push(".update");
-    let part = image.with_file_name(name);
+    let part = beside(image);
     let put = async {
         fetch(client, installer, &part).await?;
         let mode = std::fs::metadata(image).map_err(|e| e.to_string())?;
@@ -236,7 +279,7 @@ pub fn at_start(args: &[String], running: &str) -> Start {
         !args.is_empty(),
         running,
         wanted.check_updates && wanted.install_updates,
-        crate::platform::programs::run_setup,
+        programs::run_setup,
     )
 }
 
