@@ -120,7 +120,8 @@ pub fn State.step_choice(mut s: State, step: Step, page: u64, extend: bool) {
 /// is chosen, or the one before. A row just added has a guessed id and no queue yet: one that
 /// goes missing was only named otherwise.
 pub fn State.take_rows(mut s: State, move rows: Vec<Entry>) {
-    let was = s.shown_rows()
+    let recompute = s.shown_turn == 0u64
+    let was = if recompute { s.shown_rows() } else { s.shown.clone() }
     let left = Vec.new<u64>()
     let lost: Option<u64> = .None
     for e in s.downloads {
@@ -130,8 +131,11 @@ pub fn State.take_rows(mut s: State, move rows: Vec<Entry>) {
         if here || e.queue.is_empty() { left.push(e.id) } else if place_in(was, .Some(e.id)) is .Some(ix) { lost = .Some(ix) }
     }
     s.downloads = rows
-    s.shown.clear()
-    for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
+    if recompute {
+        s.shown.clear()
+        for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
+        s.shown_turn = 1u64
+    }
     if left.is_empty() && lost is .Some(from) {
         s.chosen = left
         let now = s.shown_rows()
