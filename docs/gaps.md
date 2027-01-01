@@ -121,7 +121,12 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | A9 | `--inspect` | A7 | done |
 | A10 | The verify script | A3 | done |
 | A11 | The measure script | A8 | done |
-| A12 | One clock | A3 | open |
+| A12 | One clock | A3 | done |
+## Remaining Clock.now occurrences under A12
+- `engine_lanes.blood:124` - `claimed_by` loop: `now = std.sys.Clock.now()` - decides throttle wait
+- `engine_lanes.blood:142` - `nap` loop: `now = std.sys.Clock.now()` - decides wait end
+- `engine_lanes.blood:185` - `lane` function: `let now = std.sys.Clock.now()` - receives from caller
+- `engine_run.blood:315` - `tend` call: `std.sys.Clock.now() / 1000000000` - passes second to tend
 | A13 | No lint warnings | A5 | open |
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
 | D2 | Do nothing when nothing changed | D1 | open |
@@ -1462,7 +1467,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [x] **A12.02** `engine_lanes.blood`, function ``claimed_by``: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
 - [x] **A12.03** `engine_lanes.blood`, function `the one that adds up the speed (third `Clock.now` in the file)`: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
 - [x] **A12.04** `engine_limits.blood`: `let second = std.sys.Clock.now() / 1000000000` becomes a parameter. Test with fixed numbers.
-- [ ] **A12.05** Every other `Clock.now` in `blood/edm-engine`: list them under A12. One that decides something becomes one more step here.
+- [x] **A12.05** Every other `Clock.now` in `blood/edm-engine`: list them under A12. One that decides something becomes one more step here.
 
 #### Steps of A13. No lint warnings
 
