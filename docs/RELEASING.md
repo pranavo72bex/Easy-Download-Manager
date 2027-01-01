@@ -144,6 +144,7 @@ run here, newest first:
 
 | Date | Commit | From | Result |
 |---|---|---|---|
+| 2027-01-01 | `793ca9c4` | the maintainer's Linux computer | 4 of 4 `OK`, all 8 streams accepted (2.9 to 7.8 s each) |
 | 2026-12-31 | `825c67cb` | the maintainer's Linux computer | 4 of 4 `OK`, all 8 streams accepted (3.5 to 7.4 s each) |
 | 2026-12-31 | `ecc427a0` | the maintainer's Linux computer | 4 of 4 `OK`, all 8 streams accepted (5.9 to 11.0 s each) |
 | 2026-12-25 | `bb6e32e7` | the maintainer's Mac | 4 of 4 `OK`, all 8 streams accepted (1.7 to 2.5 s each) |

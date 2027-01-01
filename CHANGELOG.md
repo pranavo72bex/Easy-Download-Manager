@@ -3,6 +3,16 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## App 0.10.12, extension 3.8.1
+
+### New in the app
+
+- **LinkedIn videos:** a post's video is downloaded in the best quality its page lists, where a smaller copy was taken before. Posts on LinkedIn's newer page design work too.
+
+### New in the extension
+
+- **LinkedIn videos download from the feed:** EDM's panel on a video sends the app the post the video is in. On the feed it sent the feed's own address, and nothing could be downloaded. A post only members can see may still not download.
+
 ## App 0.10.11
 
 ### New in the app
