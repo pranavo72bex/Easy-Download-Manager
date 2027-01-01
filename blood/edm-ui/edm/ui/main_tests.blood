@@ -1230,3 +1230,13 @@ test "the Sign-ins page is drawn within its card, and adding, deleting and savin
     send(mut s, .DeleteSignIn { ix: 1u64 })
     assert s.places.signins.len() == 1u64 && s.places.signins[0].host == "files.example"
 }
+
+test "take_rows shows the given rows" {
+    let s = edm.ui.State {}
+    let row1 = edm.ui.Entry { id: 1u64, name: "file1.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }
+    let row2 = edm.ui.Entry { id: 2u64, name: "file2.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }
+    s.take_rows([row1.clone()])
+    assert s.shown_rows() == [1u64]
+    s.take_rows([row1.clone(), row2.clone()])
+    assert s.shown_rows() == [1u64, 2u64]
+}
