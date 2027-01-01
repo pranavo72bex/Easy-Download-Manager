@@ -120,7 +120,6 @@ pub fn State.step_choice(mut s: State, step: Step, page: u64, extend: bool) {
 /// is chosen, or the one before. A row just added has a guessed id and no queue yet: one that
 /// goes missing was only named otherwise.
 pub fn State.take_rows(mut s: State, move rows: Vec<Entry>) {
-    let recompute = true
     let was = s.shown_rows()
     let left = Vec.new<u64>()
     let lost: Option<u64> = .None
