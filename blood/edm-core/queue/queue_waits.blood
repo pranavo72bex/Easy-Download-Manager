@@ -2,7 +2,7 @@
 namespace edm.core.queue.queue_waits
 
 /// Why all downloads are held.
-@derive(std.Eq)
+@derive(std.Eq, std.Copy)
 pub enum Hold {
     Metered,
     Battery,

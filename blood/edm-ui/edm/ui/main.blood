@@ -63,6 +63,7 @@ pub enum Msg {
     Delete
     HideNotice
     RetryAll
+    PlusOne
     OpenAdd
     CloseAdd
     AddressChanged { text: str }
@@ -516,24 +517,6 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         for o in s.pending {
             match o {
                 .Add { text } => { let _ = edm.engine.Lib.add(std.bytes.of_str(text)) }
-                .BrowserGet => { s.browser_hint = false; s.options_page = 1u64 }
-                .BrowserNot => { s.browser_hint = false }
-                .BrowserEdge => { s.browser_hint = false; s.options_page = 1u64 }
-                .BrowserFirefox => { s.browser_hint = false; s.options_page = 1u64 }
-                .OpenTasks => { s.say("Opening tasks...") }
-                .OpenFile => { s.say("Opening file...") }
-                .OpenDownloads => { s.say("Opening downloads...") }
-                .OpenView => { s.say("Opening view...") }
-                .OpenHelp => { s.say("Opening help...") }
-                .FilterPressed => { s.say("Filter pressed") }
-                .OpenRowMenuPressed => { s.say("Row menu pressed") }
-                .AboutSource => { s.say("Opening source...") }
-                .AboutLicence => { s.say("Opening licence...") }
-                .AboutPrivacy => { s.say("Opening privacy...") }
-                .AboutSigning => { s.say("Opening signing policy...") }
-                .AboutCheck => { s.say("Checking for updates...") }
-                .UndoPressed => { s.say("Undo pressed") }
-                .PlusOne => { s.say("+1 message") }
                 .Act { id, what } => { if edm.engine.Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
                 .Run { what, value } => { let _ = edm.engine.Lib.run(what, value) }
                 .RunQueue { name, start } => { let _ = edm.engine.Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }
@@ -561,21 +544,7 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         buf.resize_u8(65536u64, 0u8)
         let needed = 0i64
         let turn = edm.engine.Lib.rows_turn()
-        if turn != last_turn {
-            for _ in 0..64 {
-                needed = edm.engine.Lib.rows(mut buf)
-                // Asked to end by a signal or Exit.
-                if needed < 0 { break }
-                if needed.to_u64() > buf.len() {
-                    buf.resize_u8(needed.to_u64(), 0u8)
-                    continue
-                }
-                if needed.to_u64() <= buf.len() {
-                    s.take_rows(parse_rows(buf, needed.to_u64()))
-                }
-                break
-            }
-        }
+        if turn.to_i64() != last_turn.to_i64() { needed = ask_rows(mut s, mut buf, turn.to_i64(), last_turn.to_i64()) }
         if needed < 0 { break }
         defer keep(buf)
         last_turn = turn
@@ -682,4 +651,25 @@ priv fn read_words(mut s: State) needs { edm.engine.Lib } {
     told.resize_u8(long.to_u64(), 0u8)
     if edm.engine.Lib.words(mut told) == long { s.hear_words(std.text.from_utf8_lossy(told)) }
     defer keep(told)
+}
+
+/// Asks the engine for rows, resizing the buffer if needed.
+priv fn ask_rows(mut s: State, mut buf: Vec<u8>, turn: i64, last_turn: i64) -> i64 needs { edm.engine.Lib } {
+    let needed = 0i64
+    if turn != last_turn {
+        for _ in 0..64 {
+            needed = edm.engine.Lib.rows(mut buf)
+            // Asked to end by a signal or Exit.
+            if needed < 0 { return needed }
+            if needed.to_u64() > buf.len() {
+                buf.resize_u8(needed.to_u64(), 0u8)
+                continue
+            }
+            if needed.to_u64() <= buf.len() {
+                s.take_rows(parse_rows(buf, needed.to_u64()))
+            }
+            break
+        }
+    }
+    needed
 }

@@ -181,24 +181,10 @@ After a full context, read this part again: the queue and `git log` say where yo
 **What the loop may not do, however stuck it is:** push to `main` or any other branch, `--force`, merge the PR or mark it ready,
 answer Q1 to Q8, change `docs/behaviour-contract.md`, weaken a test, open `/Applications/EDM.app`, or use the person's own EDM folder.
 
-**A model that stops anyway** is started again from outside. Save this as `/tmp/edm-loop.sh`, run it from the repository's root with
-`bash /tmp/edm-loop.sh`, and end it with Ctrl-C. Put your own program in `AGENT`: it must take the prompt as its last argument.
-This one lets the model run any shell command without asking, so use it only on a computer where that is all right.
-
-```sh
-AGENT=(claude -p --permission-mode acceptEdits --allowedTools "Bash,Read,Edit,Write" --)
-prompt=$(sed -n '/^### Paste this to start any model/,/^## /p' docs/gaps.md | sed -n '/^```text/,/^```$/p' | sed '1d;$d')
-[ -n "$prompt" ] || { echo "no prompt found"; exit 1; }
-while :; do
-  before=$(git rev-parse HEAD)
-  out=$("${AGENT[@]}" "$prompt" | tee /dev/stderr)
-  [ "$(printf '%s\n' "$out" | tail -n 1)" = "LOOP: EMPTY" ] && break
-  # No new commit: a limit or an error, so wait longer.
-  [ "$before" = "$(git rev-parse HEAD)" ] && sleep 600 || sleep 5
-done
-```
-
-Inside Claude Code, `/loop` followed by the prompt does the same.
+**A model that stops anyway** is started again from outside: `scripts/blood-loop.sh`, run in a terminal and not in a chat.
+Options go to Claude Code, such as `--model sonnet`. Each round is a fresh agent; afterwards the script runs "The checks" itself
+and hands what is red to the next round. It waits out usage limits, and ends at `LOOP: EMPTY` with good checks, after
+5 rounds without a commit, or with Ctrl-C. Commit your own changes first. The log is `.git/blood-loop.log`.
 
 ### How to do a card
 

@@ -19,7 +19,7 @@ priv fn ascii_lower(s: str) -> str {
 }
 
 /// A hash a download can be checked against.
-@derive(std.Eq, std.Name)
+@derive(std.Eq, std.Name, std.Copy)
 pub enum Algorithm {
     Crc32,
     Md5,
@@ -53,7 +53,7 @@ pub fn parse(text: str) -> Option<Checksum> {
     if t.is_empty() { return Option.None }
     // Split on : or =
     let name: Option<str> = Option.None
-    let digest: str = ascii_lower(t.clone())
+    let digest: str = ascii_lower(t)
     for i in 0..t.len() {
         let b = t.byte(i)
         if b == 58 || b == 61 {
@@ -97,7 +97,7 @@ pub fn parse(text: str) -> Option<Checksum> {
         }
     }
     if algorithm != by_length { return Option.None }
-    Option.Some(Checksum { algorithm: algorithm.clone(), expected: digest })
+    Option.Some(Checksum { algorithm: algorithm, expected: digest })
 }
 
 
@@ -198,7 +198,7 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
                                         }
                                     }
                                     if is_this {
-                                        return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                                        return Option.Some(Checksum { algorithm: algorithm, expected: ascii_lower(digest) })
                                     }
                                     if is_elsewhere {
                                         elsewhere.push(ascii_lower(digest))
@@ -241,7 +241,7 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
                                 Algorithm.Sha512 => dl == 128
                             }
                             if fits {
-                                return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                                return Option.Some(Checksum { algorithm: algorithm, expected: ascii_lower(digest) })
                             }
                         }
                     }
@@ -281,7 +281,7 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
                                 }
                             }
                             if is_this {
-                                return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                                return Option.Some(Checksum { algorithm: algorithm, expected: ascii_lower(digest) })
                             }
                             if is_elsewhere {
                                 elsewhere.push(ascii_lower(digest))
@@ -302,7 +302,7 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
                             Algorithm.Sha512 => dl == 128
                         }
                         if fits {
-                            return Option.Some(Checksum { algorithm: algorithm.clone(), expected: ascii_lower(digest) })
+                            return Option.Some(Checksum { algorithm: algorithm, expected: ascii_lower(digest) })
                         }
                     }
                 }
@@ -318,7 +318,7 @@ pub fn listed_for(text: str, algorithm: Algorithm, names: Vec<str>, alone: bool)
             }
         }
         if all_same {
-            return Option.Some(Checksum { algorithm: algorithm.clone(), expected: first })
+            return Option.Some(Checksum { algorithm: algorithm, expected: first })
         }
     }
     Option.None

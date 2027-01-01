@@ -309,9 +309,11 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                     let net_names = if s.places.nets.is_empty() {
                         ["Any network"].to_vec()
                     } else {
-                        s.places.nets.iter().map(|n| n.name.clone()).collect()
+                        let names = Vec.new<str>()
+                        for n in s.places.nets { names.push(n.name.clone()) }
+                        names
                     }
-                    popup(mut v, "box", "Only through", net_names, true, p, .OnlyNet, true, from)
+                    popup(mut v, "box", "Only through", s, p, .Menu, true, from)
                 }
                 v.col("only-net-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(82.0) }) { mut v => v.text("words", "Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used.", small) }
                 across(mut v, "adv-second-line", p)
