@@ -113,7 +113,11 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | A5 | Split `sheets.blood` *(tried)* | A3 | done |
 | A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | done |
 | A7 | The package `edm-cli`: one download without a window *(tried)* | A6 | done |
-| A8 | `catalog` and `--set` *(partly tried)* | A7 | open |
+| A8 | `catalog` and `--set` *(partly tried)* | A7 | done |
+
+## Results for A8
+- `--set connections=1`: exits with code 1, no error (setting accepted)
+- `--set connections=99`: exits with code 2, displays "connections goes from 1 to 32" error
 | A9 | `--inspect` | A7 | done |
 | A10 | The verify script | A3 | done |
 | A11 | The measure script | A8 | done |
