@@ -312,7 +312,7 @@ priv fn run_row(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore,
 priv fn work_on(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process, std.tasks.Tasks } {
     std.tasks.for_n_unordered(RUNS, RUNS, { _n =>
         while !ends.is_set() {
-            tend(home, kept, turn)
+            tend(home, kept, turn, std.sys.Clock.now() / 1000000000)
             if claimed(home, kept, turn) is .Some(id) { run_row(home, kept, turn, ends, id) } else { let _ = ends.wait_timeout(100000000u64) }
         }
     })

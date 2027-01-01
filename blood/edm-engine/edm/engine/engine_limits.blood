@@ -169,8 +169,7 @@ pub fn old_ones(rows: Vec<std.json.Value>, days: u64, now: u64) -> Vec<std.json.
 }
 
 /// Once a second, by whichever worker comes first: the hours and limits as they are now.
-priv fn tend(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } {
-    let second = std.sys.Clock.now() / 1000000000
+priv fn tend(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, second: u64) needs { std.sys.Fs, std.sys.Clock, std.sys.Stdio, std.sys.Process } {
     if !(kept.with { mut k => let due = k.tended_at != Option.Some(second); k.tended_at = .Some(second); due }) { return }
     let at = moment()
     turn.acquire(1u64)
