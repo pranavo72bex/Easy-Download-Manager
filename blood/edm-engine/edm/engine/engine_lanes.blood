@@ -63,8 +63,7 @@ priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64, 
 }
 
 /// Fetches range `at` once, from wherever it moved to.
-priv fn once(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, parts: str, at: u64, first: bool) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { Gone, Halted } {
-    let now = std.sys.Clock.now()
+priv fn once(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, ends: std.sync.WaitFlag, share: std.sync.Mutex<Share>, id: u64, parts: str, at: u64, first: bool, mut now: u64) needs { http.Client, std.sys.Fs, std.sys.Clock, std.sys.Stdio } fails { Gone, Halted } {
     for _ in 0..10 {
         let (range, url, version, total) = share.with { mut s => (s.ranges[at], s.url.clone(), s.version.clone(), s.total) }
         if !edm.core.queue.web_scheme(url) { fail Gone { why: "This version of EDM cannot download this kind of link yet." } }
@@ -186,7 +185,7 @@ priv fn lane(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
         let now = std.sys.Clock.now()
         let before = edm.net.range.noted(parts, at)
         let first = share.with { mut s => at == 0 && s.ranges.len() == 1 && begins }
-        let went: Result<(), Gone> = try { .Ok(once(home, kept, turn, ends, share, id, parts, at, first)?) } catch {
+        let went: Result<(), Gone> = try { .Ok(once(home, kept, turn, ends, share, id, parts, at, first, mut now)?) } catch {
             Gone { why, again, refused } => .Err(Gone { why, again, refused })
             Halted {} => { share.with { mut s => if !s.over { s.over = true; s.halted = true } }; return }
         }
