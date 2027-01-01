@@ -5,7 +5,7 @@ Catalog only. Where two files disagree, `current.md` wins, then `behaviour-contr
 | File | Role | What it holds |
 |---|---|---|
 | `current.md` | state | What EDM does now, and the decisions behind it |
-| `gaps.md` | state | The work list: open rows only |
+| `gaps.md` | state | The work list. Too long to read whole: `python3 -I scripts/gaps-next.py` prints the next step |
 | `behaviour-contract.md`, `behaviour-baseline/` | contract | What a person does and sees; changed only with approval |
 | `_shared/rules.md` | factory | Rules for a change, performance, the working loop |
 | `_shared/commands.md` | factory | How to build, run, check and package |

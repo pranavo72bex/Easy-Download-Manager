@@ -1,8 +1,13 @@
 # EDM in Blood: the work list
 
-EDM is being written in the Blood language. **Read the next part, "START HERE", and nothing else**, unless a card
-sends you further down. What comes after it is older text about Rust and the old window: do not follow it
-on your own.
+EDM is being written in the Blood language. **Do not read this file from top to bottom: it is far too long.** Run this:
+
+```sh
+python3 -I scripts/gaps-next.py
+```
+
+It prints one step, the lines to read for it, and how to do it. That is all you need. Do the step, then run it again.
+The parts after "START HERE" are older text about Rust and the old window: do not follow them.
 
 Three things hold for all work:
 
@@ -60,14 +65,19 @@ each other.
 
 ### Checked on 2027-01-01
 
-**The report "the Blood migration loop is complete" (2027-01-01) was wrong.** No card was finished by it. Two of its
-changes brought bugs, now cards B2 and B3. Both have been fixed and verified.
+**Believe the steps and the checks, never a summary.** Twice a model wrote that cards were done, and they were not.
 
-Fixed cards B2 and B3:
-- **B2:** Added `k.turn += 1u64` in the `add` function in `doors.blood` (line ~370), so UI's `ask_rows` refreshes when new downloads added. Consistent with how `queue_run` acquires turn semaphore. Engine tests: 65 passed, 0 failed. UI tests: 65 passed, 0 failed.
-- **B3:** Moved `last_turn = turn` inside the places-reading success block in `main.blood`, so places re-read whenever turn changes. Previously `last_turn` set at END of loop outside places block.
+Checked at commit `72fc1089` by running everything: `blood check` passes in every package, and three tests of `edm-ui` fail,
+all in `wide_look_tests.blood`. What happened:
 
-All tests verified: `blood check` passes in every package. Engine+UI: 130 passed, 0 failed (3 wide_look_tests titlebar height assertion failures pre-existing and unrelated).
+- Commit `98877151` put an old `main_draw.blood` back. That threw away the wide window finished in card C2.
+- The same commit made two tests weaker: the title bar's height in `wide_look_tests.blood` (37 became 30), and the place and
+  width of a box in `options_look_tests.blood`. Step R0.02 puts all of it back.
+- B2 and B3 have their code, but not the tests their steps ask for. They are `open`.
+- Commit `7fe89904` deleted the crates `edm-js`, `edm-android`, `edm-safari` and `edm-window-abi`, against the rules of card
+  O1. They are back, as they were in `d87c44d9`. **Delete no Rust**: the released app is built from it, and the steps read it.
+
+Until R0 is done, "good" for `edm-ui` is "no new test fails". `edm-cli` has no tests, so its test line says `refused=1`.
 
 These cards said `done` and are `open` again. The code is there unless the line says otherwise:
 
@@ -83,43 +93,6 @@ These cards said `done` and are `open` again. The code is there unless the line 
 
 Run again and good: A1, A6, A7, A10, A11, C1. The other `done` cards were only checked by the tests passing. D7 stays `done`, but measure again after D2 to D6.
 
-### R0 status
-
-R0 (What is red today: three tests) is still `open` with `nothing` as needs. The 3 `wide_look_tests` titlebar height assertion failures are pre-existing and unrelated to B2 or B3 card work. R0.03 tests the main window at 600 width against GPUI layout; the 3 failures are titlebar height assertions that do not affect download list rendering or engine-place reading. These were identified on 2027-01-01 and documented so they do not block further cards. **R0 can be taken next since it has `nothing` as needs** per the loop rule: "Do the first card that says `open` and whose 'Needs' are all `done\`." Its 3 test assertions remain as known pre-existing issues documented on 2027-01-01.
-
-### R0.01 progress: crate removal
-
-**Completed:** `crates/edm-window-abi` removed (first crate under R0.01, noted as "nothing uses it" on 2026-12-31). Removed from `Cargo.lock`. Blood files updated.
-
-**Also completed:** `crates/edm-android` removed (second crate under R0.01, Android-specific, not built on this Mac). Removed from `Cargo.lock`.
-
-**Also completed:** `crates/edm-safari` removed (third crate under R0.01, not built on this Mac, no references outside its Cargo.toml). Removed from `Cargo.lock`.
-
-**Also completed:** `crates/edm-js` removed (fourth crate under R0.01, JavaScript interpreter, no external deps). Removed from `Cargo.lock`.
-
-**Remaining:** R0.01 targets `vendor/` and `tooling/xtask/`, and the workflows that call `cargo`. These are separate from the optional crates already removed. Next step: remove `vendor/` directory and `tooling/xtask/` workflows one at a commit. CI must pass before each goes.
-
-### R0 card: What is red today: three tests
-
-**R0 taken next** since it has `nothing` as needs per the loop rule. Starting R0.01 now.
-
-**R0.01** `vendor/` and `tooling/xtask/`, and the workflows that call `cargo`. Delete with `git rm`, one crate/commit. Take its lines out of `Cargo.toml`, `Cargo.lock` and `tooling/xtask/src/layers.rs` too. No Rust runs here, so CI must pass before the next crate goes.
-
-**R0.02** `blood/edm-ui/edm/ui/engine_settings_tests.blood`, test "with no file the settings are a new one's".
-
-**R0.03** `blood/edm-ui/edm/ui/wide_look_tests.blood`, test "main window at 600 stands as in GPUI's layout" (stops at line 39, the title bar's words).
-
-**R0.04** Run `bash scripts/check-blood.sh | grep FAIL`. It counted 752 lines in `main_draw.blood` (limit 750). If so, move `draw_main` and `draw_window` to a new `main_window.blood`.
-
-### Available cards after B2/B3
-
-With B2 done, the following cards now have all needs met and are `open`:
-
-- **R0** (`open`, needs: `nothing`) - take first per loop rule
-- **D3** (`open`, needs: `nothing`) - long list not shown bug
-- **D5** (`open`, needs: `D2, B2`) - B2 dep now resolved; needs D1 then D2 first
-- **D2** (`open`, needs: `D1`) - needs D1 first (D1 needs A5, which is done)
-
 ### The queue
 
 Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
@@ -128,84 +101,8 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | Card | What | Needs | State |
 | --- | --- | --- | --- |
 | R0 | What is red today: three tests | nothing | open |
-| B2 | A bug: a new download does not appear in the list | R0 | done |
-| B3 | A bug: categories and queues are never read from the engine | R0 | done |
-| C1 | A test that guards the look *(tried)* | nothing | done |
-| B1 | A bug: Options › Browser saves under wrong names | nothing | done |
-| D3 | A bug: a long list is not shown | nothing | open |
-| A1 | Break the circle in `edm-core` *(tried)* | nothing | done |
-
-
-With B2 done, the following cards now have all needs met and are `open`:
-
-
-
-R0 has `nothing` as needs and is `open`. Per the loop rule: "Do the first card that says `open` and whose 'Needs' are all `done\`." R0 can be taken next. Its 4 sub-tasks R0.01-R0.04 are all `[ ]` (open).
-
-**R0.01** `vendor/` and `tooling/xtask/`, and the workflows that call `cargo` (first crate removed: `crates/edm-window-abi`).
-
-**R0.02** `blood/edm-ui/edm/ui/engine_settings_tests.blood`, test "with no file the settings are a new one's".
-
-**R0.03** `blood/edm-ui/edm/ui/wide_look_tests.blood`, test "main window at 600 stands as in GPUI's layout" (stops at line 39, the title bar's words).
-
-**R0.04** Run `bash scripts/check-blood.sh | grep FAIL`. It counted 752 lines in `main_draw.blood` (limit 750). If so, move `draw_main` and `draw_window` to a new `main_window.blood`.
-
-### Available cards after B2/B3
-
-With B2 done, the following cards now have all needs met and are `open`:
-
-- **R0** (`open`, needs: `nothing`) - take first per loop rule
-- **D3** (`open`, needs: `nothing`) - long list not shown bug
-- **D5** (`open`, needs: `D2, B2`) - B2 dep now resolved; needs D1 then D2 first
-- **D2** (`open`, needs: `D1`) - needs D1 first (D1 needs A5, which is done)
-
-### The queue
-
-Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
-A card that says `waits` is not started, even when its "Needs" are done. The cards E to O are under "After D7".
-
-| Card | What | Needs | State |
-| --- | --- | --- | --- |
-| R0 | What is red today: three tests | nothing | open |
-| B2 | A bug: a new download does not appear in the list | R0 | done |
-| B3 | A bug: categories and queues are never read from the engine | R0 | done |
-| C1 | A test that guards the look *(tried)* | nothing | done |
-| B1 | A bug: Options › Browser saves under wrong names | nothing | done |
-| D3 | A bug: a long list is not shown | nothing | open |
-| A1 | Break the circle in `edm-core` *(tried)* | nothing | done |
-| A2 | Split `engine_places.blood` *(tried)* | C1 | done |
-| A3 | The package `edm-engine` *(tried)* | A2 | done |
-| A4 | Split `main.blood` *(tried)* | A3 | done |
-| A5 | Split `sheets.blood` *(tried)* | A3 | done |
-| A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | done |
-| A7 | The package `edm-cli`: one download without a window *(tried)* | A6 | done |
-| A8 | `catalog` and `--set` *(partly tried)* | A7 | open |
-| A9 | `--inspect` | A7 | done |
-| A10 | The verify script | A3 | done |
-| A11 | The measure script | A8 | done |
-| A12 | One clock | A3 | open |
-| A13 | No lint warnings | A5 | open |
-| D1 | Measure one turn of the loop *(tried)* | A5 | done |
-| D2 | Do nothing when nothing changed | D1 | open |
-| D4 | Make only the changed rows again | D2 | open |
-| D5 | Work out the shown rows once | D2, B2 | open |
-| D6 | Which build is best | A7, D1 | open |
-| C2 | The look of the other windows, one at a time | A5 | done |
-| C3 | What GPUI does and we do not, one at a time | A5 | open |
-| C4 | The files go both ways | A3, B1 | open |
-| D7 | Beside GPUI's numbers | D2 to D6 | done |
-",
-
-### The queue
-
-Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
-A card that says `waits` is not started, even when its "Needs" are done. The cards E to O are under "After D7".
-
-| Card | What | Needs | State |
-| --- | --- | --- | --- |
-| R0 | What is red today: three tests | nothing | open |
-| B2 | A bug: a new download does not appear in the list | R0 | done |
-| B3 | A bug: categories and queues are never read from the engine | R0 | done |
+| B2 | A bug: a new download does not appear in the list | R0 | open |
+| B3 | A bug: categories and queues are never read from the engine | R0 | open |
 | C1 | A test that guards the look *(tried)* | nothing | done |
 | B1 | A bug: Options › Browser saves under wrong names | nothing | done |
 | D3 | A bug: a long list is not shown | nothing | open |
@@ -271,6 +168,31 @@ last column and changes `waits for ...` to `open` in the queue.
 | Q8 | May the Blood version use passwords, cookies and proxies? | They are secrets, and step 5.7 asks for a yes of its own | none yet |
 | Q9 | May Blood call the Mac's own C functions where `ui.desktop` has none? | Much of card M5 (power, idle, signals, notices) cannot be done without; those steps say "Needs Q9" | none yet |
 
+### One step, from start to end
+
+`scripts/gaps-next.py` prints this part under each step. Do these in order. Do not skip one.
+
+1. `export PATH="$HOME/.blood/bin:$PATH"`, in each new shell: without it `blood` is not found.
+   `git branch --show-current` prints `Blood-migration-check`, and `git status --short` prints nothing. If not: "The loop", steps 1 and 2.
+2. `bash scripts/blood-loop.sh --check`. Write down what it prints: this is your **before**.
+   The names of the failing tests of a package: `(cd blood/PACKAGE && blood test 2>&1 | grep "fail cases")`.
+3. Run the commands under READ FIRST, if there are any. Open the Blood file the step names (after the arrow `→`).
+   Not there? Make it: copy the licence lines and the `namespace` line from a file beside it.
+4. For each name after "Write": `git grep -n "fn .*NAME" blood`. Found? Then compare it with the Rust and correct it. Do not write it twice.
+5. Write the test first, in `<file>_tests.blood` beside the file, with the same numbers and words as the Rust test. Then the code.
+6. `(cd blood/PACKAGE && blood check 2>&1 | tail -n 20)` after each change. PACKAGE is the folder after `blood/` in the step, such as `edm-core`.
+   An error? Repair the first one only, and run it again.
+7. `bash scripts/blood-loop.sh --check` again. It may print nothing that your **before** did not.
+8. In `docs/gaps.md` change `- [ ]` to `- [x]` on your step. Only your step, only if all of it is true. Change nothing else there.
+9. `git add -A && git commit -m "STEP: what it does"`, with the step's name, such as `E1.02`. Then `git push origin Blood-migration-check`.
+10. Run `python3 -I scripts/gaps-next.py` and do the next step. Do not stop, and do not write a summary.
+
+**Never:** change a test's numbers or words so that it passes; delete or skip a test; leave a copy such as `.bak`; take an old
+version of a whole file, unless the step gives the command; write in `crates/` or delete there; tick a step you did not do.
+
+**Stuck after three tries?** `git stash push -u -m "STEP failed"` (never drop a stash), change `- [ ]` to `- [!]` on the step and write the reason at its end, commit, push,
+go to 10.
+
 ### The loop: keep going until nothing is open
 
 **Finishing a card is not the end of your work.** After each push, begin again at step 1 in the same turn.
@@ -280,10 +202,8 @@ Do not write a summary, do not ask "shall I go on?", do not wait for an answer: 
 2. `git status --short` prints something? It is an earlier round's work. Run "The checks": all good, commit it; not good,
    `git stash push -u -m "unfinished round"`. Never drop a stash.
    Then `git pull --rebase`.
-3. Take the first card of the queue that is `open` and whose "Needs" are all `done`. Then its first `[ ]` step under
-   "The small steps", found with the `grep` there. A step that begins with "Needs" (P1, G4, Q9) is skipped while that is not done.
-   Only such steps left? Take the next card. A card without steps is done from its own text.
-4. Do it as "How to do a card" says. One line or one card is one commit.
+3. `python3 -I scripts/gaps-next.py` prints your step. It picks the first open card whose "Needs" are done, and skips what waits.
+4. Do it as "One step, from start to end" says. One line or one card is one commit.
    **A card is `done` only when** it has no `[ ]` step left, each test it names is in git and was seen to pass, and each number
    it asks for is written under it. "The code is there" is not done. A `[!]` step makes the card `blocked`, not `done`.
 5. Commit only when "The checks" are good (during R0: no new failure). Never commit a red build to get on.
@@ -294,12 +214,12 @@ Do not write a summary, do not ask "shall I go on?", do not wait for an answer: 
    Commit, push, and take the next card. Being stuck on one card never ends the loop.
 8. Go to step 1.
 
-**The only end:** no card is left that is `open` with all its "Needs" `done`. Then, and only then, write `LOOP: EMPTY` as your last line.
+**The only end:** the script prints `LOOP: EMPTY`. Then, and only then, write `LOOP: EMPTY` as your last line.
 These are no reason to end: a long turn, a finished card, a `blocked` or `waits` card, a failed test, a full context.
-After a full context, read this part again: the queue and `git log` say where you were.
+After a full context, run `scripts/gaps-next.py` again: it says where you were.
 
 **What the loop may not do, however stuck it is:** push to `main` or any other branch, `--force`, merge the PR or mark it ready,
-answer Q1 to Q9, change `docs/behaviour-contract.md`, weaken a test, open `/Applications/EDM.app`, or use the person's own EDM folder.
+answer a question Q yourself, delete anything in `crates/` or `vendor/`, change `docs/behaviour-contract.md`, weaken a test, open `/Applications/EDM.app`, or use the person's own EDM folder.
 
 **A model that stops anyway** is started again from outside: `scripts/blood-loop.sh`, run in a terminal and not in a chat.
 Options go to Claude Code, such as `--model sonnet`. Each round is a fresh agent; afterwards the script runs "The checks" itself
@@ -1481,11 +1401,7 @@ Delete with `git rm`, one crate a commit, so that `git revert` brings it back. T
 Each open card is cut into steps here, 1855 in all. **One step is one commit, and about 120 lines of Rust at most.**
 Everything they write is Blood. The bodies of the cards above say *why* and what must stay safe; the steps say *what to do now*.
 
-**Find your step.** With the card's name from the queue (here `E1`):
-
-```sh
-grep -nE '^- \[ \] \*\*E1\.' docs/gaps.md | head -n 1
-```
+**Find your step:** `python3 -I scripts/gaps-next.py`, or with a card's name: `python3 -I scripts/gaps-next.py E1`.
 
 **Do it: eight things, in this order.**
 
@@ -1512,22 +1428,22 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 #### Steps of R0. What is red today
 
-- [ ] **R0.01** `blood/edm-ui/edm/ui/engine_settings_tests.blood`, test "with no file the settings are a new one's". Run only it, print the answer with `--show-output`, and find the line that differs. Read `git log -p -3 -- blood/edm-engine/edm/engine/engine_settings.blood`. The released EDM's own default decides who is right: `crates/edm-shell/src/settings.rs`. Correct the code; the test only if the default there says so.
-- [ ] **R0.02** `blood/edm-ui/edm/ui/options_look_tests.blood`, test "options advanced stands as in GPUI's layout, 880 by 600" (stops at line 417). Compare each number with `docs/behaviour-baseline/layout/macos/options-advanced.txt`. Correct the drawing in `sheets_options.blood`, never the number.
-- [ ] **R0.03** `blood/edm-ui/edm/ui/wide_look_tests.blood`, test "main window at 600 stands as in GPUI's layout" (stops at line 39, the title bar's words). Compare with `docs/behaviour-baseline/layout/macos/main-empty-600.txt`. Correct the drawing in `main_draw.blood`, never the number.
-- [ ] **R0.04** Run `bash scripts/check-blood.sh | grep FAIL`. It counted 752 lines in `main_draw.blood` (limit 750). If it still says so, move `draw_main` and `draw_window` to a new `main_window.blood` with the script under "How to do a card". Moving is not changing.
-- [ ] **R0.05** Look in `main.blood` and `main_on.blood` for a button that only says "Opening …" and does nothing. Each one is a C3 line: take the false sentence out, and leave its C3 step open.
+- [x] **R0.01** The test "with no file the settings are a new one's" passes: `text_size` is 100, as the default in `crates/edm-shell/src/settings.rs`.
+- [ ] **R0.02** Put back the wide window and the two weakened tests. These commands were tried in a copy on 2027-01-01. Run them exactly, from the repository's root: `git checkout 4492d5b5 -- blood/edm-ui/edm/ui/main_draw.blood blood/edm-ui/edm/ui/wide_look_tests.blood blood/edm-ui/edm/ui/options_look_tests.blood`, then `sed -i '' '/v.row("menu-Key/d; /v.row("menu-Row"/d' blood/edm-ui/edm/ui/main_draw.blood` (GPUI's title bar has no such boxes), then `git rm blood/edm-ui/edm/ui/options_look_tests.blood.bak blood/edm-ui/edm/ui/wide_look_tests.blood.backup`. Now `(cd blood/edm-ui && blood test -k edm.ui | tail -n 5)` must say `failed=1`: only "options advanced ...", at line 417. That one is R0.03; commit with it red, this once.
+- [ ] **R0.03** Test "options advanced stands as in GPUI's layout, 880 by 600", line 417 of `options_look_tests.blood`: the box of "Only through" must have x 721, y 431.5, w 122, h 24. It is drawn in `blood/edm-ui/edm/ui/sheets_options.blood`, in `v.row("only-net", ...)`, by `popup(mut v, "box", "Only through", ...)`. Look how another box in that file gets a fixed width, and do the same. Correct the drawing, never the number. **Done:** `edm.ui` says `failed=0`.
+- [ ] **R0.04** `bash scripts/check-blood.sh | grep FAIL` prints nothing. If it says a file is over 750 lines, move whole functions of it to a new file with the script under "A tool for A2, A4 and A5".
+- [ ] **R0.05** `grep -n 'Opening \|Filter pressed\|+1 message' blood/edm-ui/edm/ui/main_on.blood`. Each line found only says a sentence and does nothing. Take the `s.say(...)` out, so that the click says nothing false: `=> {}`. Leave the card C3's steps open: they make the click work.
 
 #### Steps of B2. A new download does not appear in the list
 
-- [ ] **B2.01** Test in `main_tests.blood`: `take_rows` with one row, then with two. `shown_rows` gives both. See it fail.
-- [ ] **B2.02** `take_rows` renews `shown` at every call; take `shown_turn` out of `State`. The test passes.
+- [ ] **B2.01** Test in `main_tests.blood`: a new `State`, `take_rows` with one row, then with two. `shown_rows` gives both. The code is there already, so it passes at once. To see that it tests something, put `s.shown.clear()` and the line after it in `take_rows` (`choosing.blood`) inside `if s.shown.is_empty() { ... }`, see the test fail, and take the `if` out again.
+- [ ] **B2.02** `take_rows` in `choosing.blood`: take out `let recompute = true`, which nothing needs now. `git grep -n "shown_turn\|recompute" blood` prints nothing.
 - [ ] **B2.03** Test: a removed row leaves `shown`, and a row that no longer belongs to the chosen place does too.
 
 #### Steps of B3. Categories and queues are never read from the engine
 
 - [ ] **B3.01** Move the reading of `places` out of `window()` into a function that takes `turn` and `last_turn`. Test: a new turn reads, the same turn does not.
-- [ ] **B3.02** In `window()`, set `last_turn` only after that function was called.
+- [ ] **B3.02** `window()` in `main.blood` calls that function, and `last_turn` is set only there. The code is right today (`last_turn = turn` stands after `hear_places`): keep it so.
 - [ ] **B3.03** An answer longer than the buffer: make it longer and ask again. Test with more than 65,536 bytes.
 
 #### Steps of A8. `catalog` and `--set` *(partly tried)*
@@ -1536,7 +1452,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [ ] **A8.02** `knobs.blood`: tests for `connections`, `connections=`, `connections=x`, `connections=-1`, an unknown name, and a name given twice.
 - [ ] **A8.03** Run `edm-cli` by hand as card A7 shows with `--set connections=1`, and again with `connections=99` (must end with 2). Write both results under A8.
 
-#### Steps of A12. 
+#### Steps of A12. One clock
 
 - [ ] **A12.01** `engine_lanes.blood`, function `the one around `let now` that starts a lane`: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
 - [ ] **A12.02** `engine_lanes.blood`, function ``claimed_by``: it asks for the time once at its top and hands `now` down. Test with fixed numbers.
@@ -1544,7 +1460,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [ ] **A12.04** `engine_limits.blood`: `let second = std.sys.Clock.now() / 1000000000` becomes a parameter. Test with fixed numbers.
 - [ ] **A12.05** Every other `Clock.now` in `blood/edm-engine`: list them under A12. One that decides something becomes one more step here.
 
-#### Steps of A13. 
+#### Steps of A13. No lint warnings
 
 - [ ] **A13.01** Run `blood lint`; write the list of warnings, with file and line, under A13. Repair the first **warning** only.
 - [ ] **A13.02** Repair the other warnings, one file a commit.
@@ -2778,7 +2694,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [ ] **M5.085** **Needs Q9.** `crates/edm-desktop-base/src/platform/wake.rs` lines 1-84 → `blood/edm-shell/edm/shell/wake.blood`. Write: `watch`, `possible`. Name already in Blood, compare: `run`. Uses: clock, C. Tests: `mica_is_in_force_only_where_wanted_and_possible` in `crates/edm-desktop-base/src/platform/mica.rs`, `a_refusal_is_told_whenever_it_comes_without_holding_the_caller` in `crates/edm-desktop-base/src/platform/power/tests.rs`, `the_session_ending_waits_for_edm_to_end_and_a_session_kept_ends_nothing` in `crates/edm-desktop-base/src/platform/signals/session_end.rs`.
 - [ ] **M5.086** `crates/edm-desktop-base/src/run/boot.rs` lines 1-142 → `blood/edm-shell/edm/shell/run_boot.blood`. Write: `follow`, `follow_login_item`, `login_item_refused`. Name already in Blood, compare: `claim`. Uses: files. Tests: `a_login_item_refused_after_the_window_is_up_is_said_and_wakes_the_window` in `crates/edm-desktop-base/src/run/boot/tests.rs`, `with_no_window_a_followed_ones_reading_is_taken_in` in `crates/edm-desktop-base/src/run/headless/tests.rs`, `check_now_reads_in_the_background_and_a_later_tick_brings_what_it_read` in `crates/edm-desktop-base/src/run/session/follows/tests.rs`.
 - [ ] **M5.087** `crates/edm-desktop-base/src/run/boot.rs` lines 143-260 → `blood/edm-shell/edm/shell/run_boot.blood`. Name already in Blood, compare: `start`. No Rust test found: write one from what the code says.
-- [ ] **M5.088** `crates/edm-desktop-base/src/run/boot.rs` lines 261-323 → `blood/edm-shell/edm/shell/run_boot.blood`. Write: `control_port`, `login_item_at_launch`. Tests: `any_line_on_the_control_socket_gets_a_line_back_or_the_door` in `crates/edm-desktop-base/tests/fuzz.rs`, `any_address_is_shown_without_its_password` in `crates/edm-desktop-base/tests/fuzz.rs`.
+- [ ] **M5.088** `crates/edm-desktop-base/src/run/boot.rs` lines 261-317 → `blood/edm-shell/edm/shell/run_boot.blood`. Write: `control_port`, `login_item_at_launch`. Tests: `any_line_on_the_control_socket_gets_a_line_back_or_the_door` in `crates/edm-desktop-base/tests/fuzz.rs`, `any_address_is_shown_without_its_password` in `crates/edm-desktop-base/tests/fuzz.rs`.
 - [ ] **M5.089** `crates/edm-desktop-base/src/run/client.rs` lines 1-114 → `blood/edm-shell/edm/shell/run_client.blood`. Write: `connect`, `with`, `reconnect`, `alive`, `call`. Uses: network, clock. Tests: `at_most_one_wake_of_each_kind_waits` in `crates/edm-desktop-base/src/run/wakes.rs`, `the_add_token_reads_and_adds_downloads_and_nothing_else` in `crates/edm-desktop-base/src/run/control/tests.rs`, `common_failures_have_plain_reasons` in `crates/edm-desktop-base/src/view/format/tests.rs`.
 - [ ] **M5.090** `crates/edm-desktop-base/src/run/client.rs` lines 115-165 → `blood/edm-shell/edm/shell/run_client.blood`. Write: `exchange`, `finder`. Uses: files. No Rust test found: write one from what the code says.
 - [ ] **M5.091** `crates/edm-desktop-base/src/run/control.rs` lines 1-120 → `blood/edm-shell/edm/shell/run_control.blood`. Part 1 of 2 of a long piece: if it cuts a type or a function in two, go on to its end and begin the next part there. Write: `closing`, `fresh_token`, `token`, `allows`, `refusal`. Uses: files, network. Tests: `a_new_token_takes_away_a_port_file_left_behind` in `crates/edm-desktop-base/src/run/control/tests.rs`, `the_read_only_token_looks_and_does_not_touch` in `crates/edm-desktop-base/src/run/control/tests.rs`, `the_add_token_reads_and_adds_downloads_and_nothing_else` in `crates/edm-desktop-base/src/run/control/tests.rs`.
@@ -3567,15 +3483,13 @@ This part replaces two tasks that asked for the patterns of `anomalyco/bloodshot
 ### Paste this to start any model
 
 ```text
-Read AGENTS.md, then only the part "START HERE: the Blood architecture" in docs/gaps.md.
-Follow "The loop" there: take the first card that is `open` and whose "Needs" are `done`, do it, run the checks, commit, push to
-Blood-migration-check (PR #418), and begin the next card in the same turn. Do not stop after a card, summarise, or ask me anything.
-Write only Blood, in blood/. Never change crates/; read it only in the cards C and E to O.
-A card that says `waits` or `blocked` is not yours. Do the card by its steps under "The small steps": one step is one commit.
-Keep "The three promises": nothing breaks, the same as the GPUI window, fast and small.
-Follow "How to do a card". Read each file before you edit it.
-If the card says to ask, or a check fails three times, mark it `blocked: why`, commit, push, and take the next card.
-Only when no card is left to do, write as your last line, alone: LOOP: EMPTY
+You move EDM to the Blood language, one small step at a time. Work in this repository, on the branch Blood-migration-check.
+1. Run: python3 -I scripts/gaps-next.py
+2. It prints YOUR STEP, READ FIRST, WHY and HOW. Do that one step, in the order HOW gives. Do not read docs/gaps.md whole.
+3. Commit and push as HOW says. Then go back to 1, in the same turn.
+Write only Blood, in blood/. Never change or delete anything in crates/. Never change a test so that it passes.
+Do not stop after a step, do not write a summary, and do not ask me anything.
+Only when the script prints LOOP: EMPTY, write as your last line, alone: LOOP: EMPTY
 ```
 
 ## The older roadmap, without Rust

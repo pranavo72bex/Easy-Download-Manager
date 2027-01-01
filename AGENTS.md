@@ -13,6 +13,7 @@
 - Never change `docs/behaviour-contract.md` without the maintainer's approval in words.
 - Name no other download manager: use "reference A", "B", or "C".
 - Record new or changed behaviour in `docs/current.md` and keep `docs/gaps.md` current.
+- Moving EDM to Blood: run `python3 -I scripts/gaps-next.py`. It prints the one next step and how to do it. Do not read `docs/gaps.md` whole.
 - Run `python3 scripts/human-qa.py` in a visible window after changing `crates/`, `assets/`, or `extension/`.
 
 ## Context Slices (Attach ONLY the 1 file matching your current task)
