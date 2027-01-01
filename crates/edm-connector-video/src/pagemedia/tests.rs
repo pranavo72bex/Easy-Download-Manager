@@ -182,6 +182,12 @@ fn a_list_that_is_another_clips_does_not_replace_the_pages_own_video() {
         media(&format!("{listed}{named}{own}")).as_deref(),
         Some("https://cdn.example/main?e=1")
     );
+    // Open Graph's file is held to the same.
+    let shared = r#"<meta property="og:video" content="https://cdn.example/main.mp4">"#;
+    assert_eq!(
+        media(&format!("{shared}{listed}")).as_deref(),
+        Some("https://cdn.example/main.mp4")
+    );
     // In the scripts, a file the player names stands before any list.
     let script = r#"<script>{"sources":[{"src":"https://cdn.example/ad","type":"video/mp4"}],"playAddr":"https://cdn.example/main"}</script>"#;
     assert_eq!(media(script).as_deref(), Some("https://cdn.example/main"));

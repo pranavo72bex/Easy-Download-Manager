@@ -13,7 +13,7 @@
 //!
 //! 0. A `<video>`'s `data-sources`: every file the player may choose from, with its bit rate,
 //!    where the ways below name one of them alone (a LinkedIn post's 640p beside its 720p).
-//!    Where JSON-LD names a file, only the list that holds that file counts.
+//!    Where JSON-LD or Open Graph names a file, only the list that holds that file counts.
 //! 1. JSON-LD (`<script type="application/ld+json">`): a `VideoObject` or `AudioObject`'s
 //!    `contentUrl`, as search engines read it.
 //! 2. Open Graph and Twitter cards: `og:video:secure_url`, `og:video:url`, `og:video`,
@@ -90,10 +90,11 @@ fn find(html: &str, page: &str) -> Option<Found> {
         matches!(joined.scheme(), "https" | "http").then(|| joined.to_string())
     };
     let named = json_ld_media(html);
-    let published = sources_media(html, named.as_deref())
+    let shared = meta_media(html);
+    let published = sources_media(html, named.as_deref().or(shared.as_deref()))
         .and_then(|m| absolute(&m))
         .or_else(|| named.and_then(|m| absolute(&m)))
-        .or_else(|| meta_media(html).and_then(|m| absolute(&m)))
+        .or_else(|| shared.and_then(|m| absolute(&m)))
         .or_else(|| tag_media(html).and_then(|m| absolute(&m)));
     if let Some(media) = published {
         return Some(Found {
@@ -297,7 +298,7 @@ fn tag_media(html: &str) -> Option<String> {
 }
 
 /// The file of the highest bit rate in the first `<video data-sources="[{src, type,
-/// data-bitrate}, …]">`; where the page's JSON-LD names a file, in the first that lists that
+/// data-bitrate}, …]">`; where the page's JSON-LD or Open Graph names a file, in the first that lists that
 /// file too (another may be an advertisement's or a related clip's).
 fn sources_media(html: &str, named: Option<&str>) -> Option<String> {
     tags(html, "video").into_iter().find_map(|tag| {

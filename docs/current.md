@@ -354,7 +354,7 @@ files. It does not:
   post's own page. Both panels take the post's address from the element the player is in
   (`edmPostOf` in `extension/content.js`), as the feed's address names no post, and the page
   reader takes the best of the files the page lists for its player (`data-sources`) before the one
-  in its JSON-LD, which is a smaller copy; a list without the JSON-LD's file is another clip's
+  in its JSON-LD, which is a smaller copy; a list without the file JSON-LD or Open Graph names is another clip's
   and is passed over. LinkedIn also serves a newer page with neither: there
   it takes the tallest file of the list in the player's script (`"sources":[…]`), a way tried on
   any site only after the files the page publishes for itself and those its player names. On the feed its elements name no
