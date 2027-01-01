@@ -102,7 +102,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | --- | --- | --- | --- |
 | R0 | What is red today: three tests | nothing | done |
 | B2 | A bug: a new download does not appear in the list | R0 | done |
-| B3 | A bug: categories and queues are never read from the engine | R0 | open |
+| B3 | A bug: categories and queues are never read from the engine | R0 | done |
 | C1 | A test that guards the look *(tried)* | nothing | done |
 | B1 | A bug: Options › Browser saves under wrong names | nothing | done |
 | D3 | A bug: a long list is not shown | nothing | open |
