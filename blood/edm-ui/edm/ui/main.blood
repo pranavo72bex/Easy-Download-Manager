@@ -203,6 +203,7 @@ pub enum Msg {
 }
 
 /// The add-to-browser bar messages.
+@derive(Copy)
 pub enum AddToBrowserMsg {
     /// The "Get extension" button was pressed
     BrowserGet,

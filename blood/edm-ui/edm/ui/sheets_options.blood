@@ -273,7 +273,6 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
         if s.options_page == 4u64 {
             let gcard = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 7.0 })
             let words = ink(mut v, p.text)
-            let only_shown = if s.places.only_net.is_empty() { "Any network" } else { s.places.only_net }
             // GPUI's first card: "Network", its four number rows with their hints, the switch
             // under the speed limit, and "Only through", all in the card's own paddings.
             v.col("network", ui.Box { style: gcard, pad: ui.Insets { left: 17.0, right: 17.0, top: 13.0, bottom: 1.0 } }) { mut v =>
@@ -306,13 +305,6 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.row("only-net", ui.Box { w: .Fixed(598.0), h: .Fixed(24.0), gap: 12.0 }) { mut v =>
                     v.row("name", ui.Box { w: .Fixed(122.0), h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", "Only through", words) }
                     // Show available networks in a popup
-                    let net_names = if s.places.nets.is_empty() {
-                        ["Any network"].to_vec()
-                    } else {
-                        let names = Vec.new<str>()
-                        for n in s.places.nets { names.push(n.name.clone()) }
-                        names
-                    }
                     popup(mut v, "box", "Only through", s, p, .Menu, true, from)
                 }
                 v.col("only-net-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(82.0) }) { mut v => v.text("words", "Every download goes out over this network alone, such as your VPN’s. While it is not connected, downloads wait and say so, and go on by themselves when it is back. On Windows, torrents do not start while one is chosen, and the second network is not used.", small) }
