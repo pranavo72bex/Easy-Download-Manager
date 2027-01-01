@@ -13,14 +13,15 @@
 //!
 //! 0. A `<video>`'s `data-sources`: every file the player may choose from, with its bit rate,
 //!    where the ways below name one of them alone (a LinkedIn post's 640p beside its 720p).
+//!    Where JSON-LD names a file, only the list that holds that file counts.
 //! 1. JSON-LD (`<script type="application/ld+json">`): a `VideoObject` or `AudioObject`'s
 //!    `contentUrl`, as search engines read it.
 //! 2. Open Graph and Twitter cards: `og:video:secure_url`, `og:video:url`, `og:video`,
 //!    `twitter:player:stream`, `og:audio`, where they name a file (not a player's page).
 //! 3. The page's own `<video src>`, `<source src>` and `<audio src>`.
-//! 4. A player's data in the page's scripts: the best of its `"sources":[…]` (LinkedIn's newer
-//!    pages name their files nowhere else), then the values of keys players name their file by
-//!    (`playAddr`, `downloadAddr`, `contentUrl`, `videoUrl`, `playUrl`, `hlsUrl`, …).
+//! 4. A player's data in the page's scripts: the values of keys players name their file by
+//!    (`playAddr`, `downloadAddr`, `contentUrl`, `videoUrl`, `playUrl`, `hlsUrl`, …), then the
+//!    best of its `"sources":[…]` (LinkedIn's newer pages name their files nowhere else).
 //! 5. Last, a quoted address in the page that ends as a media file does (`.mp4`, `.m3u8`, …).
 //!
 //! The page is fetched as a browser fetches it (redirects followed, a share address's included,
@@ -88,12 +89,12 @@ fn find(html: &str, page: &str) -> Option<Found> {
         };
         matches!(joined.scheme(), "https" | "http").then(|| joined.to_string())
     };
-    let published = sources_media(html)
+    let named = json_ld_media(html);
+    let published = sources_media(html, named.as_deref())
         .and_then(|m| absolute(&m))
-        .or_else(|| json_ld_media(html).and_then(|m| absolute(&m)))
+        .or_else(|| named.and_then(|m| absolute(&m)))
         .or_else(|| meta_media(html).and_then(|m| absolute(&m)))
-        .or_else(|| tag_media(html).and_then(|m| absolute(&m)))
-        .or_else(|| listed_media(html).and_then(|m| absolute(&m)));
+        .or_else(|| tag_media(html).and_then(|m| absolute(&m)));
     if let Some(media) = published {
         return Some(Found {
             media,
@@ -102,7 +103,9 @@ fn find(html: &str, page: &str) -> Option<Found> {
     }
     // A player's data: its caption is the one nearest before the media in that data (a page's
     // data holds other titles too, its menus' among them).
-    if let Some((at, media)) = player_media(html).and_then(|(at, m)| Some((at, absolute(&m)?))) {
+    let placed = |(at, m): (usize, String)| Some((at, absolute(&m)?));
+    let player = player_media(html).and_then(placed);
+    if let Some((at, media)) = player.or_else(|| listed_media(html).and_then(placed)) {
         let title = meta(html, &["og:title", "twitter:title"])
             .and_then(clean_title)
             .or_else(|| title_before(html, at))
@@ -294,36 +297,59 @@ fn tag_media(html: &str) -> Option<String> {
 }
 
 /// The file of the highest bit rate in the first `<video data-sources="[{src, type,
-/// data-bitrate}, …]">`.
-fn sources_media(html: &str) -> Option<String> {
-    let list = tags(html, "video")
-        .into_iter()
-        .find_map(|tag| attribute(tag, "data-sources"))?;
-    best_source(&list.replace("&quot;", "\"").replace("&#34;", "\""))
+/// data-bitrate}, …]">`; where the page's JSON-LD names a file, in the first that lists that
+/// file too (another may be an advertisement's or a related clip's).
+fn sources_media(html: &str, named: Option<&str>) -> Option<String> {
+    tags(html, "video").into_iter().find_map(|tag| {
+        let list = attribute(tag, "data-sources")?
+            .replace("&quot;", "\"")
+            .replace("&#34;", "\"");
+        let files = video_files(&list);
+        let lists_it = |named| files.iter().any(|(_, _, src)| same_file(src, named));
+        named.is_none_or(lists_it).then(|| best_of(files))?
+    })
 }
 
-/// The best file of the first `"sources":[…]` in the page's scripts that lists a video file.
-fn listed_media(html: &str) -> Option<String> {
+/// Whether two addresses name one file, their queries (a signature, an expiry) left aside.
+fn same_file(one: &str, other: &str) -> bool {
+    let path = |address: &str| {
+        let address = unescaped(address.trim());
+        address.split(['?', '#']).next().map(str::to_owned)
+    };
+    path(one) == path(other)
+}
+
+/// The best file of the first `"sources":[…]` in the page's scripts that lists a video file, and
+/// where that list stands.
+fn listed_media(html: &str) -> Option<(usize, String)> {
     const KEY: &str = "\"sources\":";
     html.match_indices(KEY)
-        .find_map(|(at, key)| best_source(html.get(at + key.len()..)?))
+        .find_map(|(at, key)| Some((at, best_of(video_files(html.get(at + key.len()..)?))?)))
 }
 
-/// The best video file of the JSON list `text` starts with: the highest bit rate, or the tallest
-/// by its address (`…-720p-…`) where no rate is given.
-fn best_source(text: &str) -> Option<String> {
+/// The video files of the JSON list `text` starts with, each with its bit rate and the height its
+/// address names (`…-720p-…`), 0 where not given.
+fn video_files(text: &str) -> Vec<(u64, u32, String)> {
     serde_json::Deserializer::from_str(text)
         .into_iter::<Vec<serde_json::Value>>()
-        .next()?
-        .ok()?
+        .next()
+        .and_then(Result::ok)
+        .unwrap_or_default()
         .into_iter()
         .filter_map(|source| {
             let kind = source.get("type").and_then(|t| t.as_str())?;
             let src = source.get("src").and_then(|s| s.as_str())?;
             let rate = source.get("data-bitrate").and_then(|b| b.as_u64());
-            (kind.starts_with("video/") && !src.starts_with("blob:"))
+            (kind.starts_with("video/") && !src.trim().is_empty() && !src.starts_with("blob:"))
                 .then(|| (rate.unwrap_or(0), named_height(src), src.to_string()))
         })
+        .collect()
+}
+
+/// The best of `files`: the highest bit rate, or the tallest where no rate is given.
+fn best_of(files: Vec<(u64, u32, String)>) -> Option<String> {
+    files
+        .into_iter()
         .max_by_key(|(rate, height, _)| (*rate, *height))
         .map(|(_, _, src)| src)
 }

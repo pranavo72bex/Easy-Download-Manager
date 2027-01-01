@@ -166,3 +166,41 @@ fn a_players_sources_in_the_pages_scripts_give_the_tallest_file() {
         Some("https://cdn.example/own.mp4".to_string())
     );
 }
+
+#[test]
+fn a_list_that_is_another_clips_does_not_replace_the_pages_own_video() {
+    let listed = r#"<video data-sources="[{&quot;src&quot;:&quot;https://cdn.example/ad?e=1&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:9}]"></video>"#;
+    let named = r#"<script type="application/ld+json">{"@type":"VideoObject","contentUrl":"https://cdn.example/main?e=2"}</script>"#;
+    let media = |html: &str| find(html, PAGE).map(|f| f.media);
+    assert_eq!(
+        media(&format!("{listed}{named}")).as_deref(),
+        Some("https://cdn.example/main?e=2")
+    );
+    // The page's own list is still found behind it.
+    let own = listed.replace("/ad?e=1", "/main?e=1");
+    assert_eq!(
+        media(&format!("{listed}{named}{own}")).as_deref(),
+        Some("https://cdn.example/main?e=1")
+    );
+    // In the scripts, a file the player names stands before any list.
+    let script = r#"<script>{"sources":[{"src":"https://cdn.example/ad","type":"video/mp4"}],"playAddr":"https://cdn.example/main"}</script>"#;
+    assert_eq!(media(script).as_deref(), Some("https://cdn.example/main"));
+}
+
+#[test]
+fn an_empty_address_in_a_list_is_passed_over() {
+    let html = r#"<script>{"sources":[{"src":" ","type":"video/mp4","data-bitrate":9},{"src":"https://cdn.example/a","type":"video/mp4","data-bitrate":1}]}</script>"#;
+    assert_eq!(
+        find(html, PAGE).map(|f| f.media).as_deref(),
+        Some("https://cdn.example/a")
+    );
+}
+
+#[test]
+fn a_listed_file_is_named_by_the_caption_beside_it() {
+    let html = r#"<script>{"menu":{"title":"Company"},"item":{"desc":"A cat on a skateboard","sources":[{"src":"https://cdn.example/a","type":"video/mp4"}]}}</script>"#;
+    assert_eq!(
+        find(html, PAGE).and_then(|f| f.title).as_deref(),
+        Some("A cat on a skateboard")
+    );
+}

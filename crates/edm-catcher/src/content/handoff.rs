@@ -251,7 +251,9 @@ async fn lines_of(reply: &JsValue, post: Option<js_sys::Object>) -> (bool, Array
         .unwrap_or(false);
     let choices: Array = Reflect::get(reply, &"choices".into())
         .ok()
-        .and_then(|v| v.dyn_into().ok())
+        .and_then(|v| v.dyn_into::<Array>().ok())
+        // A copy: the reply is kept for the next click, and lines are added below.
+        .map(|kept| kept.slice(0, kept.length()))
         .unwrap_or_default();
     let choices = if ok {
         with_page_lines(choices, &player_id().await)
