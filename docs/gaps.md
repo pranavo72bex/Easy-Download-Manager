@@ -1443,7 +1443,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 #### Steps of B3. Categories and queues are never read from the engine
 
 - [x] **B3.01** Move the reading of `places` out of `window()` into a function that takes `turn` and `last_turn`. Test: a new turn reads, the same turn does not.
-- [ ] **B3.02** `window()` in `main.blood` calls that function, and `last_turn` is set only there. The code is right today (`last_turn = turn` stands after `hear_places`): keep it so.
+- [x] **B3.02** `window()` in `main.blood` calls that function, and `last_turn` is set only there. The code is right today (`last_turn = turn` stands after `hear_places`): keep it so.
 - [ ] **B3.03** An answer longer than the buffer: make it longer and ask again. Test with more than 65,536 bytes.
 
 #### Steps of A8. `catalog` and `--set` *(partly tried)*
