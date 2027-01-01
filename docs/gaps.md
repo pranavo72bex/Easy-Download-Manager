@@ -127,7 +127,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 - `engine_lanes.blood:142` - `nap` loop: `now = std.sys.Clock.now()` - decides wait end
 - `engine_lanes.blood:185` - `lane` function: `let now = std.sys.Clock.now()` - receives from caller
 - `engine_run.blood:315` - `tend` call: `std.sys.Clock.now() / 1000000000` - passes second to tend
-| A13 | No lint warnings | A5 | open |
+| A13 | No lint warnings | A12 | done |
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
 | D2 | Do nothing when nothing changed | D1 | open |
 | D4 | Make only the changed rows again | D2 | open |
