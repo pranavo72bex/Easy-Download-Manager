@@ -8,6 +8,7 @@ the browser extension (`v*` tags) are versioned separately.
 ### New in the app
 
 - **LinkedIn videos:** a post's video is downloaded in the best quality its page lists, where a smaller copy was taken before. Posts on LinkedIn's newer page design work too.
+- On Linux, the libraries EDM talks to the desktop with (D-Bus) are updated for two new security advisories.
 
 ### New in the extension
 
