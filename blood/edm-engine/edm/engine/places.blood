@@ -1,0 +1,254 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine
+
+/// The Downloads and Folders pages as it is being typed; nothing is kept before Enter or Done.
+pub struct Places {
+    pub folders: Vec<str> = Vec.new<str>()
+    pub own: Vec<OwnKind> = Vec.new<OwnKind>()
+    pub counts: Vec<str> = Vec.new<str>()
+    pub limits: Vec<(str, str)> = Vec.new<(str, str)>()
+    /// Connections by the file's size (Auto), not by the number typed.
+    pub slices_auto: bool = false
+    /// The folder EDM watches for links saved there; empty for off.
+    pub watcher: str = ""
+    /// The command run when a download finishes; empty for none.
+    pub command: str = ""
+    /// On a metered connection: 0 go on, 1 ask, 2 wait.
+    pub metered: u64 = 0u64
+    /// Battery percent to wait below; 0 never.
+    pub battery: str = "0"
+    /// Queues that start at a set time: the queue's name and its HH:MM time.
+    pub starts: Vec<(str, str)> = Vec.new<(str, str)>()
+    /// Options › Advanced: the speed limit, the switch to keep it only while someone is here,
+    /// and the attempts and the waits.
+    pub speed: str = "0"
+    pub only_present: bool = false
+    pub attempts: str = "15"
+    pub retry: str = "0"
+    pub timeout: str = "30"
+    /// Options › Advanced: the proxy, as GPUI's `proxy` section shows it.
+    pub proxy_on: bool = false
+    pub proxy_kind: str = "system"
+    pub proxy_host: str = ""
+    pub proxy_port: str = "8080"
+    pub proxy_user: str = ""
+    pub proxy_pass: str = ""
+    pub proxy_bypass: str = ""
+    pub proxy_script: str = ""
+    pub proxy_http_on: bool = false
+    pub proxy_http_host: str = ""
+    pub proxy_http_port: str = "8080"
+    pub proxy_https_on: bool = false
+    pub proxy_https_host: str = ""
+    pub proxy_https_port: str = "8080"
+    /// Sites with their own connection limit: the site and its connections as typed.
+    pub host_limits: Vec<(str, str)> = Vec.new<(str, str)>()
+    /// Sites with their own folder, speed and headers, as typed.
+    pub rules: Vec<SiteRule> = Vec.new<SiteRule>()
+    /// A cookies.txt for downloads that need a sign-in, and a PEM certificate to trust.
+    pub cookies: str = ""
+    pub root: str = ""
+    /// Identify as EDM only (`identify_as_dm`).
+    pub identify: bool = false
+    /// The one network every download is held to (empty for any), and the second to fourth networks
+    /// beside the system's, as GPUI's Network section shows them.
+    pub only_net: str = ""
+    pub nets: Vec<Net> = Vec.new<Net>()
+    /// `lines()` as they were read.
+    pub kept: str = ""
+    /// Options › Sign-ins: a host, user and password for each (`site_logins`).
+    pub signins: Vec<SignIn> = Vec.new<SignIn>()
+    /// Options › Connectors: the connectors and their enabled state.
+    pub connectors: Vec<Connector> = Vec.new<Connector>()
+    /// Why the last save was refused.
+    pub says: str = ""
+    /// Done was pressed: Options closes once this is saved.
+    pub leaving: bool = false
+}
+
+pub struct OwnKind { pub name: str = "", pub types: str = "", pub sites: str = "" }
+
+/// Where the boxes of the person's own categories start in `Msg.TypeSheet`, three for each.
+pub const OWN_BOXES: u64 = 100u64
+pub const FOLDER_BOXES: u64 = 10u64
+pub const COUNT_BOXES: u64 = 50u64
+pub const WATCH_BOX: u64 = 60u64
+pub const COMPLETE_BOX: u64 = 61u64
+pub const BATTERY_BOX: u64 = 62u64
+pub const ADV_SPEED_BOX: u64 = 63u64
+pub const ADV_ATTEMPTS_BOX: u64 = 64u64
+pub const ADV_RETRY_BOX: u64 = 65u64
+pub const ADV_TIMEOUT_BOX: u64 = 66u64
+pub const LIMIT_BOXES: u64 = 1000000u64
+pub const PROXY_BOXES: u64 = 2000000u64
+pub const PROXY_HOST_BOX: u64 = 2000000u64
+pub const PROXY_PORT_BOX: u64 = 2000001u64
+pub const PROXY_USER_BOX: u64 = 2000002u64
+pub const PROXY_PASS_BOX: u64 = 2000003u64
+pub const PROXY_BYPASS_BOX: u64 = 2000004u64
+pub const PROXY_SCRIPT_BOX: u64 = 2000005u64
+pub const PROXY_HTTP_HOST_BOX: u64 = 2000006u64
+pub const PROXY_HTTP_PORT_BOX: u64 = 2000007u64
+pub const PROXY_HTTPS_HOST_BOX: u64 = 2000008u64
+pub const PROXY_HTTPS_PORT_BOX: u64 = 2000009u64
+pub const HOST_LIMIT_BOXES: u64 = 3000000u64
+pub const SITE_RULE_BOXES: u64 = 4000000u64
+pub const COOKIES_BOX: u64 = 5000000u64
+pub const ROOT_BOX: u64 = 5000001u64
+pub const NET_BOXES: u64 = 6000000u64
+pub const ONLY_NET_BOX: u64 = 6100000u64
+pub const SIGNIN_BOXES: u64 = 7000000u64
+
+pub fn Places.lines(q: Places) -> str {
+    let out = ""
+    for i in 0..q.folders.len() { out.push("folder\t$i\t${one_line(q.folders[i])}\n") }
+    for i in 0..q.counts.len() { out.push("count\t$i\t${one_line(q.counts[i])}\n") }
+    out.push("auto\t${if q.slices_auto { "1" } else { "0" }}\n")
+    out.push("watch\t${one_line(q.watcher)}\n")
+    out.push("complete\t${one_line(q.command)}\n")
+    out.push("metered\t${METERED_KEYS[std.num.min(q.metered, 2u64)]}\n")
+    out.push("battery\t${one_line(q.battery)}\n")
+    for (queue, at) in q.starts { out.push("start\t${one_line(queue)}\t${one_line(at)}\n") }
+    out.push("adv_speed\t${one_line(q.speed)}\n")
+    out.push("adv_only_present\t${if q.only_present { "1" } else { "0" }}\n")
+    out.push("adv_attempts\t${one_line(q.attempts)}\n")
+    out.push("adv_retry_wait\t${one_line(q.retry)}\n")
+    out.push("adv_read_timeout\t${one_line(q.timeout)}\n")
+    out.push("proxy_on\t${if q.proxy_on { "1" } else { "0" }}\n")
+    out.push("proxy_kind\t${one_line(q.proxy_kind)}\n")
+    out.push("proxy_host\t${one_line(q.proxy_host)}\n")
+    out.push("proxy_port\t${one_line(q.proxy_port)}\n")
+    out.push("proxy_user\t${one_line(q.proxy_user)}\n")
+    out.push("proxy_pass\t${one_line(q.proxy_pass)}\n")
+    out.push("proxy_bypass\t${one_line(q.proxy_bypass)}\n")
+    out.push("proxy_script\t${one_line(q.proxy_script)}\n")
+    out.push("proxy_http_on\t${if q.proxy_http_on { "1" } else { "0" }}\n")
+    out.push("proxy_http_host\t${one_line(q.proxy_http_host)}\n")
+    out.push("proxy_http_port\t${one_line(q.proxy_http_port)}\n")
+    out.push("proxy_https_on\t${if q.proxy_https_on { "1" } else { "0" }}\n")
+    out.push("proxy_https_host\t${one_line(q.proxy_https_host)}\n")
+    out.push("proxy_https_port\t${one_line(q.proxy_https_port)}\n")
+    out.push("host_limit_count\t${q.host_limits.len()}\n")
+    for (host, most) in q.host_limits { out.push("host_limit\t${one_line(host)}\t${one_line(most)}\n") }
+    out.push("site_rule_count\t${q.rules.len()}\n")
+    for one in q.rules { out.push("site_rule\t${one_line(one.host)}\t${one_line(one.folder)}\t${one_line(one.speed)}\t${one_line(one.agent)}\t${one_line(one.headers)}\n") }
+    out.push("cookies_file\t${one_line(q.cookies)}\n")
+    out.push("trusted_root\t${one_line(q.root)}\n")
+    out.push("identify_as_dm\t${if q.identify { "1" } else { "0" }}\n")
+    out.push("net_only\t${one_line(q.only_net)}\n")
+    for i in 0..q.nets.len() {
+        let one = q.nets[i]
+        out.push("net_row\t${i + 2u64}\t${one_line(one.path)}\t${one_line(one.name)}\t${one_line(one.kb)}\t${one_line(one.mb)}\t${one_line(one.hours)}\n")
+    }
+    out.push("signin_count\t${q.signins.len()}\n")
+    for one in q.signins { out.push("signin\t${one_line(one.host)}\t${one_line(one.user)}\t${one_line(one.pass)}\n") }
+    for (queue, most) in q.limits { out.push("limit\t$queue\t${one_line(most)}\n") }
+    for one in q.own { out.push("own\t${one_line(one.name)}\t${one_line(one.types)}\t${one_line(one.sites)}\n") }
+    out
+}
+
+pub fn Places.changed(q: Places) -> bool { q.lines() != q.kept }
+
+/// A connection preset pressed: Auto takes connections by the file's size, a number sets them.
+pub fn Places.pick_preset(mut q: Places, count: u64) {
+    if q.counts.is_empty() { return }
+    if count == 0u64 { q.slices_auto = true } else {
+        q.slices_auto = false
+        q.counts[0] = "$count"
+    }
+}
+
+pub fn Places.hear(mut q: Places, text: str) {
+    q.folders = Vec.new<str>()
+    q.own = Vec.new<OwnKind>()
+    q.counts = Vec.new<str>()
+    q.limits = Vec.new<(str, str)>()
+    q.slices_auto = false
+    q.watcher = ""
+    q.command = ""
+    q.metered = 0u64
+    q.battery = "0"
+    q.starts = Vec.new<(str, str)>()
+    q.speed = "0"
+    q.only_present = false
+    q.attempts = "15"
+    q.retry = "0"
+    q.timeout = "30"
+    q.proxy_on = false
+    q.proxy_kind = "system"
+    q.proxy_host = ""
+    q.proxy_port = "8080"
+    q.proxy_user = ""
+    q.proxy_pass = ""
+    q.proxy_bypass = ""
+    q.proxy_script = ""
+    q.proxy_http_on = false
+    q.proxy_http_host = ""
+    q.proxy_http_port = "8080"
+    q.proxy_https_on = false
+    q.proxy_https_host = ""
+    q.proxy_https_port = "8080"
+    q.host_limits = Vec.new<(str, str)>()
+    q.rules = Vec.new<SiteRule>()
+    q.cookies = ""
+    q.root = ""
+    q.identify = false
+    q.only_net = ""
+    q.nets = Vec.new<Net>()
+    for _ in 0..3u64 { q.nets.push(Net {}) }
+    q.signins = Vec.new<SignIn>()
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() == 3 && parts[0] == "folder" { q.folders.push(parts[2].clone()) }
+        if parts.len() == 3 && parts[0] == "count" { q.counts.push(parts[2].clone()) }
+        if parts.len() == 2 && parts[0] == "auto" { q.slices_auto = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "watch" { q.watcher = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "complete" { q.command = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "metered" { q.metered = metered_at(parts[1]) }
+        if parts.len() == 2 && parts[0] == "battery" { q.battery = parts[1].clone() }
+        if parts.len() == 3 && parts[0] == "start" { q.starts.push((parts[1].clone(), parts[2].clone())) }
+        if parts.len() == 2 && parts[0] == "adv_speed" { q.speed = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "adv_only_present" { q.only_present = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "adv_attempts" { q.attempts = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "adv_retry_wait" { q.retry = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "adv_read_timeout" { q.timeout = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_on" { q.proxy_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_kind" { q.proxy_kind = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_host" { q.proxy_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_port" { q.proxy_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_user" { q.proxy_user = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_pass" { q.proxy_pass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_bypass" { q.proxy_bypass = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_script" { q.proxy_script = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_on" { q.proxy_http_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_http_host" { q.proxy_http_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_http_port" { q.proxy_http_port = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_on" { q.proxy_https_on = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "proxy_https_host" { q.proxy_https_host = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "proxy_https_port" { q.proxy_https_port = parts[1].clone() }
+        if parts.len() == 3 && parts[0] == "host_limit" { q.host_limits.push((parts[1].clone(), parts[2].clone())) }
+        if parts.len() == 6 && parts[0] == "site_rule" { q.rules.push(SiteRule { host: parts[1].clone(), folder: parts[2].clone(), speed: parts[3].clone(), agent: parts[4].clone(), headers: parts[5].clone() }) }
+        if parts.len() == 2 && parts[0] == "cookies_file" { q.cookies = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "trusted_root" { q.root = parts[1].clone() }
+        if parts.len() == 2 && parts[0] == "identify_as_dm" { q.identify = parts[1] == "1" }
+        if parts.len() == 2 && parts[0] == "net_only" { q.only_net = parts[1].clone() }
+        if parts.len() == 7 && parts[0] == "net_row" {
+            let at = std.num.parse_u64(parts[1]) ?? 9u64
+            if at >= 2u64 && at <= 4u64 {
+                let i = at - 2u64
+                if i < q.nets.len() { q.nets[i] = Net { path: parts[2].clone(), name: parts[3].clone(), kb: parts[4].clone(), mb: parts[5].clone(), hours: parts[6].clone() } }
+            }
+        }
+        if parts.len() == 4 && parts[0] == "signin" { q.signins.push(SignIn { host: parts[1].clone(), user: parts[2].clone(), pass: parts[3].clone() }) }
+        if parts.len() >= 7 && parts[0] == "connector" { q.connectors.push(Connector { id: parts[1].clone(), name: parts[2].clone(), version: parts[3].clone(), from: parts[4].clone(), enabled: parts[5] == "1", takes: parts[6].clone(), broken: if parts.len() > 7 { parts[7] == "1" } else { false }, has_log: if parts.len() > 8 { parts[8] == "1" } else { false } }) }
+        if parts.len() == 3 && parts[0] == "limit" { q.limits.push((parts[1].clone(), parts[2].clone())) }
+        if parts.len() == 4 && parts[0] == "own" { q.own.push(OwnKind { name: parts[1].clone(), types: parts[2].clone(), sites: parts[3].clone() }) }
+    }
+    q.kept = q.lines()
+    q.says = ""
+    q.leaving = false
+}

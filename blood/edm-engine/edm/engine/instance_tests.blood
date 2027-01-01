@@ -1,0 +1,33 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+namespace edm.engine.instance_tests
+
+test "instance claim creates lock file" {
+    provide { std.sys.Host } {
+        let dir = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let home = "${dir.path()}/home"
+        std.sys.Fs.make_dir_all(home) ?? ()
+        let claimed = edm.engine.claim(home)
+        assert claimed
+        assert edm.engine.running(home)
+        edm.engine.release(home)
+        assert !edm.engine.running(home)
+    }
+}
+
+test "instance claim fails when already locked" {
+    provide { std.sys.Host } {
+        let dir = std.r#test.TempDir.new()?
+        defer std.r#test.TempDir.close_quiet(move dir)
+        let home = "${dir.path()}/home"
+        std.sys.Fs.make_dir_all(home) ?? ()
+        let first = edm.engine.claim(home)
+        assert first
+        let second = edm.engine.claim(home)
+        assert !second
+        edm.engine.release(home)
+    }
+}

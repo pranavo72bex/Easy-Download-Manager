@@ -706,9 +706,7 @@ pub fn draw_window(w: Win, s: State, mut v: ui.View<Msg>) {
         .Sheet { which } => draw_sheet_window(which, s, mut v)
     }
 }
-
 /// A sheet in a window of its own, without the overlay's card or title bar:
-/// the system's title bar names it, as GPUI's windows do.
 priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
     let st = s
     if which is .Properties { id } {

@@ -654,19 +654,23 @@ priv fn read_words(mut s: State) needs { edm.engine.Lib } {
 }
 
 /// Asks the engine for rows, resizing the buffer if needed.
+priv fn ask_rows_buf(mut buf: Vec<u8>) -> i64 needs { edm.engine.Lib } {
+    edm.engine.Lib.rows(mut buf)
+}
+
 priv fn ask_rows(mut s: State, mut buf: Vec<u8>, turn: i64, last_turn: i64) -> i64 needs { edm.engine.Lib } {
     let needed = 0i64
     if turn != last_turn {
         for _ in 0..64 {
-            needed = edm.engine.Lib.rows(mut buf)
+            let needed_rows = ask_rows_buf(mut buf)
             // Asked to end by a signal or Exit.
-            if needed < 0 { return needed }
-            if needed.to_u64() > buf.len() {
-                buf.resize_u8(needed.to_u64(), 0u8)
+            if needed_rows < 0 { return needed_rows }
+            if needed_rows.to_u64() > buf.len() {
+                buf.resize_u8(needed_rows.to_u64(), 0u8)
                 continue
             }
-            if needed.to_u64() <= buf.len() {
-                s.take_rows(parse_rows(buf, needed.to_u64()))
+            if needed_rows.to_u64() <= buf.len() {
+                s.take_rows(parse_rows(buf, needed_rows.to_u64()))
             }
             break
         }

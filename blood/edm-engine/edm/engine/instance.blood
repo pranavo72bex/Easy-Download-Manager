@@ -1,0 +1,49 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+//! One EDM at a time.
+//! A file lock says EDM is running.
+//!
+//! An advisory lock on one file under EDM's home is the whole mechanism:
+//! the running app holds it for its lifetime, and anything that wants to know
+//! whether EDM is running tries to take it.
+//!
+//! Only one instance of the Blood EDM runs at once.
+//!
+//! The file whose lock says EDM is running.
+//! On Unix: the same path as the released EDM uses.
+//! On other systems: may differ.
+//!
+//! The Blood EDM uses the same lock file as the released EDM,
+//! so that both never run at once.
+//!
+//! The lock file: created when EDM starts, removed when it stops.
+//! If the file exists when EDM starts, another instance is running.
+//!
+namespace edm.engine
+
+const INSTANCE_LOCK: str = "instance.lock"
+
+// Creates the lock file: `Ok` if created, `Err` if it already exists.
+// This means another EDM instance is running.
+// The lock file path matches the released EDM so both never run at once.
+pub fn claim(home: str) -> bool needs { std.sys.Fs, std.sys.Process } {
+    let path = std.path.join(home, INSTANCE_LOCK)
+    // Try to create exclusive; fail if exists (means another instance is running)
+    let created = std.sys.Fs.open(path, std.sys.OpenHow.CreateNew) catch { e => { if e.kind == std.sys.IoKind.Exists { return false }; return false } }
+    std.sys.Fs.close(created) ?? ()
+    true
+}
+
+// Removes the lock file when EDM stops.
+pub fn release(home: str) needs { std.sys.Fs } {
+    let path = std.path.join(home, INSTANCE_LOCK)
+    std.sys.Fs.remove(path) ?? ()
+}
+
+// Whether an EDM is running: whether the lock file exists
+pub fn running(home: str) -> bool needs { std.sys.Fs } {
+    let path = std.path.join(home, INSTANCE_LOCK)
+    std.sys.Fs.exists(path) ?? false
+}

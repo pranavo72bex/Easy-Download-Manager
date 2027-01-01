@@ -37,7 +37,7 @@ priv struct Share {
 }
 
 /// Tells how far the file is, five times a second; whether the row still runs.
-priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64, now: u64) -> bool needs { std.sys.Clock } {
+priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64, now: u64) -> bool {
     let at = share.with { mut s =>
         let due = match s.last { .Some(then) => now > then && now - then >= 200000000u64, .None => true }
         let out: Option<edm.core.progress.Progress> = .None
@@ -183,6 +183,7 @@ priv fn lane(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
         if wait { let _ = ends.wait_timeout(20000000u64); continue }
         if mine is .None { mine = next_range(share, planning, parts) catch { e => { stop(share, disk(e)); return } } }
         let at = mine ?? { share.with { mut s => if !s.proven { s.asking = false } }; let _ = ends.wait_timeout(50000000u64); continue }
+        let now = std.sys.Clock.now()
         let before = edm.net.range.noted(parts, at)
         let first = share.with { mut s => at == 0 && s.ranges.len() == 1 && begins }
         let went: Result<(), Gone> = try { .Ok(once(home, kept, turn, ends, share, id, parts, at, first)?) } catch {
@@ -198,7 +199,6 @@ priv fn lane(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
         if have != before { pace = Pace {} }
         let settings = kept.with { mut k => k.settings.clone() }
         let of = std.num.min(number_of(settings, "attempts", 15u64), 100u64).to_u32()
-        let now = std.sys.Clock.now()
         let rest: Option<u64> = if gone.refused && !(share.with { mut s => s.working == 1 }) { .None } else { pace.failed(now / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, std.num.min(number_of(settings, "retry_wait", 0u64), 3600u64) * 1000u64) }
         if rest is .Some(ms) {
             share.with { mut s => s.ranges[at].have = std.num.min(have, s.ranges[at].span()) }
@@ -219,7 +219,6 @@ priv fn lane(home: str, kept: std.sync.Mutex<Kept>, turn: std.sync.Semaphore, en
         if left { return }
         if !gone.refused || gone.again == Again.Never { stop(share, gone.why); return }
         // The others left meanwhile: tried as one alone is, unless that is over too.
-        let now = std.sys.Clock.now()
         let last = pace.failed(now / 1000000u64, gone.again, if of == 0 { 4294967295u32 } else { of }, 0) ?? { stop(share, gone.why); return }
         nap(kept, ends, share, id, { ms => retry_said(pace.attempt + 1, of, gone.why, ms) }, last, mut now)
     }
