@@ -303,8 +303,8 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 v.col("adv-timeout-hint", ui.Box { w: .Fixed(480.0), h: .Fixed(28.0) }) { mut v => v.text("words", "How long a connection may say nothing before EDM gives up on it.", small) }
                 across(mut v, "adv-only-line", p)
                 v.spacer("adv-only-gap", .Fixed(1.0), .Fixed(8.0))
-                v.row("only-net", ui.Box { h: .Fixed(24.0), gap: 12.0, align: .Center }) { mut v =>
-                    v.row("name", ui.Box { w: .Fill, h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", "Only through", words) }
+                v.row("only-net", ui.Box { w: .Fixed(598.0), h: .Fixed(24.0), gap: 12.0 }) { mut v =>
+                    v.row("name", ui.Box { w: .Fixed(122.0), h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", "Only through", words) }
                     // Show available networks in a popup
                     let net_names = if s.places.nets.is_empty() {
                         ["Any network"].to_vec()
