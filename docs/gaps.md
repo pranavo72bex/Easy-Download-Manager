@@ -58,6 +58,33 @@ each other.
 | Files over 750 lines | `main` 1935, `sheets` 1436, `engine_places` 1239 | none |
 | Circles between our folders | 1: `edm-core/files` and `edm-core/net` | none |
 
+### Checked on 2027-01-01
+
+Checked at commit `6557e0e1`, and at the one before it, `03341b03`. Do these two before any card:
+
+1. **The Blood code does not build.** `blood check` stops at `sheets.blood:588`, a line that `6557e0e1` added. So no test runs.
+   `check-blood.sh` fails too: `main_draw.blood` has 752 lines. By rule 7 of "How to do a card", revert that commit.
+2. **Five files of `edm-engine` are not in git:** `engine_sites`, `places`, `service`, `instance` and `instance_tests`.
+   Line 48 of `.gitignore` (`engine/`) hides them. A fresh clone does not build, and `git status` does not show it.
+   Make that line name only the folder it was written for, then add the five files. Until then do not run `git clean -x`.
+
+With those five files put beside it, `03341b03` passes: core 470, net 16, engine 65, ui 137, no failures, no circle, and `check-blood.sh` ends with 0.
+`edm-cli` has no tests, so its test line says `refused=1`.
+
+These cards said `done` and are `open` again. The code is there unless the line says otherwise:
+
+- **A8:** The tests of `--set` and the knobs. By hand `connections=99` ends with 2; `connections=1` was not tried
+- **A12:** The tests with fixed numbers for `now`
+- **A13:** `blood lint` gives 17 advices and 5 warnings
+- **D2:** The tests of `rows_turn`, and of no allocation while nothing changes
+- **D3:** The test with a list longer than the buffer. The asking is still inside the loop, not in a function of its own
+- **D4:** The byte-for-byte test, which "is the card", and the time of one changed row
+- **D5:** The test of the kept answer, and the two numbers of allocations
+- **D6:** The table has empty places, so the choice of `--opt z` is not proven
+- **M1:** Nothing calls `claim`, so two EDMs can run. It makes a file where the released EDM locks one, so neither sees the other, and a crash leaves the file behind
+
+Run again and good: A1, A6, A7, A10, A11, C1. The other `done` cards were only checked by the tests passing. D7 stays `done`, but measure again after D2 to D6.
+
 ### The queue
 
 Do the first card that says `open` and whose "Needs" are all `done`. One card is one commit, unless the card says more.
@@ -67,7 +94,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | --- | --- | --- | --- |
 | C1 | A test that guards the look *(tried)* | nothing | done |
 | B1 | A bug: Options › Browser saves under wrong names | nothing | done |
-| D3 | A bug: a long list is not shown | nothing | done |
+| D3 | A bug: a long list is not shown | nothing | open |
 | A1 | Break the circle in `edm-core` *(tried)* | nothing | done |
 | A2 | Split `engine_places.blood` *(tried)* | C1 | done |
 | A3 | The package `edm-engine` *(tried)* | A2 | done |
@@ -75,23 +102,23 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | A5 | Split `sheets.blood` *(tried)* | A3 | done |
 | A6 | Make `check-blood.sh` pass and guard the layers | A1 to A5 | done |
 | A7 | The package `edm-cli`: one download without a window *(tried)* | A6 | done |
-| A8 | `catalog` and `--set` *(partly tried)* | A7 | done |
+| A8 | `catalog` and `--set` *(partly tried)* | A7 | open |
 | A9 | `--inspect` | A7 | done |
 | A10 | The verify script | A3 | done |
 | A11 | The measure script | A8 | done |
-| A12 | One clock | A3 | done |
-| A13 | No lint warnings | A5 | done |
+| A12 | One clock | A3 | open |
+| A13 | No lint warnings | A5 | open |
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
-| D2 | Do nothing when nothing changed | D1 | done |
-| D4 | Make only the changed rows again | D2 | done |
-| D5 | Work out the shown rows once | D2 | done |
-| D6 | Which build is best | A7, D1 | done |
+| D2 | Do nothing when nothing changed | D1 | open |
+| D4 | Make only the changed rows again | D2 | open |
+| D5 | Work out the shown rows once | D2 | open |
+| D6 | Which build is best | A7, D1 | open |
 | C2 | The look of the other windows, one at a time | A5 | done |
 | C3 | What GPUI does and we do not, one at a time | A5 | open |
 | C4 | The files go both ways | A3, B1 | open |
 | D7 | Beside GPUI's numbers | D2 to D6 | done |
 | E1 to E5 | Rules without files or network, one line at a time | nothing | open |
-| M1 | One EDM at a time | nothing | done |
+| M1 | One EDM at a time | nothing | open |
 | F1 to F6 | The rest of the downloader, in this order | E5 | open |
 | G1 | The network's rules | nothing | open |
 | H1 | The rest of the queue | E5 | open |
@@ -679,6 +706,9 @@ Where that text says BRIDGE, `cargo` or Rust, use `blood/edm-engine` and "The ch
 | Buttons that open the system's file panel (Browse…, Choose…, "Open with…"); Options › Folders' two `Browse…` are drawn now and do nothing | | 20 | waits for the maintainer |
 | A way to open Scheduler and About | `window/menus.rs` | 28.3 | waits for the maintainer |
 | `https://`, sign-ins and proxies | | cards G2 and G4 | not here |
+
+**Checked on 2027-01-01: no line here is done.** Commit `6557e0e1` says it did items 1 to 21, but it does not build and has no tests.
+Most of its buttons only show words such as "Opening source…", and their code is in the loop over `PendingOrder`, which has no such cases.
 
 For each: read what GPUI does, write the rule in `edm-engine` with a test, then draw it, then test it with a click (`press` in `main_tests.blood`).
 Use the same names in `settings.json` as the released EDM, and the same **type**: a number is not a text.
