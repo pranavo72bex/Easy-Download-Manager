@@ -119,8 +119,14 @@ pub(super) fn clicked() {
         return;
     };
     let page = with_panel(|p| !p.caret.has_attribute("hidden")).unwrap_or(false);
+    // Asked now: the panel may have let go of the player by the time the app answers.
+    let post = post_line();
     if !page {
-        hand(&src, &frame, None, None);
+        match post {
+            // The player went over to a stream after the panel was drawn for a file.
+            Some(post) if !src.starts_with("http") => hand_choice(&src, &frame, &post),
+            _ => hand(&src, &frame, None, None),
+        }
         return;
     }
     with_panel(|p| {
@@ -204,19 +210,7 @@ pub(super) fn clicked() {
                 return;
             }
         };
-        let ok = Reflect::get(&reply, &"ok".into())
-            .ok()
-            .and_then(|v| v.as_bool())
-            .unwrap_or(false);
-        let choices: Array = Reflect::get(&reply, &"choices".into())
-            .ok()
-            .and_then(|v| v.dyn_into().ok())
-            .unwrap_or_default();
-        let choices = if ok {
-            with_page_lines(choices, &player_id().await)
-        } else {
-            choices
-        };
+        let (ok, choices) = lines_of(&reply, post).await;
         if ok && choices.length() >= 2 {
             stop.set(true);
         } else if let Some(player) = player {
@@ -247,6 +241,52 @@ pub(super) fn clicked() {
             _ => list(&src, &frame, &choices),
         }
     });
+}
+
+/// The lines to offer for the app's `reply`, and whether there is something to go on with.
+async fn lines_of(reply: &JsValue, post: Option<js_sys::Object>) -> (bool, Array) {
+    let ok = Reflect::get(reply, &"ok".into())
+        .ok()
+        .and_then(|v| v.as_bool())
+        .unwrap_or(false);
+    let choices: Array = Reflect::get(reply, &"choices".into())
+        .ok()
+        .and_then(|v| v.dyn_into::<Array>().ok())
+        // A copy: the reply is kept for the next click, and lines are added below.
+        .map(|kept| kept.slice(0, kept.length()))
+        .unwrap_or_default();
+    let choices = if ok {
+        with_page_lines(choices, &player_id().await)
+    } else {
+        choices
+    };
+    // The post's own page comes first, and stands where the app or the player gave nothing.
+    if let Some(post) = &post {
+        choices.unshift(post);
+    }
+    (ok || post.is_some(), choices)
+}
+
+/// The line for the page of the post the player is in (`edmPostOf` in `extension/content.js`,
+/// which both panels ask): a feed's own address names no post.
+fn post_line() -> Option<js_sys::Object> {
+    let player = with_panel(|p| p.current.clone()).flatten()?;
+    let of: Function = Reflect::get(&js_sys::global(), &"edmPostOf".into())
+        .ok()?
+        .dyn_into()
+        .ok()?;
+    let post = of.call1(&JsValue::NULL, &player).ok()?.as_string()?;
+    if post.is_empty() {
+        return None;
+    }
+    let item = js_sys::Object::new();
+    let _ = Reflect::set(&item, &"post".into(), &post.into());
+    let _ = Reflect::set(
+        &item,
+        &"line".into(),
+        &words::PANEL_DOWNLOAD_VIDEO.say().into(),
+    );
+    Some(item)
 }
 
 /// The video files the page lists in its own data, added to the lines the background
@@ -392,7 +432,11 @@ pub(super) fn list(src: &str, frame: &str, choices: &Array) {
 pub(super) fn hand_choice(src: &str, frame: &str, choice: &JsValue) {
     let label = Some(text_of(choice, "label")).filter(|l| !l.is_empty());
     let url = text_of(choice, "url");
-    if url.is_empty() {
+    let post = text_of(choice, "post");
+    if !post.is_empty() {
+        // No source of the player's: the app reads the post's page.
+        hand("", &post, None, None);
+    } else if url.is_empty() {
         hand(src, frame, Some(text_of(choice, "quality")), label);
     } else {
         let sound = Some(text_of(choice, "sound")).filter(|s| !s.is_empty());
@@ -414,6 +458,11 @@ pub(super) fn failed(said: &str) {
 /// quality picked; the app asks where to save it.
 pub(super) fn hand(src: &str, frame: &str, quality: Option<String>, label: Option<String>) {
     hand_with(src, frame, quality, label, None);
+}
+
+/// Whether `frame` is not the address of the page the panel is on.
+fn is_other_page(frame: &str) -> bool {
+    window().and_then(|w| w.location().href().ok()).as_deref() != Some(frame)
 }
 
 /// As [`hand`], with the address of a sound the player fetched apart from
@@ -438,7 +487,9 @@ pub(super) fn hand_with(
     // The page's title goes with it: the app names a file by it when the
     // file's own name says nothing. It was read for the list
     // and never sent, so X's videos kept names such as "GiFPAi8WYAEgiBu".
+    // Not for a post's page: the feed's title names no video, and the app reads the post's.
     if let Some(title) = document()
+        .filter(|_| !(src.is_empty() && is_other_page(frame)))
         .map(|d| video_title(&d))
         .filter(|t| !t.is_empty())
     {

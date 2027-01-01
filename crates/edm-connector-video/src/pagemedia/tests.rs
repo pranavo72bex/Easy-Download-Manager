@@ -136,3 +136,77 @@ fn a_pages_card_is_read_from_its_open_graph_tags() {
     );
     assert!(super::card_of("<p>nothing</p>", "https://x.example/").is_none());
 }
+
+#[test]
+fn a_players_listed_sources_give_the_highest_bit_rate() {
+    let html = r#"<meta property="og:title" content="A post"><script type="application/ld+json">{"@type":"VideoObject","contentUrl":"https://cdn.example/640?e=1"}</script><video class="v" data-sources="[{&quot;src&quot;:&quot;https://cdn.example/640?e=1&amp;t=a&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:125498},{&quot;src&quot;:&quot;https://cdn.example/720?e=1&amp;t=b&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:142650},{&quot;src&quot;:&quot;https://cdn.example/360?e=1&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:58062}]"></video>"#;
+    let found = find(html, PAGE).expect("found");
+    assert_eq!(found.media, "https://cdn.example/720?e=1&t=b");
+    assert_eq!(found.title.as_deref(), Some("A post"));
+    // A list that cannot be read leaves the page's other ways.
+    let broken = html.replace("[{&quot;", "[&quot;");
+    assert_eq!(
+        find(&broken, PAGE).map(|f| f.media),
+        Some("https://cdn.example/640?e=1".to_string())
+    );
+}
+
+#[test]
+fn a_players_sources_in_the_pages_scripts_give_the_tallest_file() {
+    let html = r#"<title>A post</title><script>window.d = [ '1:{"sources":"none"}\n2:{"playlist":[{"sources":[{"src":"https://cdn.example/list?e=1","type":"application/x-mpegURL"},{"src":"https://cdn.example/mp4-720p-30fp/0/1?e=1&t=b","type":"video/mp4"},{"src":"https://cdn.example/mp4-640p-30fp/0/1?e=1&t=a","type":"video/mp4"}],"duration":37}]}\n' ];</script>"#;
+    assert_eq!(
+        find(html, PAGE).map(|f| f.media),
+        Some("https://cdn.example/mp4-720p-30fp/0/1?e=1&t=b".to_string())
+    );
+    // What the page publishes for itself stands before a list that may be another clip's.
+    let published =
+        format!(r#"<meta property="og:video" content="https://cdn.example/own.mp4">{html}"#);
+    assert_eq!(
+        find(&published, PAGE).map(|f| f.media),
+        Some("https://cdn.example/own.mp4".to_string())
+    );
+}
+
+#[test]
+fn a_list_that_is_another_clips_does_not_replace_the_pages_own_video() {
+    let listed = r#"<video data-sources="[{&quot;src&quot;:&quot;https://cdn.example/ad?e=1&quot;,&quot;type&quot;:&quot;video/mp4&quot;,&quot;data-bitrate&quot;:9}]"></video>"#;
+    let named = r#"<script type="application/ld+json">{"@type":"VideoObject","contentUrl":"https://cdn.example/main?e=2"}</script>"#;
+    let media = |html: &str| find(html, PAGE).map(|f| f.media);
+    assert_eq!(
+        media(&format!("{listed}{named}")).as_deref(),
+        Some("https://cdn.example/main?e=2")
+    );
+    // The page's own list is still found behind it.
+    let own = listed.replace("/ad?e=1", "/main?e=1");
+    assert_eq!(
+        media(&format!("{listed}{named}{own}")).as_deref(),
+        Some("https://cdn.example/main?e=1")
+    );
+    // Open Graph's file is held to the same.
+    let shared = r#"<meta property="og:video" content="https://cdn.example/main.mp4">"#;
+    assert_eq!(
+        media(&format!("{shared}{listed}")).as_deref(),
+        Some("https://cdn.example/main.mp4")
+    );
+    // In the scripts, a file the player names stands before any list.
+    let script = r#"<script>{"sources":[{"src":"https://cdn.example/ad","type":"video/mp4"}],"playAddr":"https://cdn.example/main"}</script>"#;
+    assert_eq!(media(script).as_deref(), Some("https://cdn.example/main"));
+}
+
+#[test]
+fn an_empty_address_in_a_list_is_passed_over() {
+    let html = r#"<script>{"sources":[{"src":" ","type":"video/mp4","data-bitrate":9},{"src":"https://cdn.example/a","type":"video/mp4","data-bitrate":1}]}</script>"#;
+    assert_eq!(
+        find(html, PAGE).map(|f| f.media).as_deref(),
+        Some("https://cdn.example/a")
+    );
+}
+
+#[test]
+fn a_listed_file_is_named_by_the_caption_beside_it() {
+    let html = r#"<script>{"menu":{"title":"Company"},"item":{"desc":"A cat on a skateboard","sources":[{"src":"https://cdn.example/a","type":"video/mp4"}]}}</script>"#;
+    assert_eq!(
+        find(html, PAGE).and_then(|f| f.title).as_deref(),
+        Some("A cat on a skateboard")
+    );
+}
