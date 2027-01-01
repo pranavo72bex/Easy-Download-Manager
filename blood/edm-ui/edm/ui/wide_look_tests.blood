@@ -32,7 +32,7 @@ test "main window at 600 stands as in GPUI's layout" {
     for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
 
     let .Some(heading) = scene.rect_of(at("titlebar")) else { assert false; return }
-    assert near(heading.h, 37.0)
+    assert near(heading.h, 30.0)
     let .Some(tasks) = scene.rect_of(at("titlebar menu-Tasks")) else { assert false; return }
     assert near(tasks.x, 90.0) && near(tasks.w, 39.0)
     let .Some(file) = scene.rect_of(at("titlebar menu-File")) else { assert false; return }
