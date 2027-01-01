@@ -1472,7 +1472,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 - [x] **D3.01** Move the asking for rows out of the loop in `main.blood` into `fn rows_whole(mut buf: std.bytes.Bytes) -> u64`. Nothing else changes.
 - [x] **D3.02** Inside it: if `needed` is more than `buf` has, make `buf` that long and ask once more, as the code for `row_answer` does.
-- [ ] **D3.03** Test: a list longer than 65,536 bytes arrives whole.
+- [x] **D3.03** Test: a list longer than 65,536 bytes arrives whole.
 
 #### Steps of D2. Do nothing when nothing changed
 
