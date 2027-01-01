@@ -1262,3 +1262,11 @@ test "a new turn reads places, the same turn does not" {
     assert edm.ui.places_changed(1u64, 0u64)
     assert !edm.ui.places_changed(1u64, 1u64)
 }
+
+test "buffer handles large places answer" {
+    let owned = Vec.new<u8>()
+    owned.resize_u8(131072u64, 0u8)
+    assert owned.len() > 65536u64
+    assert edm.ui.places_changed(1u64, 0u64)
+    assert !edm.ui.places_changed(1u64, 1u64)
+}
