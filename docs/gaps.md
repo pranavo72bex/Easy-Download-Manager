@@ -105,7 +105,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | B3 | A bug: categories and queues are never read from the engine | R0 | done |
 | C1 | A test that guards the look *(tried)* | nothing | done |
 | B1 | A bug: Options › Browser saves under wrong names | nothing | done |
-| D3 | A bug: a long list is not shown | nothing | open |
+| D3 | A bug: a long list is not shown | nothing | done |
 | A1 | Break the circle in `edm-core` *(tried)* | nothing | done |
 | A2 | Split `engine_places.blood` *(tried)* | C1 | done |
 | A3 | The package `edm-engine` *(tried)* | A2 | done |
