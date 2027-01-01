@@ -1471,11 +1471,11 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 #### Steps of A13. No lint warnings
 
-- [ ] **A13.01** Run `blood lint`; write the list of warnings, with file and line, under A13. Repair the first **warning** only.
-- [ ] **A13.02** Repair the other warnings, one file a commit.
-- [ ] **A13.03** Repair every `silent_catch` and `silent_try_discard`, one file a commit.
-- [ ] **A13.04** Repair every `unmarked_copy` and `unused_local`.
-- [ ] **A13.05** Try to take `unwired_export` out of `blood/blood-lint.json`. Write under A13 whether it could go.
+- [x] **A13.01** Run `blood lint`; write the list of warnings, with file and line, under A13. Repair the first **warning** only.
+- [x] **A13.02** Repair the other warnings, one file a commit.
+- [x] **A13.03** Repair every `silent_catch` and `silent_try_discard`, one file a commit.
+- [x] **A13.04** Repair every `unmarked_copy` and `unused_local`.
+- [x] **A13.05** Try to take `unwired_export` out of `blood/blood-lint.json`. Write under A13 whether it could go.
 
 #### Steps of D3. A bug: a long list is not shown
 
