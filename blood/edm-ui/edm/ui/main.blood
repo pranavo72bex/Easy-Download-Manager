@@ -502,6 +502,11 @@ pub fn places_changed(turn: u64, last_turn: u64) -> bool {
     turn != last_turn
 }
 
+/// Asks for rows, resizing the buffer if needed, and returns the number of rows needed.
+pub fn rows_whole(mut buf: Vec<u8>) -> u64 needs { edm.engine.Lib } {
+    ask_rows_buf(mut buf).to_u64()
+}
+
 /// The window, until it is closed.
 priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost, std.sys.Host } {
     let s = State { apart: true }
@@ -681,11 +686,11 @@ priv fn ask_rows(mut s: State, mut buf: Vec<u8>, turn: i64, last_turn: i64) -> i
             let needed_rows = ask_rows_buf(mut buf)
             // Asked to end by a signal or Exit.
             if needed_rows < 0 { return needed_rows }
-            if needed_rows.to_u64() > buf.len() {
+            if needed_rows > buf.len().to_i64() {
                 buf.resize_u8(needed_rows.to_u64(), 0u8)
                 continue
             }
-            if needed_rows.to_u64() <= buf.len() {
+            if needed_rows <= buf.len().to_i64() {
                 s.take_rows(parse_rows(buf, needed_rows.to_u64()))
             }
             break
