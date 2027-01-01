@@ -12,7 +12,7 @@ bought, and no amount of code substitutes for one.
 | | State |
 |---|---|
 | Installers build | Verified — a `.dmg` and a `.app` were produced on macOS, and the Arch package was built in Arch's own container |
-| Update check | `latest.json` is written by the release job, with each installer's SHA-256; the release job signs it with the project's Ed25519 key (`latest.json.sig` beside it), and EDM believes it only with that signature (the public key is built into `edm-shell/src/app/update.rs`), says when a newer version is out, and checks the installer it downloads against the manifest's digest. Until the maintainer makes the key (step 3 below) EDM carries a placeholder, the release is drafted unsigned with a notice, and EDM's update check does not offer it. It does not install anything yet |
+| Update check | `latest.json` is written by the release job, with each installer's SHA-256; the release job signs it with the project's Ed25519 key (`latest.json.sig` beside it), and EDM believes it only with that signature (the public key is built into `edm-shell/src/app/update.rs`), says when a newer version is out, and checks the installer it downloads against the manifest's digest. Until the maintainer makes the key (step 3 below) EDM carries a placeholder, the release is drafted unsigned with a notice, and EDM's update check does not offer it. It installs by itself only where the person turned on "Install updates automatically": the AppImage is replaced, and Windows' setup runs at the next start (`app/update/silent.rs`) |
 | macOS is notarised | Needs an Apple Developer ID — $99/year |
 | What is in a release, and that it is the release | Each release carries `crates.txt` (every crate and version the app and the extension are built from) and `SHA256SUMS` with `SHA256SUMS.sig` (the digest of every file, signed by the same key as `latest.json`); `cargo xtask verify-release` checks a download (below). Not yet run at a tag. A second build compared byte for byte has not been made: what is and is not reproducible is said under "Building the same bytes" |
 | Windows is signed | Not yet. A paid Authenticode certificate would do it; the free route is SignPath Foundation's (the README's Code signing policy is what it asks release pages to carry), and until then SmartScreen warns on first launch |
@@ -144,6 +144,9 @@ run here, newest first:
 
 | Date | Commit | From | Result |
 |---|---|---|---|
+| 2027-01-01 | `793ca9c4` | the maintainer's Linux computer | 4 of 4 `OK`, all 8 streams accepted (2.9 to 7.8 s each) |
+| 2026-12-31 | `825c67cb` | the maintainer's Linux computer | 4 of 4 `OK`, all 8 streams accepted (3.5 to 7.4 s each) |
+| 2026-12-31 | `ecc427a0` | the maintainer's Linux computer | 4 of 4 `OK`, all 8 streams accepted (5.9 to 11.0 s each) |
 | 2026-12-25 | `bb6e32e7` | the maintainer's Mac | 4 of 4 `OK`, all 8 streams accepted (1.7 to 2.5 s each) |
 
 ## Checking a release

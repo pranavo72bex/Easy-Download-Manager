@@ -82,6 +82,21 @@
     } catch { open(); }
   });
 
+  // The page of the post a LinkedIn player is in, for both panels. The feed's own address names no
+  // post, while each post's element names its own (`urn:li:activity:…`), and that post's page
+  // lists its video's files to the app without a sign-in.
+  globalThis.edmPostOf = (player) => {
+    if (!/(^|[.])linkedin[.]com$/.test(location.hostname)) return '';
+    const post = (text) => /urn(?::|%3A)li(?::|%3A)(activity|ugcPost|share)(?::|%3A)(\d+)/i.exec(text);
+    let found = null;
+    for (let el = player; el && !found; el = el.parentElement || el.getRootNode?.().host) {
+      for (const { value } of el.attributes) found ||= post(value);
+    }
+    found ||= post(location.href);
+    if (found) return `https://www.linkedin.com/feed/update/urn:li:${found[1]}:${found[2]}`;
+    return location.pathname.startsWith('/posts/') ? location.href : '';
+  };
+
   // On a site the app's rules name, the requests whose JSON answers hold the
   // streams its page builds: the page script is told which, and what it reads
   // comes back here to the background, which finds the streams (in Rust, only
@@ -476,8 +491,14 @@
       parts.say.textContent = text || '';
       parts.say.hidden = !text;
     };
-    const send = (message) => ext.runtime.sendMessage({ ...message, frame: location.href });
+    const send = (message) => ext.runtime.sendMessage({ frame: location.href, ...message });
     const srcOf = () => (current && (current.currentSrc || current.src)) || '';
+    // The post's page, first in the list: read by the app, and named by it, as the feed's title
+    // names no video.
+    const postLine = () => {
+      const post = globalThis.edmPostOf(current);
+      return post ? [{ post, line: t('panelDownloadVideo', 'Download video') }] : [];
+    };
     const finish = async (extra) => {
       parts.list.hidden = true;
       said(t('panelSending', 'Sending to EDM…'));
@@ -489,7 +510,7 @@
       } catch { /* a selector the page cannot read */ }
       const title = ruled || document.title.trim()
         || (document.querySelector('meta[property="og:title"]')?.getAttribute('content') || '').trim();
-      try { reply = await send({ type: 'dm.media', src: extra.url || srcOf(), title, ...extra.fields }); } catch (e) { reply = { ok: false, said: t('panelUpdated', 'EDM was updated: reload this page to use it') }; }
+      try { reply = await send({ type: 'dm.media', src: extra.url || (extra.fields.frame ? '' : srcOf()), title, ...extra.fields }); } catch (e) { reply = { ok: false, said: t('panelUpdated', 'EDM was updated: reload this page to use it') }; }
       said(reply?.ok ? t('panelSent', 'Sent to EDM') + '. ' + (extra.label ? extra.label + ': ' : '') + answered(reply.said || '') : (reply?.said || t('panelNotTaken', 'EDM could not take it')));
       hideSoon(2500, true);
     };
@@ -513,6 +534,7 @@
       url: choice.url || '',
       label: (choice.shown ? choice.line : choice.label) || '',
       fields: {
+        ...(choice.post ? { frame: choice.post, title: '' } : {}),
         ...(choice.quality ? { quality: choice.quality } : {}),
         ...(choice.label ? { label: choice.label } : {}),
         ...(choice.sound ? { sound: choice.sound } : {}),
@@ -523,11 +545,13 @@
       busy = true;
       said(t('panelReading', 'Reading qualities…'));
       try {
+        // Asked now: the panel may have let go of the player by the time the app answers.
+        const post = postLine();
         const reply = await send({ type: 'dm.formats', src: srcOf() });
         said('');
-        if (!reply?.ok) { said(reply?.said || t('panelNoAnswer', 'EDM did not answer')); hideSoon(5000, true); return; }
-        const given = Array.isArray(reply.choices) ? reply.choices : [];
-        const choices = [...playerLines().filter((l) => !given.some((g) => g.url === l.url)), ...given];
+        if (!reply?.ok && !post.length) { said(reply?.said || t('panelNoAnswer', 'EDM did not answer')); hideSoon(5000, true); return; }
+        const given = Array.isArray(reply?.choices) ? reply.choices : [];
+        const choices = [...post, ...playerLines().filter((l) => !given.some((g) => g.url === l.url)), ...given];
         if (choices.length === 0) await finish({ fields: {} });
         else if (choices.length === 1) await choose(choices[0]);
         else {

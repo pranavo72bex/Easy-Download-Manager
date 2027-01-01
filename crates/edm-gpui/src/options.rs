@@ -60,7 +60,7 @@ pub struct Options {
     pub(crate) tab: Tab,
     /// The settings as they are being edited.
     pub(crate) draft: Settings,
-    /// The settings as they were when Options opened: OK writes only what
+    /// The settings as they were when Options opened, or last put in force by it: OK writes only what
     /// differs from these.
     pub(crate) opened: Settings,
     /// The lists typed as words.

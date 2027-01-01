@@ -183,9 +183,11 @@ pub fn tab_settings(tab: Tab) -> Vec<&'static str> {
             "theme",
             "start_on_login",
             "check_updates",
+            "install_updates",
             "sound_on_complete",
             "sound_on_failure",
             "mica",
+            "compact_progress",
             "show_complete",
             "watch_clipboard",
             "ask_caught_downloads",
@@ -369,16 +371,8 @@ pub struct Refused {
     pub to_proxy: bool,
 }
 
-/// OK: the draft with the lists typed read into it, held to the rules, and
-/// only what Options changed taken over what is in force `now`. Refused
-/// where a proxy is on with nowhere to connect to, or a category made or
-/// renamed here cannot be a folder on every computer.
-pub fn ok(
-    opened: &Settings,
-    draft: &Settings,
-    typed: &Typed,
-    now: &Settings,
-) -> Result<Settings, Refused> {
+/// The draft with the lists typed read into it.
+pub fn as_typed(draft: &Settings, typed: &Typed) -> Settings {
     let mut wanted = draft.clone();
     wanted.browser.catch.extensions = words(&typed.types);
     wanted.browser.catch.skip_hosts = sites(&words(&typed.skip));
@@ -401,6 +395,20 @@ pub fn ok(
             sites: sites(&words(only)),
         })
         .collect();
+    wanted
+}
+
+/// OK: the draft with the lists typed read into it, held to the rules, and
+/// only what Options changed taken over what is in force `now`. Refused
+/// where a proxy is on with nowhere to connect to, or a category made or
+/// renamed here cannot be a folder on every computer.
+pub fn ok(
+    opened: &Settings,
+    draft: &Settings,
+    typed: &Typed,
+    now: &Settings,
+) -> Result<Settings, Refused> {
+    let wanted = as_typed(draft, typed);
     // A proxy turned on with nowhere to connect to was taken, and every
     // download then went out directly without a word.
     if let Some(says) = proxy_refused(&wanted.advanced.proxy) {

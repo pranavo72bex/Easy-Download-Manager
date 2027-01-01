@@ -294,6 +294,18 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
             true,
             |s| s.general.check_updates = !s.general.check_updates,
         );
+        // Only where this copy of EDM can be: elsewhere About offers the update.
+        if edm_shell::app::update::silent::possible() {
+            check(
+                p,
+                cx,
+                "install-updates",
+                t("Install updates automatically"),
+                s.general.install_updates,
+                s.general.check_updates,
+                |s| s.general.install_updates = !s.general.install_updates,
+            );
+        }
     }
 }
 
@@ -408,8 +420,17 @@ fn backdrop(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
     }
 }
 
-/// The window a download may open on a computer: Download complete.
+/// The windows a download may open on a computer: its progress, and Download complete.
 fn pop_up_windows(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
+    check(
+        p,
+        cx,
+        "compact-progress",
+        t("Show progress when a download starts"),
+        s.general.compact_progress,
+        true,
+        |s| s.general.compact_progress = !s.general.compact_progress,
+    );
     check(
         p,
         cx,

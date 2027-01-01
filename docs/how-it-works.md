@@ -51,7 +51,7 @@ window, against a queue the engine really was serving from a server on
 ### How the window is built and held
 
 The window has menus, a toolbar, a category tree, columns, a row menu, and
-its dialogs: Add URL, Download details, Download complete, Properties, Add numbered series, Files on a
+its dialogs: Add URL, Download details, the small progress window, Download complete, Properties, Add numbered series, Files on a
 site, Scheduler, Speed limiter, Options. It is held together like this:
 
 - **A command registry** (`edm_shell::app::commands`: each command's name,
@@ -263,7 +263,8 @@ not in this list.
 |---|---|---|---|---|
 | `reg.exe` `export`/`import` | Windows | `edm_shell::platform::programs::reg_exe` | the `.reg` copy of another program's magnet or `.torrent` key | only `reg.exe` writes and reads the whole `.reg` format; the rest of the registry is the API's (`edm_shell::registry`) |
 | `/bin/ps -o comm= -p` | macOS, Linux | `edm_shell::platform::programs::process_name` | the browser that started the native host | no portable call names another process's program; Windows reads its process list |
-| `/usr/bin/open -a … --args --desktop` | macOS | `edm_shell::platform::programs::open_app` | EDM's window from Safari's sandbox | it opens the app outside the sandbox, as a click does |
+| EDM's setup `/S /R` | Windows | `edm_shell::platform::programs::run_setup` | an update kept for the next start | the setup is what installs EDM; run only with the digest the signed manifest gave |
+| `/usr/bin/open -a … --args --desktop [--hidden]` | macOS | `edm_shell::platform::programs::open_app` | EDM's window from Safari's sandbox | it opens the app outside the sandbox, as a click does |
 | `open`, `open -R`; `explorer`; `xdg-open`, `gio open`, `kde-open`, `kde-open5`, `exo-open` | macOS; Windows; Linux | `edm_shell::platform::opener` | opening a finished file and showing it in its folder | each system's own opener, with its file associations |
 | `security` | macOS | `edm_core::platform::programs::secret_tool` | the keychain, where Sign-ins' passwords are kept | no new crate (the secret store) |
 | `secret-tool` | Linux | `edm_core::platform::programs::secret_tool` | the session's Secret Service | no new crate and no linking to libsecret, which a build on CI would need |

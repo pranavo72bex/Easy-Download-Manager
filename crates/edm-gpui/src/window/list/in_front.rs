@@ -80,7 +80,11 @@ impl Downloads {
         self.questions.sheet_open
             || crate::window::screen::Screens::all(cx)
                 .iter()
-                .any(|(w, _, dialog)| *dialog && self.windows.complete_window.as_ref() != Some(w))
+                .any(|(w, _, dialog)| {
+                    *dialog
+                        && self.windows.complete_window.as_ref() != Some(w)
+                        && self.windows.compact_window.as_ref() != Some(w)
+                })
     }
 
     /// Row `id`'s File properties window, where it is still open.

@@ -94,7 +94,7 @@ pub(super) fn links_reply(
                 world.ring();
                 Reply::started(&id, true)
             }
-            Ok(filed) => match world.launch() {
+            Ok(filed) => match world.launch(true) {
                 Ok(()) => Reply::started(&id, true),
                 // Taken back out: the browser keeps it, and an EDM
                 // started later must not download it a second time.

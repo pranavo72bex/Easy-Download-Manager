@@ -123,6 +123,33 @@ pub fn picture(window: &Window, path: &std::path::Path) -> Result<(), Error> {
     save_png(path, width, height, bgrx)
 }
 
+/// Whether `window` can be kept above the others: Wayland gives a program no way to ask.
+pub fn can_keep_above(window: &Window) -> bool {
+    cfg!(test) || x_window(window).is_some()
+}
+
+/// Keeps `window` above every other, or no longer, as the window manager is asked to
+/// (`_NET_WM_STATE_ABOVE`).
+pub fn keep_above(window: &Window, above: bool) -> Result<(), Error> {
+    use x11rb::protocol::xproto::{ClientMessageEvent, ConnectionExt, EventMask};
+    let Some(id) = x_window(window) else {
+        return Ok(());
+    };
+    on_x(|x| {
+        let atom = |name: &[u8]| -> Result<u32, Error> {
+            let asked = x.intern_atom(false, name).map_err(|e| e.to_string())?;
+            Ok(asked.reply().map_err(|e| e.to_string())?.atom)
+        };
+        let (state, top) = (atom(b"_NET_WM_STATE")?, atom(b"_NET_WM_STATE_ABOVE")?);
+        let tree = x.query_tree(id).map_err(|e| e.to_string())?;
+        let root = tree.reply().map_err(|e| e.to_string())?.root;
+        // Add or remove, the state, no second one, asked by an application.
+        let asked = ClientMessageEvent::new(32, id, state, [u32::from(above), top, 0, 1, 0]);
+        let to = EventMask::SUBSTRUCTURE_REDIRECT | EventMask::SUBSTRUCTURE_NOTIFY;
+        done(x.send_event(false, root, to, asked))
+    })
+}
+
 /// Whether closing `window` has nowhere to put it: a Wayland window (no X11
 /// id) on a compositor that ignores minimize (sway, Hyprland and the other
 /// tiling ones, `edm_desktop_base::tray::minimize_is_ignored`), where a

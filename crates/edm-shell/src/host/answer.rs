@@ -38,7 +38,7 @@ pub fn answer(
                 world.ring();
                 shown
             } else {
-                world.launch()
+                world.launch(false)
             };
             Reply::Shown {
                 reason: shown
@@ -224,7 +224,7 @@ fn take(home: &Path, start: Start, world: &mut dyn World) -> Reply {
                 world.ring();
                 Reply::started(&id, asks)
             }
-            Ok(filed) => match world.launch() {
+            Ok(filed) => match world.launch(true) {
                 Ok(()) => Reply::started(&id, asks),
                 // Filed, but nothing will read it: said now, not
                 // discovered when the file never appears — and taken

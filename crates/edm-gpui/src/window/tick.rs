@@ -42,6 +42,7 @@ impl Downloads {
         self.status.speeds.sample(Instant::now(), speed);
         // The running downloads' range slices, for their bars.
         crate::window::table::refresh_slices(self, cx);
+        self.follow_compact(cx);
         // Windows' High Contrast turned on, off or to another theme: every
         // window drawn again in its colours (`theme.rs`), not only the one in
         // front when it next draws.
@@ -206,7 +207,7 @@ impl Downloads {
     /// A download handed over by the browser, routed by the application
     /// (`Hands::next`): Download details for it, the question for an
     /// address already listed, or added straight in.
-    fn take_handed(&mut self, cx: &mut Context<Self>) {
+    pub(crate) fn take_handed(&mut self, cx: &mut Context<Self>) {
         use edm_shell::app::handoff::{Asking, Route};
         let asking = if self.questions.handed_open {
             Asking::Busy
@@ -214,10 +215,26 @@ impl Downloads {
             Asking::Free
         };
         let settings = self.backend.settings();
+        let waiting = edm_core::lock(&self.backend.handed).len();
         let route =
             self.session
                 .hands
                 .next(&self.backend, &settings, &self.rows, asking, Instant::now());
+        // Counted from before the look: one that comes during it is new at the next.
+        let taken = !matches!(route, Route::Nothing);
+        let arrived = taken || waiting > self.questions.handed_left;
+        self.questions.handed_left = waiting.saturating_sub(usize::from(taken));
+        // The small progress window or a question's own says what became of it: the main window
+        // only where Options has no such window, or it alone can say or ask (issue 416).
+        let alone = matches!(
+            route,
+            Route::Listed { .. } | Route::Added(Err(_)) | Route::Ask(_) | Route::AddLinks(_)
+        );
+        if alone || arrived && !settings.general.compact_progress {
+            self.port
+                .show_asked
+                .store(true, std::sync::atomic::Ordering::Relaxed);
+        }
         let me = cx.entity().downgrade();
         match route {
             Route::Nothing | Route::Again => {}

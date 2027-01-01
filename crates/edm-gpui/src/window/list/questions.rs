@@ -255,6 +255,7 @@ impl Downloads {
             return;
         }
         self.wind_down();
+        crate::window::sizes::keep(cx);
         // The questions it closes are not answered, and none waiting is asked.
         crate::dialogs::question::quitting();
         self.questions.sheets.clear();
@@ -410,7 +411,11 @@ impl Downloads {
         }
         let main = self.questions.main;
         let bring = match cx.active_window() {
-            Some(active) => active != main && self.windows.complete_window == Some(active),
+            Some(active) => {
+                active != main
+                    && [self.windows.complete_window, self.windows.compact_window]
+                        .contains(&Some(active))
+            }
             // On macOS a question's sheet closing can leave EDM in front with none of its
             // windows holding the keys, and nothing then shows the next question.
             None => edm_app_in_front(),

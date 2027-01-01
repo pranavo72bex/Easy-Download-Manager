@@ -49,7 +49,10 @@ pub(super) fn window_buttons(
     cx: &mut Context<Downloads>,
 ) -> (Vec<gpui::AnyElement>, Vec<gpui::AnyElement>) {
     if cfg!(target_os = "windows") {
-        return (Vec::new(), windows_buttons(theme, window.is_maximized()));
+        return (
+            Vec::new(),
+            windows_buttons(theme, window.is_maximized(), true),
+        );
     }
     if !cfg!(target_os = "linux") {
         return (Vec::new(), Vec::new());
@@ -159,10 +162,14 @@ pub(super) fn dialog_window_buttons(
     theme: Theme,
     layout: Option<gpui::WindowButtonLayout>,
     window: &Window,
+    maximizes: bool,
     on_close: impl Fn(&mut gpui::Window, &mut gpui::App) + 'static + Clone,
 ) -> (Vec<gpui::AnyElement>, Vec<gpui::AnyElement>) {
     if cfg!(target_os = "windows") {
-        return (Vec::new(), windows_buttons(theme, window.is_maximized()));
+        return (
+            Vec::new(),
+            windows_buttons(theme, window.is_maximized(), maximizes),
+        );
     }
     if !cfg!(target_os = "linux") {
         return (Vec::new(), Vec::new());
@@ -170,7 +177,8 @@ pub(super) fn dialog_window_buttons(
     let drawn_here = crate::window::decorations::drawn_here(window);
     let maximized = window.is_maximized();
     let (left, right) = linux_sides(layout, drawn_here);
-    let side = |buttons: Vec<gpui::WindowButton>| -> Vec<gpui::AnyElement> {
+    let side = |mut buttons: Vec<gpui::WindowButton>| -> Vec<gpui::AnyElement> {
+        buttons.retain(|b| maximizes || *b != gpui::WindowButton::Maximize);
         if buttons.is_empty() {
             return Vec::new();
         }
@@ -262,7 +270,7 @@ fn dialog_close_button(
 /// right on Windows, as its own programs' title bars have them, in the
 /// system's own glyphs: the system takes their clicks (`WindowControlArea`),
 /// so Snap layouts open over maximize.
-fn windows_buttons(theme: Theme, maximized: bool) -> Vec<gpui::AnyElement> {
+fn windows_buttons(theme: Theme, maximized: bool, maximizes: bool) -> Vec<gpui::AnyElement> {
     [
         ("window-min", "\u{E921}", WindowControlArea::Min),
         (
@@ -273,6 +281,7 @@ fn windows_buttons(theme: Theme, maximized: bool) -> Vec<gpui::AnyElement> {
         ("window-close", "\u{E8BB}", WindowControlArea::Close),
     ]
     .into_iter()
+    .filter(|(_, _, area)| maximizes || *area != WindowControlArea::Max)
     .map(|(id, glyph, area)| {
         let close = area == WindowControlArea::Close;
         div()

@@ -16,6 +16,16 @@ pub fn hide(_: &Window) {}
 /// Nothing: the window is already the phone's screen.
 pub fn show(_: &Window) {}
 
+/// A phone's window has no others to be above.
+pub fn can_keep_above(_: &Window) -> bool {
+    false
+}
+
+/// Nothing, as `can_keep_above` says.
+pub fn keep_above(_: &Window, _: bool) -> Result<(), Error> {
+    Ok(())
+}
+
 /// Refused: a phone's window cannot be moved.
 pub fn move_to(_: &Window, _: f32, _: f32) -> Result<(), Error> {
     Err("a phone's window fills its screen and cannot be moved".into())

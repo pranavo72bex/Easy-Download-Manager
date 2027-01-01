@@ -33,6 +33,10 @@ pub struct GeneralSettings {
     /// Look for a newer EDM about once a week. Off unless turned on: it asks
     /// GitHub, and EDM otherwise contacts nothing but what is downloaded.
     pub check_updates: bool,
+    /// A newer EDM the weekly check finds is made ready with nobody asked, in force from the
+    /// next start (`app::update::silent`). Off unless turned on (issue 416).
+    #[serde(default)]
+    pub install_updates: bool,
     /// The window's language, by code ("es", "pt-BR"); empty follows the
     /// system's where EDM has it.
     pub language: String,
@@ -44,6 +48,9 @@ pub struct GeneralSettings {
     /// folder, as reference A does (on by default since edition 2).
     #[serde(default)]
     pub show_complete: bool,
+    /// The small progress window, open while a download runs. Off unless turned on (issue 416).
+    #[serde(default)]
+    pub compact_progress: bool,
     /// Play the system's short sound when a download finishes.
     pub sound_on_complete: bool,
     /// A video from the browser's panel: "Download details" opens for it,
@@ -98,8 +105,10 @@ impl Default for GeneralSettings {
             watch_clipboard: false,
             start_on_login: true,
             check_updates: false,
+            install_updates: false,
             language: String::new(),
             show_complete: true,
+            compact_progress: false,
             sound_on_complete: false,
             ask_panel_downloads: false,
             ask_caught_downloads: false,

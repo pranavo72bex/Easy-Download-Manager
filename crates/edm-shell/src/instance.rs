@@ -60,7 +60,7 @@ pub fn claim(home: &Path) -> std::io::Result<Option<File>> {
 
 /// One attempt: held by someone else is `Ok(None)`, anything else that
 /// stops it is the error.
-fn try_claim(home: &Path) -> std::io::Result<Option<File>> {
+pub(crate) fn try_claim(home: &Path) -> std::io::Result<Option<File>> {
     let file = open(home)?;
     match file.try_lock() {
         Ok(()) => Ok(Some(file)),

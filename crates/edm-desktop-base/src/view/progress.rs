@@ -11,9 +11,27 @@ pub fn percent_of(downloaded: u64, total: Option<u64>) -> Option<u64> {
     Some((u128::from(downloaded) * 100 / u128::from(total)).min(100) as u64)
 }
 
+/// [`percent_of`] to one decimal, rounded down so 99.96 is not 100, in the computer's own mark:
+/// "64.5%".
+pub fn percent_text(downloaded: u64, total: Option<u64>) -> Option<String> {
+    let total = total.filter(|total| *total > 0)?;
+    let tenths = (u128::from(downloaded) * 1000 / u128::from(total)).min(1000);
+    let mark = super::format::decimal_mark(crate::region::system().map(|r| r.decimal));
+    Some(format!("{}{mark}{}%", tenths / 10, tenths % 10))
+}
+
 #[cfg(test)]
 mod tests {
-    use super::percent_of;
+    use super::{percent_of, percent_text};
+
+    #[test]
+    fn a_percentage_has_one_decimal_and_reaches_a_hundred_only_when_whole() {
+        let said = |done, total| percent_text(done, total).map(|s| s.replace(',', "."));
+        assert_eq!(said(5, None), None);
+        assert_eq!(said(645, Some(1_000)).as_deref(), Some("64.5%"));
+        assert_eq!(said(9_999, Some(10_000)).as_deref(), Some("99.9%"));
+        assert_eq!(said(2_000, Some(1_000)).as_deref(), Some("100.0%"));
+    }
 
     #[test]
     fn no_size_means_no_percentage_and_more_than_the_size_is_a_hundred() {

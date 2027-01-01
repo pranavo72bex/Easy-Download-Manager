@@ -27,6 +27,28 @@ pub fn hide(window: &Window) {
     }
 }
 
+/// Whether `window` can be kept above the others.
+pub fn can_keep_above(_: &Window) -> bool {
+    true
+}
+
+/// Keeps `window` above every other, or no longer, its place, size and the keys left alone.
+pub fn keep_above(window: &Window, above: bool) -> Result<(), Error> {
+    use windows_sys::Win32::UI::WindowsAndMessaging::{
+        SetWindowPos, HWND_NOTOPMOST, HWND_TOPMOST, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE,
+    };
+    let Some(hwnd) = hwnd(window) else {
+        return Ok(());
+    };
+    let after = if above { HWND_TOPMOST } else { HWND_NOTOPMOST };
+    let same = SWP_NOMOVE | SWP_NOSIZE | SWP_NOACTIVATE;
+    // SAFETY: `hwnd` is the live window this borrow keeps open; called on the thread that made it.
+    if unsafe { SetWindowPos(hwnd, after, 0, 0, 0, 0, same) } == 0 {
+        return Err(std::io::Error::last_os_error().to_string().into());
+    }
+    Ok(())
+}
+
 /// `hwnd`'s whole rectangle on the screen (`GetWindowRect`, with the borders
 /// Windows keeps invisible around it for resizing, 7 pixels at 100%) and
 /// the part of it seen (the compositor's extended frame bounds; the whole

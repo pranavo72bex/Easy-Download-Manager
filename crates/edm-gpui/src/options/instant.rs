@@ -31,6 +31,7 @@ impl Options {
         // what is in force, nothing put in force again.
         let first = self.applied.is_none();
         if text == self.applied {
+            self.told_from(&now);
             return;
         }
         self.applied = text;
@@ -38,8 +39,21 @@ impl Options {
             return;
         }
         match view.update(cx, |view, cx| view.apply_settings(wanted, cx)) {
-            Ok(()) => self.says = None,
+            Ok(()) => {
+                self.says = None;
+                let kept = view.read(cx).backend.settings();
+                self.told_from(&kept);
+            }
             Err(e) => self.says = Some(e.into()),
+        }
+    }
+
+    /// The draft as what the next change is told from, `kept` being in force: one turned back is
+    /// a change too. Not where some were refused (a script driving the window): OK asks for
+    /// those again.
+    fn told_from(&mut self, kept: &edm_shell::Settings) {
+        if serde_json::to_string(kept).ok() == self.applied {
+            self.opened = options::as_typed(&self.draft, &self.typed);
         }
     }
 }

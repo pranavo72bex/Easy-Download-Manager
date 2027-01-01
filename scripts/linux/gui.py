@@ -624,10 +624,12 @@ def settle():
     it before doing the next thing: brought to the front by its title and closed with
     Escape. With the pop-ups off for most of the session there is usually nothing to close."""
     for _ in range(6):
-        stray = [d for d in dialog_open_list() if d in ("Download complete", "Download progress")]
+        # The progress window's title says its percentage and status too, and changes.
+        stray = [title for title in ("Download complete", "Download progress")
+                 if any(title in d for d in dialog_open_list())]
         if not stray:
             return
-        found = x("xdotool", "search", "--onlyvisible", "--name", f"^{stray[0]}$").stdout.split()
+        found = x("xdotool", "search", "--onlyvisible", "--name", stray[0]).stdout.split()
         if found:
             x("xdotool", "windowactivate", "--sync", found[-1])
         key("Escape")

@@ -88,6 +88,8 @@ and `every-type-check.py`: every kind of file goes to EDM with EDM set as
 installed). In sight, never headless; about half an hour. It fails when any
 row fails or was not checked, and `--save-baseline` records the window's
 pictures once a change to them is approved. This is what "QA" means here.
+`--progress-window on` (or `off`) runs only the small progress window's checks in that state;
+the whole run does both.
 On Windows, start it from PowerShell, not Git Bash (next section).
 
 **On CI, reported and not gating** (`.github/workflows/contract-linux.yml`). On
@@ -340,8 +342,9 @@ README's site table (between `<!-- site-table:start -->` and `<!-- site-table:en
 `site-table.md` artifact, put in by hand with `--readme README.md`, since CI commits nothing) and,
 when a site is broken or the check could not reach it, one issue labelled `site-watch` with the
 failing sites and the end of each log, added to while it stays open and closed by the first run
-that passes. A login wall, a bot check, or a file still arriving when the wait ended is *not
-judged*, as `video-sites-check.py` judges it; a day on which nothing could be judged is a red run
+in which every site it names passes (YouTube, which GitHub's servers are mostly refused, by a person after a
+check from home). A site that did not work is tried once more first. A login wall, a bot check, a YouTube
+page with no player, or a file still arriving when the wait ended is *not judged*, and the run warns of it; a day on which nothing could be judged is a red run
 and no issue. `python3 scripts/site-table.py --self-test` checks the judging and the table.
 
 ## On Linux, in Docker

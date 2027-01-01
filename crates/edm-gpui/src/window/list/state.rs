@@ -198,6 +198,8 @@ pub(crate) struct Questions {
     /// A browser's hand-off is being asked about (Download details or
     /// Download links): the next waits for it.
     pub(crate) handed_open: bool,
+    /// How many the browser handed over the last look knew of and left waiting.
+    pub(crate) handed_left: usize,
     /// Hand-offs cancelled, by site (`handoff::Cancels`): the second asks
     /// whether to leave that site's downloads to the browser.
     pub(super) cancelled_hand_offs: edm_shell::app::handoff::Cancels,
@@ -217,6 +219,7 @@ impl Questions {
             quit_asked: false,
             programs_opened: Default::default(),
             handed_open: false,
+            handed_left: 0,
             cancelled_hand_offs: Default::default(),
             countdown_shown: false,
         }
@@ -229,6 +232,13 @@ pub(crate) struct OpenWindows {
     pub(crate) complete: BTreeSet<edm_core::Id>,
     /// "Download complete", while it is open.
     pub(crate) complete_window: Option<AnyWindowHandle>,
+    /// The small progress window, while it is open, and the download it shows.
+    pub(crate) compact_window: Option<AnyWindowHandle>,
+    pub(crate) compact_id: Option<edm_core::Id>,
+    /// It was moved on to one in line, not yet running: another may begin before it.
+    pub(crate) compact_in_line: bool,
+    /// The downloads it has opened for, so one it was closed on does not open it again.
+    pub(crate) compact_told: BTreeSet<edm_core::Id>,
     /// Each download's File properties window, while open.
     pub(crate) properties_windows: BTreeMap<edm_core::Id, AnyWindowHandle>,
     /// About EDM, while open.
@@ -258,6 +268,10 @@ impl OpenWindows {
         OpenWindows {
             complete: Default::default(),
             complete_window: None,
+            compact_window: None,
+            compact_id: None,
+            compact_in_line: false,
+            compact_told: Default::default(),
             properties_windows: Default::default(),
             about_window: None,
             tip_window: None,
@@ -385,7 +399,7 @@ pub(crate) struct Port {
     /// installed, by a script's click a moment ago.
     pub(crate) scripted: edm_shell::app::control_api::ScriptGuard,
     /// Set when a second launch, the browser or the Dock asks for the window.
-    pub(super) show_asked: Arc<AtomicBool>,
+    pub(crate) show_asked: Arc<AtomicBool>,
 }
 
 /// Work handed off the window's thread, and what it brings back: checks,
