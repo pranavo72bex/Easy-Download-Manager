@@ -268,6 +268,7 @@ pub struct State {
     downloads: Vec<Entry> = Vec.new<Entry>()
     /// The rows shown, in the list's order; recomputed when downloads, place or search changes.
     shown: Vec<u64> = Vec.new<u64>()
+    shown_turn: u64 = 0u64
     pending: Vec<PendingOrder> = Vec.new<PendingOrder>()
     /// "1.4 MB/s", all running downloads together.
     rate: str = ""
@@ -509,6 +510,9 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
     let r = ui.app.Runner.open<Win, Msg>()
     defer r.close()
     defer edm.engine.Lib.close()
+    // One buffer outside the loop.
+    let buf = Vec.new<u8>()
+    buf.resize_u8(65536u64, 0u8)
     while r.next(mut s, declare, { w, st, mut v => draw_window(w, st, mut v) }, on) {
         let copied = false
         let refused = false
@@ -540,8 +544,6 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
             s.props.saving = false
             s.props.error = "EDM could not save this."
         }
-        let buf = Vec.new<u8>()
-        buf.resize_u8(65536u64, 0u8)
         let needed = 0i64
         let turn = edm.engine.Lib.rows_turn()
         if turn.to_i64() != last_turn.to_i64() { needed = ask_rows(mut s, mut buf, turn.to_i64(), last_turn.to_i64()) }
