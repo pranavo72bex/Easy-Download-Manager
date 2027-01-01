@@ -47,22 +47,22 @@ priv fn State.add(mut s: State) {
 pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
     match move msg {
         .Tick => s.tick(mut cmds)
-        .PlusOne => s.say("+1 message")
+        .PlusOne => {}
         .BrowserGet => { s.browser_hint = false; s.options_page = 1u64 }
         .BrowserNot => { s.browser_hint = false }
         .BrowserEdge => { s.browser_hint = false; s.options_page = 1u64 }
         .BrowserFirefox => { s.browser_hint = false; s.options_page = 1u64 }
-        .OpenTasks => { s.say("Opening tasks...") }
-        .OpenFile => { s.say("Opening file...") }
-        .OpenDownloads => { s.say("Opening downloads...") }
-        .OpenView => { s.say("Opening view...") }
-        .OpenHelp => { s.say("Opening help...") }
-        .FilterPressed => { s.say("Filter pressed") }
+        .OpenTasks => {}
+        .OpenFile => {}
+        .OpenDownloads => {}
+        .OpenView => {}
+        .OpenHelp => {}
+        .FilterPressed => {}
         .OpenRowMenuPressed => { s.say("Row menu pressed") }
-        .AboutSource => { s.say("Opening source...") }
-        .AboutLicence => { s.say("Opening licence...") }
-        .AboutPrivacy => { s.say("Opening privacy...") }
-        .AboutSigning => { s.say("Opening signing policy...") }
+        .AboutSource => {}
+        .AboutLicence => {}
+        .AboutPrivacy => {}
+        .AboutSigning => {}
         .AboutCheck => { s.say("Checking for updates...") }
         .UndoPressed => { s.say("Undo pressed") }
         .PickPlace { ix } => {
