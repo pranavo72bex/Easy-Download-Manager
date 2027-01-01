@@ -330,7 +330,7 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
     table_head(mut v, s, p, room)
     let size_w = edm.core.layout.column_width(.Size) ?? 72.0
     let time_w = edm.core.layout.column_width(.TimeLeft) ?? 68.0
-    let status_w = status_width(room)
+    let status_w = if room < 700.0 { 156.0 } else { status_width(room) }
     let name = ink(mut v, p.text)
     let muted = ink(mut v, p.muted)
     let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })

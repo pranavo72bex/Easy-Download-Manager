@@ -86,7 +86,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | D4 | Make only the changed rows again | D2 | done |
 | D5 | Work out the shown rows once | D2 | done |
 | D6 | Which build is best | A7, D1 | done |
-| C2 | The look of the other windows, one at a time | A5 | open |
+| C2 | The look of the other windows, one at a time | A5 | done |
 | C3 | What GPUI does and we do not, one at a time | A5 | open |
 | C4 | The files go both ways | A3, B1 | open |
 | D7 | Beside GPUI's numbers | D2 to D6 | done |
@@ -638,6 +638,10 @@ Matched GPUI's 360 by 720 window (`main-rows-360.txt`, `main-empty-360.txt`, `wi
 **Main window at 600** (done 2026-12-31): missing — none; different — none; only ours — none.
 Moved to C3: the title-bar menu labels are drawn but have no menu yet; the wide add-to-browser buttons do nothing and are shown only through the explicit state flag (no host browser check yet).
 Matched GPUI's 600 by 600 window (`main-empty-600.txt`, `window/bars.rs`, `window/table/empty.rs`): menu labels at 90, 145, 193, 280 and 328; expanded 208-wide sidebar; three-line browser bar at 90..190; compact File name and Status headers at 191; empty heading at 311, description at 341 and drop note at 395. New `wide_look_tests.blood` checks these edges and that nothing is drawn outside 600 by 600.
+
+**Main window at 840** (done 2026-12-31): missing — none; different — none; only ours — none.
+Moved to C3: the wide add-to-browser buttons and title-bar menu labels still have no actions (already in C3).
+Matched GPUI's 840 by 600 window (`main-empty-840.txt` and `main-rows-840.txt`): two-line browser bar at 90..158, table header at 159 with Size, Status and Time-left at GPUI's edges, rows at 197, 251 and 305, action targets at 804..836, and status bar at 565..600. Extended `wide_look_tests.blood` checks both empty and populated layouts and that nothing is drawn outside 840 by 600.
 
 **Done when** the three lists of that window are empty or moved to C3. A button that is drawn and does nothing counts as missing.
 

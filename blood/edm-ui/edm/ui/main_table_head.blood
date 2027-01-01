@@ -18,7 +18,8 @@ priv fn table_head(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, roo
         } else {
             heading(mut v, s, p, "h-size", "Size", 2u64, .Fixed(size_w), head, .End)
             v.spacer("h-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
-            heading(mut v, s, p, "h-status", "Status", 3u64, .Fixed(status_w), head, .Start)
+            let mid = if room < 700.0 { 156.0 } else { status_w }
+            heading(mut v, s, p, "h-status", "Status", 3u64, .Fixed(mid), head, .Start)
             heading(mut v, s, p, "h-time", "Time left", 4u64, .Fixed(time_w), head, .End)
             v.spacer("h-action", .Fixed(edm.core.layout.ROW_ACTION + 8.0), .Fixed(1.0))
         }

@@ -15,6 +15,10 @@ priv fn near(got: f32, want: f32) -> bool {
     got - want <= 1.0 && want - got <= 1.0
 }
 
+priv fn row(id: u64, name: str) -> std.json.Value {
+    std.json.Value.parse("{\"id\":$id,\"url\":\"http://e.com/$name\",\"filename\":\"$name\",\"state\":{\"kind\":\"queued\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}}") ?? .Null
+}
+
 /// The empty main window at 600 by 600, as
 /// `docs/behaviour-baseline/layout/macos/main-empty-600.txt` and GPUI's window lay it out.
 /// A set edge or size is held to 1 point.
@@ -82,3 +86,94 @@ test "main window at 600 stands as in GPUI's layout" {
     }
     assert near(empty.y, 229.0)
 }
+
+/// The empty main window at 840 by 600, as
+/// `docs/behaviour-baseline/layout/macos/main-empty-840.txt` and GPUI's window lay it out.
+/// A set edge or size is held to 1 point.
+test "main window at 840 stands as in GPUI's layout" {
+    let s = edm.ui.State {}
+    s.panel = true
+    s.browser_hint = true
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 840.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+
+    let .Some(tasks) = scene.rect_of(at("titlebar menu-Tasks")) else { assert false; return }
+    assert near(tasks.x, 90.0) && near(tasks.w, 39.0)
+    let .Some(toolbar) = scene.rect_of(at("toolbar")) else { assert false; return }
+    assert near(toolbar.y, 38.0) && near(toolbar.h, 51.0)
+    let .Some(content) = scene.rect_of(at("body content")) else { assert false; return }
+    assert near(content.x, 208.0) && near(content.w, 632.0)
+
+    let .Some(banner) = scene.rect_of(at("body content browser-bar")) else { assert false; return }
+    assert near(banner.x, 208.0) && near(banner.y, 90.0) && near(banner.h, 68.0)
+    let .Some(words) = scene.rect_of(at("body content browser-bar browser-lines browser-line-1 browser-words")) else { assert false; return }
+    assert near(words.x, 244.0) && near(words.y, 97.5) && near(words.w, 188.0)
+    let .Some(edge) = scene.rect_of(at("body content browser-bar browser-lines browser-line-1 browser-edge")) else { assert false; return }
+    assert near(edge.x, 440.0) && near(edge.y, 96.0) && near(edge.w, 138.0)
+    let .Some(firefox) = scene.rect_of(at("body content browser-bar browser-lines browser-line-1 browser-firefox")) else { assert false; return }
+    assert near(firefox.x, 586.0) && near(firefox.w, 83.0)
+    let .Some(chrome) = scene.rect_of(at("body content browser-bar browser-lines browser-line-2 browser-chrome")) else { assert false; return }
+    assert near(chrome.x, 244.0) && near(chrome.y, 128.0) && near(chrome.w, 161.0)
+    let .Some(not_now) = scene.rect_of(at("body content browser-bar browser-lines browser-line-2 browser-not")) else { assert false; return }
+    assert near(not_now.x, 745.0) && near(not_now.y, 128.0) && near(not_now.w, 83.0)
+
+    let .Some(header) = scene.rect_of(at("body content header")) else { assert false; return }
+    assert near(header.y, 159.0) && near(header.h, 37.0)
+    let .Some(file_name) = scene.rect_of(at("body content header h-name")) else { assert false; return }
+    assert near(file_name.x, 220.0)
+    let .Some(size) = scene.rect_of(at("body content header h-size")) else { assert false; return }
+    assert near(size.x + size.w, 556.0)
+    let .Some(status) = scene.rect_of(at("body content header h-status")) else { assert false; return }
+    assert near(status.x, 572.0)
+    let .Some(time) = scene.rect_of(at("body content header h-time")) else { assert false; return }
+    assert near(time.x + time.w, 796.0)
+
+    let .Some(head) = scene.rect_of(at("body content empty empty-head")) else { assert false; return }
+    assert near(head.y, 279.0) && near(head.h, 26.0)
+    let .Some(line) = scene.rect_of(at("body content empty empty-line")) else { assert false; return }
+    assert near(line.y, 309.0) && near(line.h, 21.0)
+    let .Some(drop) = scene.rect_of(at("body content empty empty-drop")) else { assert false; return }
+    assert near(drop.y, 342.0) && near(drop.h, 18.0)
+
+    for path in ["titlebar", "toolbar", "body", "body content browser-bar", "body content header", "body content empty"] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 840.01 && r.y + r.h <= 600.01
+    }
+}
+
+/// The main window at 840 by 600 with three queued downloads, as
+/// `docs/behaviour-baseline/layout/macos/main-rows-840.txt` lays it out.
+test "main window at 840 with rows stands as in GPUI's layout" {
+    let said = std.bytes.of_str(edm.engine.rows_said([row(1u64, "report.pdf"), row(2u64, "holiday.mp4"), row(3u64, "archive.zip")].to_vec(), "{}", 1000u64, Vec.new<u64>()))
+    let s = edm.ui.State {}
+    s.panel = true
+    s.browser_hint = true
+    s.take_rows(edm.ui.parse_rows(said, said.len()))
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 840.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+
+    let .Some(slot_3) = scene.rect_of(at("body content rows slot-3")) else { assert false; return }
+    assert near(slot_3.y, 197.0) && near(slot_3.h, 54.0)
+    let .Some(slot_2) = scene.rect_of(at("body content rows slot-2")) else { assert false; return }
+    assert near(slot_2.y, 251.0)
+    let .Some(slot_1) = scene.rect_of(at("body content rows slot-1")) else { assert false; return }
+    assert near(slot_1.y, 305.0)
+    let .Some(name) = scene.rect_of(at("body content rows slot-3 row-3 name-cell name")) else { assert false; return }
+    assert near(name.x, 244.0)
+    let .Some(size) = scene.rect_of(at("body content rows slot-3 row-3 size")) else { assert false; return }
+    assert near(size.x + size.w, 556.0)
+    let .Some(status) = scene.rect_of(at("body content rows slot-3 row-3 status")) else { assert false; return }
+    assert near(status.x, 572.0)
+    let .Some(time) = scene.rect_of(at("body content rows slot-3 row-3 time")) else { assert false; return }
+    assert near(time.x + time.w, 796.0)
+    let .Some(action) = scene.rect_of(at("body content rows slot-3 row-3 action")) else { assert false; return }
+    assert near(action.x, 804.0) && near(action.w, 32.0) && near(action.h, 32.0)
+    let .Some(statusbar) = scene.rect_of(at("statusbar")) else { assert false; return }
+    assert near(statusbar.y, 565.0) && near(statusbar.h, 35.0)
+}
+
