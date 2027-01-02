@@ -68,6 +68,24 @@ fn double_click_interval() -> Duration {
     }
 }
 
+/// Native presses let us cancel a pending single click before a slow release.
+#[cfg(not(target_os = "android"))]
+fn is_activation(event: &TrayIconEvent, click_state: MouseButtonState) -> bool {
+    match event {
+        TrayIconEvent::Click {
+            button: MouseButton::Left,
+            button_state,
+            ..
+        } => *button_state == click_state,
+        // tray-icon 0.28 emits this for WM_LBUTTONDBLCLK in place of a second Down.
+        TrayIconEvent::DoubleClick {
+            button: MouseButton::Left,
+            ..
+        } => true,
+        _ => false,
+    }
+}
+
 #[cfg(not(target_os = "android"))]
 type ClickSequence = Arc<Mutex<Option<(Instant, Duration)>>>;
 
@@ -133,6 +151,59 @@ fn the_second_tray_click_cancels_the_pending_single_click() {
     executor.advance_clock(interval);
     executor.run_until_parked();
     assert_eq!(heard.try_recv(), Ok(Asked::ShowCompact));
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+#[test]
+fn second_tray_press_cancels_single_click_even_if_released_late() {
+    for native_double_click in [false, true] {
+        let cx = gpui::TestAppContext::single();
+        let executor = cx.background_executor.clone();
+        let (asked, heard) = async_channel::unbounded();
+        let pending = Default::default();
+        let interval = Duration::from_millis(500);
+        let click = |button_state| TrayIconEvent::Click {
+            id: Default::default(),
+            position: Default::default(),
+            rect: Default::default(),
+            button: MouseButton::Left,
+            button_state,
+        };
+        let handle = |event| {
+            if is_activation(&event, MouseButtonState::Down) {
+                icon_click(&pending, interval, &asked, &executor);
+            }
+        };
+
+        handle(click(MouseButtonState::Down));
+        handle(click(MouseButtonState::Up));
+        executor.run_until_parked();
+        assert!(heard.is_empty());
+
+        executor.advance_clock(Duration::from_millis(400));
+        handle(if native_double_click {
+            TrayIconEvent::DoubleClick {
+                id: Default::default(),
+                position: Default::default(),
+                rect: Default::default(),
+                button: MouseButton::Left,
+            }
+        } else {
+            click(MouseButtonState::Down)
+        });
+        assert_eq!(heard.try_recv(), Ok(Asked::Show));
+
+        executor.advance_clock(Duration::from_millis(200));
+        handle(click(MouseButtonState::Up));
+        executor.run_until_parked();
+        executor.advance_clock(interval);
+        executor.run_until_parked();
+        assert!(heard.is_empty());
+        assert!(is_activation(
+            &click(MouseButtonState::Up),
+            MouseButtonState::Up
+        ));
+    }
 }
 
 /// The tray, and the items whose words and tick follow the window.
@@ -241,13 +312,15 @@ impl Tray {
         // a single click shows the small progress window if a download is
         // running and Options has it on, else the main window.
         let pending = Default::default();
+        // KSNI only sends an Up event on activation. On Windows and macOS
+        // use presses exclusively, so neither release starts a click sequence.
+        let click_state = if cfg!(any(windows, target_os = "macos")) {
+            MouseButtonState::Down
+        } else {
+            MouseButtonState::Up
+        };
         TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
+            if is_activation(&event, click_state) {
                 icon_click(&pending, double_click_interval(), &asked, &executor);
             }
         }));

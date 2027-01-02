@@ -399,14 +399,21 @@ files. It does not:
 
 <!-- coderabbit-ai-generated-section:v1:4a250e57dd17cdd4b830e222602103c6fd6c09cfff8e37299039d111d7c9f58b -->
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1649ba57e986e2ee3947df28baa37b105f4f9618e0717f92a549440df8b7390e -->
+
 - 2027-01-02, issue 416 follow-up: one tray click opens progress when it is enabled and a download
   is running, or shows the main window otherwise. A second click within the click interval brings
   the main window forward without opening progress first. Windows and macOS use the system's click
-  interval; opening progress from the tray brings it forward. The progress window infers the
+  interval between presses, so holding the second click does not open progress. Opening progress
+  from the tray brings it forward. The progress window infers the
   category icon from the filename as the main list does. Download complete can be resized and remembers its bounds
   in `window-sizes.json`; Wayland places the window itself. Options adds AMOLED Black alongside
   Auto, Light and Dark; saved Classic settings still act like Auto. AMOLED Black also uses dark
   input controls on Android in light system mode. High Contrast takes precedence.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 <!-- /coderabbit-ai-generated:v1 -->
 
