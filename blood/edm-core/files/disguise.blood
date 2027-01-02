@@ -1,0 +1,78 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+
+//! A finished file that is a program while its name says a picture, a film, a document or an
+//! archive: read from its first bytes.
+//! Pure rules ported from `crates/edm-core/src/disguise.rs`.
+
+namespace edm.core.disguise
+
+/// What `head` says the file runs as.
+pub fn program_in(head: [u8]) -> Option<str> {
+    if head.len() >= 2 && head[0] == 77 && head[1] == 90 {
+        return Option.Some("a Windows program")
+    }
+    if head.len() >= 4 && head[0] == 127 && head[1] == 69 && head[2] == 76 && head[3] == 70 {
+        return Option.Some("a Linux program")
+    }
+    if head.len() >= 4 {
+        if (head[0] == 254 && head[1] == 237 && head[2] == 250 && head[3] == 206)
+            || (head[0] == 254 && head[1] == 237 && head[2] == 250 && head[3] == 207)
+            || (head[0] == 206 && head[1] == 250 && head[2] == 237 && head[3] == 254)
+            || (head[0] == 207 && head[1] == 250 && head[2] == 237 && head[3] == 254)
+            || (head[0] == 202 && head[1] == 254 && head[2] == 186 && head[3] == 190) {
+            return Option.Some("a macOS program")
+        }
+    }
+    if head.len() >= 4 && head[0] == 100 && head[1] == 101 && head[2] == 120 && head[3] == 10 {
+        return Option.Some("an Android app's code")
+    }
+    if head.len() >= 2 && head[0] == 35 && head[1] == 33 {
+        return Option.Some("a script")
+    }
+    Option.None
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Whether a name ends with a non-program extension.
+pub fn is_non_program(name: str) -> bool {
+    let lower = ascii_lower(name)
+    lower.ends_with(".jpg") || lower.ends_with(".jpeg") || lower.ends_with(".png") ||
+    lower.ends_with(".gif") || lower.ends_with(".webp") || lower.ends_with(".bmp") ||
+    lower.ends_with(".tif") || lower.ends_with(".tiff") || lower.ends_with(".heic") ||
+    lower.ends_with(".avif") || lower.ends_with(".svg") || lower.ends_with(".ico") ||
+    lower.ends_with(".mp3") || lower.ends_with(".m4a") || lower.ends_with(".aac") ||
+    lower.ends_with(".flac") || lower.ends_with(".ogg") || lower.ends_with(".opus") ||
+    lower.ends_with(".wav") || lower.ends_with(".wma") || lower.ends_with(".mp4") ||
+    lower.ends_with(".m4v") || lower.ends_with(".mkv") || lower.ends_with(".webm") ||
+    lower.ends_with(".mov") || lower.ends_with(".avi") || lower.ends_with(".wmv") ||
+    lower.ends_with(".flv") || lower.ends_with(".3gp") || lower.ends_with(".ts") ||
+    lower.ends_with(".pdf") || lower.ends_with(".txt") || lower.ends_with(".rtf") ||
+    lower.ends_with(".doc") || lower.ends_with(".docx") || lower.ends_with(".xls") ||
+    lower.ends_with(".xlsx") || lower.ends_with(".ppt") || lower.ends_with(".pptx") ||
+    lower.ends_with(".odt") || lower.ends_with(".ods") || lower.ends_with(".odp") ||
+    lower.ends_with(".csv") || lower.ends_with(".epub") || lower.ends_with(".md") ||
+    lower.ends_with(".zip") || lower.ends_with(".rar") || lower.ends_with(".7z") ||
+    lower.ends_with(".tar") || lower.ends_with(".gz") || lower.ends_with(".tgz") ||
+    lower.ends_with(".bz2") || lower.ends_with(".xz") || lower.ends_with(".iso")
+}
+
+/// What the file named `name` whose first bytes are `head` really is, where its name says otherwise.
+pub fn disguised(name: str, head: [u8]) -> Option<str> {
+    if !is_non_program(name) {
+        return Option.None
+    }
+    program_in(head)
+}
+

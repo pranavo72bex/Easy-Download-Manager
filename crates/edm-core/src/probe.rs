@@ -495,6 +495,14 @@ const RESERVED: &[&str] = &[
 /// before the first dot, any case, trailing spaces ignored. `CON.tar.gz`
 /// is refused as surely as `CON`.
 pub fn reserved_on_windows(name: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::reserved_on_windows(name);
+    #[cfg(not(feature = "blood"))]
+    reserved_on_windows_in_rust(name)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn reserved_on_windows_in_rust(name: &str) -> bool {
     let device = name.split('.').next().unwrap_or("").trim_end();
     RESERVED.contains(&device.to_ascii_lowercase().as_str())
 }
@@ -584,6 +592,14 @@ fn from_disposition(value: &str) -> Option<String> {
 /// Both the naming rules and the category rules want this, and both had their
 /// own copy of the same four calls.
 pub fn mime_essence(content_type: Option<&str>) -> String {
+    #[cfg(feature = "blood")]
+    return crate::blood::mime_essence(content_type);
+    #[cfg(not(feature = "blood"))]
+    mime_essence_in_rust(content_type)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn mime_essence_in_rust(content_type: Option<&str>) -> String {
     content_type
         .unwrap_or("")
         .split(';')

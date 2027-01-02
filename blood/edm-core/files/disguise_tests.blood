@@ -1,0 +1,52 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for disguised programs, ported from
+//! `crates/edm-core/src/disguise.rs`.
+
+namespace edm.core.disguise_tests
+
+priv fn want(label: str) -> Option<str> {
+    Option.Some(label.clone())
+}
+
+priv fn bytes(text: str) -> Vec<u8> {
+    let raw = std.bytes.of_str(text)
+    let out: Vec<u8> = Vec.new<u8>()
+    for i in 0..raw.len() {
+        out.push(raw[i])
+    }
+    out
+}
+
+priv fn view(v: Vec<u8>) -> [u8] {
+    std.Vec.view_of(v)
+}
+
+/// A program named as a picture or a document is found.
+test "a program named as a picture or document is found" {
+    assert edm.core.disguise.disguised("photo.JPG", view(bytes("MZ\u{90}\u{0}"))) == want("a Windows program")
+    assert edm.core.disguise.disguised("invoice.pdf", view(bytes("\u{7f}ELF\u{2}"))) == want("a Linux program")
+    let mac: Vec<u8> = Vec.new<u8>()
+    mac.push(0xcf)
+    mac.push(0xfa)
+    mac.push(0xed)
+    mac.push(0xfe)
+    mac.push(7)
+    assert edm.core.disguise.disguised("film.mp4", view(mac)) == want("a macOS program")
+    assert edm.core.disguise.disguised("notes.txt", view(bytes("#!/bin/sh\nrm -rf"))) == want("a script")
+    assert edm.core.disguise.disguised("pack.zip", view(bytes("MZ"))) == want("a Windows program")
+}
+
+/// What the name says is left alone: a program named as one, a file with no
+/// ending, and a picture that is one.
+test "what its name says is left alone" {
+    assert edm.core.disguise.disguised("setup.exe", view(bytes("MZ"))) == Option<str>.None
+    assert edm.core.disguise.disguised("installer", view(bytes("\u{7f}ELF"))) == Option<str>.None
+    assert edm.core.disguise.disguised("run.sh", view(bytes("#!/bin/sh"))) == Option<str>.None
+    assert edm.core.disguise.disguised("photo.jpg", view(bytes("\u{ff}\u{d8}\u{ff}\u{e0}"))) == Option<str>.None
+    assert edm.core.disguise.disguised("doc.pdf", view(bytes("%PDF-1.7"))) == Option<str>.None
+    assert edm.core.disguise.disguised("short.png", view(bytes(""))) == Option<str>.None
+}

@@ -1,0 +1,20 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine
+
+/// Moves an old data folder beside `home` into place. If the move fails,
+/// use the old folder so its data still opens. Call during locked startup.
+pub fn adopt_old_home(home: str, old: str) -> str needs { std.sys.Fs } {
+    let parent = std.path.parent(home) ?? return home.clone()
+    if std.sys.Fs.exists(home) ?? true { return home.clone() }
+    let previous = std.path.join(parent, old)
+    // Rust's is_dir follows a link; rename still moves the original entry.
+    let resolved = std.sys.Fs.resolve(previous) ?? return home.clone()
+    let info = std.sys.Fs.stat(resolved) ?? return home.clone()
+    if info.kind != std.sys.FileKind.Dir { return home.clone() }
+    let moved: Option<()> = try std.sys.Fs.rename(previous, home)
+    if moved is .Some(_) { home.clone() } else { previous }
+}

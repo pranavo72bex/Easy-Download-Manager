@@ -1,0 +1,364 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+/// Moves one row by EDM's own rules. The figures of a run end with it.
+priv fn Entry.apply(mut e: Entry, event: edm.core.state.Event) {
+    e.state = edm.core.state.apply(e.state, event)
+    if !(e.state is .Running) {
+        e.going = ""
+        e.time_left = ""
+    }
+}
+
+priv fn State.move_row(mut s: State, id: u64) {
+    for e in mut s.downloads {
+        if e.id != id { continue }
+        match e.state {
+            .Running => e.apply(.Pause)
+            .Failed(_) => e.apply(.Retry)
+            .Queued => e.apply(.StartNow)
+            .Paused => e.apply(.Resume)
+            .Completed => {}
+            .Cancelled => {}
+        }
+    }
+}
+
+priv fn State.add(mut s: State) {
+    let url = "${s.address.trim()}"
+    if !(url.starts_with("https://") || url.starts_with("http://")) { return }
+    let id = 1u64
+    for e in s.downloads { if e.id >= id { id = e.id + 1u64 } }
+    let last = edm.core.probe.last_path_segment(url)
+    let name = if last.is_empty() { "download" } else { last }
+    let kind = kind_of(name)
+    s.downloads.push(Entry { id, name, kind, state: .Queued })
+    s.reshow()
+    s.pending.push(PendingOrder.Add { text: url.clone() })
+    s.choose_one(id)
+    s.adding = false
+    s.address = ""
+    s.sign_in = false
+}
+
+pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
+    match move msg {
+        .Tick => s.tick(mut cmds)
+        .PlusOne => {}
+        .BrowserGet => { s.browser_hint = false; s.options_page = 1u64 }
+        .BrowserNot => { s.browser_hint = false }
+        .BrowserEdge => { s.browser_hint = false; s.options_page = 1u64 }
+        .BrowserFirefox => { s.browser_hint = false; s.options_page = 1u64 }
+        .OpenTasks => {}
+        .OpenFile => {}
+        .OpenDownloads => {}
+        .OpenView => {}
+        .OpenHelp => {}
+        .FilterPressed => {}
+        .OpenRowMenuPressed => { s.say("Row menu pressed") }
+        .AboutSource => {}
+        .AboutLicence => {}
+        .AboutPrivacy => {}
+        .AboutSigning => {}
+        .AboutCheck => { s.say("Checking for updates...") }
+        .UndoPressed => { s.say("Undo pressed") }
+        .PickPlace { ix } => {
+            s.selected_place = ix
+            s.scrolled = 0.0
+            s.reshow()
+        }
+        .SearchChanged { text } => {
+            s.search = text
+            s.scrolled = 0.0
+            s.reshow()
+        }
+        .OptionsSearchChanged { text } => s.options_search = text
+        .PickDownload { id } => s.choose_one(id)
+        .PickAlso { id } => s.choose_also(id)
+        .PickTo { id } => s.choose_to(id)
+        // A key can still arrive from the frame before a dialog opened.
+        .ChooseAll => if !s.covered() { s.choose_all() }
+        .StepRows { step, view, row, extend } => if !s.covered() {
+            s.step_choice(step, less((view / row).to_u64(), 1u64), extend)
+            s.show_cursor(view, row)
+        }
+        .ScrollRows { by, view, row } => if !s.covered() { s.scroll_to(s.scroll_at(view, row) + by, view, row) }
+        .SortBy { column } => s.pending.push(PendingOrder.Run { what: 9u32, value: column.to_u32() })
+        .RowAction { id } => {
+            for e in s.downloads {
+                if e.id != id { continue }
+                let what: u32 = match e.state {
+                    .Running => 1u32
+                    .Paused => 2u32
+                    .Failed(_) => 3u32
+                    .Queued => 4u32
+                    .Completed => 6u32
+                    _ => 0u32
+                }
+                if what != 0u32 { s.pending.push(PendingOrder.Act { id, what }) }
+            }
+            s.move_row(id)
+        }
+        .Resume => for id in s.chosen_rows() {
+            let what = 0u32
+            for e in s.downloads {
+                if e.id == id && e.state is .Paused { what = 2u32 }
+                if e.id == id && e.state is .Failed(_) { what = 3u32 }
+            }
+            if what != 0u32 {
+                s.pending.push(PendingOrder.Act { id, what })
+                s.move_row(id)
+            }
+        }
+        .Pause => for id in s.chosen_rows() {
+            for e in mut s.downloads {
+                if e.id != id || !(e.state is .Running | .Queued) { continue }
+                s.pending.push(PendingOrder.Act { id, what: 1u32 })
+                e.apply(.Pause)
+            }
+        }
+        .Delete => if s.can_delete() { s.run_item(s.chosen_rows(), REMOVE) }
+        .HideNotice => s.notice_hidden = true
+        .RetryAll => for e in mut s.downloads {
+            if e.state is .Failed(_) {
+                s.pending.push(PendingOrder.Act { id: e.id, what: 3u32 })
+                e.apply(.Retry)
+            }
+        }
+        .OpenAdd => if !s.adding {
+            s.adding = true
+            s.address = ""
+            s.link_wanted = true
+        }
+        .CloseAdd => s.adding = false
+        .AddressChanged { text } => s.address = text
+        .ToggleSignIn => s.sign_in = !s.sign_in
+        .AddDownload => s.add()
+        .OpenSheet { sheet } => s.open_sheet(sheet)
+        .CloseSheet => {
+            s.sheet = .None
+            s.picking = .None
+            s.pick_in = .None
+            s.anchor = .None
+        }
+        .CloseSheetIn { which } => s.drop_sheet(which)
+        .WindowClosed { which } => s.drop_sheet(which)
+        .CloseMain => cmds.quit()
+        .DoFocus => if s.props.focus {
+            s.props.focus = false
+            cmds.focus(if s.apart { answer_id_apart(s.props.first()) } else { answer_id(s.props.first()) })
+        }
+        .OpenPick { pick } => {
+            s.picking = .Some(pick)
+            s.pick_in = .None
+            s.anchor = .None
+        }
+        .OpenPickIn { pick, which } => {
+            s.picking = .Some(pick)
+            s.pick_in = .Some(which)
+            s.anchor = .None
+        }
+        .ClosePick => {
+            s.picking = .None
+            s.pick_in = .None
+            s.anchor = .None
+        }
+        .Choose { ix } => {
+            let was_theme = s.picking is .Some(.Theme) || s.picking is .Some(.Language)
+            let was_on_close = s.picking is .Some(.OnClose)
+            let was_duplicate = s.picking is .Some(.Duplicate)
+            s.choose(ix)
+            if was_theme || was_on_close || was_duplicate { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        }
+        .Flip { which } => {
+            s.flip(which)
+            if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize || which is .ConnectionsAuto || which is .HiddenMenu1 || which is .HiddenMenu2 || which is .HiddenMenu3 || which is .HiddenMenu4 || which is .General { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        }
+        .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        .PickTextSize { ix } => if ix < edm.engine.TEXT_SIZE.stops.len() {
+            s.text_size = edm.engine.TEXT_SIZE.held(edm.engine.TEXT_SIZE.stops[ix])
+            s.pending.push(PendingOrder.Settings { text: s.settings_text() })
+        }
+        .PickDouble { word } => { s.double_click = word.clone(); s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        .SavePlaces { done } => {
+            s.places.leaving = done
+            s.pending.push(PendingOrder.SaveSheet { which: .Options, text: s.places.lines() })
+        }
+        .PickPreset { count } => s.places.pick_preset(count)
+        .AddStart => s.places.starts.push(("Main", "02:00"))
+        .DeleteStart { ix } => {
+            let left = Vec.new<(str, str)>()
+            for i in 0..s.places.starts.len() { if i != ix { left.push(s.places.starts[i].clone()) } }
+            s.places.starts = left
+        }
+        .AddHostLimit => s.places.host_limits.push(("", "1"))
+        .AddQueueLimit => s.places.limits.push(("", ""))
+        .DeleteHostLimit { ix } => {
+            let left = Vec.new<(str, str)>()
+            for i in 0..s.places.host_limits.len() { if i != ix { left.push(s.places.host_limits[i].clone()) } }
+            s.places.host_limits = left
+        }
+        .DeleteQueueLimit { ix } => {
+            let left = Vec.new<(str, str)>()
+            for i in 0..s.places.limits.len() { if i != ix { left.push(s.places.limits[i].clone()) } }
+            s.places.limits = left
+        }
+        .AddSiteRule => s.places.rules.push(edm.engine.SiteRule { speed: "0" })
+        .DeleteSiteRule { ix } => {
+            let left = Vec.new<edm.engine.SiteRule>()
+            for i in 0..s.places.rules.len() { if i != ix { left.push(s.places.rules[i].clone()) } }
+            s.places.rules = left
+        }
+        .ClearCookies => s.places.cookies = ""
+        .ClearRoot => s.places.root = ""
+        .AddCategory => s.places.own.push(edm.engine.OwnKind {})
+        .DeleteCategory { ix } => {
+            let left = Vec.new<edm.engine.OwnKind>()
+            for i in 0..s.places.own.len() { if i != ix { left.push(s.places.own[i].clone()) } }
+            s.places.own = left
+        }
+        .AddSignIn => s.places.signins.push(edm.engine.SignIn {})
+        .DeleteSignIn { ix } => {
+            let left = Vec.new<edm.engine.SignIn>()
+            for i in 0..s.places.signins.len() { if i != ix { left.push(s.places.signins[i].clone()) } }
+            s.places.signins = left
+        }
+        .ToggleConnector { ix } => {
+            if ix < s.places.connectors.len() {
+                s.places.connectors[ix].enabled = !s.places.connectors[ix].enabled
+            }
+        }
+        .RestorePrefs => {
+            s.prefs = Prefs {}
+            s.set_theme("system")
+            s.pending.push(PendingOrder.Settings { text: s.settings_text() })
+        }
+        .FlipDay { d } => if d < 7u64 { s.hours.days = s.hours.days ^ (1u64 << d) }
+        .SetOnce { once } => s.hours.once = once
+        .SetAfter { ix } => s.hours.after = ix
+        .SaveHours => {
+            if s.hours_loaded { s.pending.push(PendingOrder.SaveSheet { which: .Scheduler, text: s.hours.lines() }) }
+        }
+        .SaveLimits => {
+            if s.limits_loaded { s.pending.push(PendingOrder.SaveSheet { which: .Limiter, text: s.limits.lines() }) }
+        }
+        .TypeSheet { ix, text } => match ix {
+            0 => s.hours.retries = text
+            1 => s.hours.program = text
+            2 => s.limits.speed = text
+            3 => s.limits.mb = text
+            4 => s.limits.period = text
+            5 => s.limits.slow_speed = text
+            100 => s.browser_types = text
+            101 => s.browser_min_size_kb = std.num.parse_u64(text) ?? 0u64
+            102 => s.browser_skip = text
+            103 => s.browser_once = text
+            _ => if ix == edm.engine.ONLY_NET_BOX && text == "Any network" { s.places.type_in(ix, "") } else { s.places.type_in(ix, text) }
+        }
+        .QueueNow { start } => s.run(if start { 2u32 } else { 3u32 }, 0u32)
+        .TogglePanel => {
+            s.panel = !s.panel
+            s.run(4u32, if s.panel { 1u32 } else { 0u32 })
+        }
+        .ResizePanel { w, done } => {
+            s.panel_width = edm.core.layout.SIDEBAR_WIDTH.held(w)
+            s.resizing = !done
+            if done { s.run(5u32, s.panel_width.to_u32()) }
+        }
+        .ToggleGroup { ix } => {
+            s.shut = s.shut ^ (1u64 << ix)
+            s.run(6u32, ix.to_u32())
+        }
+        .StepConnections => {
+            // Auto, 2, 8, 16, 32 and round again.
+            let next = 0u64
+            for n in [32u64, 16u64, 8u64, 2u64] { if s.auto || n > s.connections { next = n } }
+            s.auto = next == 0u64
+            if next > 0u64 { s.connections = next }
+            s.run(7u32, next.to_u32())
+        }
+        .OpenRow { id } => s.open_row(id)
+        .OpenPickAt { pick, at } => {
+            s.picking = .Some(pick)
+            s.pick_in = .None
+            s.anchor = .Some(at)
+            s.row_menu = .None
+        }
+        .OpenPickAtIn { pick, at, which } => {
+            s.picking = .Some(pick)
+            s.pick_in = .Some(which)
+            s.anchor = .Some(at)
+        }
+        .TypeAnswer { ix, text } => if ix < s.props.now.len() {
+            s.props.now[ix] = text
+            s.props.error = ""
+        }
+        .TypePassword { change } => if s.props.known {
+            s.props.type_password(change)
+            s.props.error = ""
+        }
+        .ShowPassword => if s.props.known { s.props.toggle_shown() }
+        .DigestTyped => {}
+        .TypeAgainst { text } => s.props.against = text
+        .FlipFile { ix } => if ix < s.props.wanted.len() { s.props.wanted[ix] = !s.props.wanted[ix] }
+        .KeepProperties => s.keep_properties()
+        .OpenKept => s.pending.push(PendingOrder.Act { id: s.props.id, what: 6u32 })
+        .CopyDetails => s.pending.push(PendingOrder.Act { id: s.props.id, what: 9u32 })
+        .Hint { at } => {
+            if at is .None || s.props.hint is .None { s.props.hint_ticks = 0u64 }
+            s.props.hint = at
+        }
+        .OpenRowMenu { id, at } => {
+            if s.is_chosen(id) { s.cursor = .Some(id) } else { s.choose_one(id) }
+            s.menu_rows = s.chosen_rows()
+            s.row_menu = Option.Some((id, at))
+            s.row_told.clear()
+            s.times_open = false
+        }
+        .CloseRowMenu => s.row_menu = Option.None
+        .Stay => {}
+        .RunItem { command } => s.run_item(s.menu_rows.clone(), command)
+        .ToggleTimes => s.times_open = !s.times_open
+        .PickTime { ix } => {
+            s.row_menu = .None
+            s.run_rows(s.menu_rows.clone(), "command\tdelete-after\ntime\t$ix")
+        }
+        .TypeAsk { ix, text } => if s.asking is .Some(open) {
+            let ask = open.clone()
+            if ix < ask.typed.len() { ask.typed[ix] = text }
+            ask.error = ""
+            s.asking = .Some(ask)
+        }
+        .PickAsk { name } => if s.asking is .Some(open) {
+            let ask = open.clone()
+            ask.choice = name
+            s.asking = .Some(ask)
+        }
+        .FlipAsk => if s.asking is .Some(open) {
+            let ask = open.clone()
+            if !ask.busy {
+                ask.tick = !ask.tick
+                s.asking = .Some(ask)
+                s.send_ask(false)
+            }
+        }
+        .GoAsk => s.send_ask(true)
+        .CloseAsk => s.close_ask()
+        .OptionsPage { ix } => if ix < 7u64 { s.options_page = ix }
+    }
+}
+
+fn State.run(mut s: State, what: u32, value: u32) { s.pending.push(PendingOrder.Run { what, value }) }
+
+/// Starts or stops the chosen queue, or the main one while no queue is chosen.
+fn State.run_queue(mut s: State, start: bool) {
+    if s.selected_place >= OWN_QUEUE {
+        s.pending.push(PendingOrder.RunQueue { name: s.name_of(s.selected_place), start })
+        return
+    }
+    s.run(if start { 2u32 } else { 3u32 }, if s.selected_place == RECHECK { 1u32 } else { 0u32 })
+}

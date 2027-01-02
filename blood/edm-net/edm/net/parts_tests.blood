@@ -1,0 +1,109 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.net.parts_tests
+
+const MB: u64 = 1048576
+
+/// Whether the ranges hold each byte of `size` once.
+priv fn sound(ranges: std.Vec<edm.net.parts.Range>, size: u64) -> bool {
+    let pairs = Vec.new<(u64, u64)>()
+    for r in ranges { if r.have > r.span() || r.span() == 0 { return false }; pairs.push((r.start, r.end - 1)) }
+    pairs.sort()
+    edm.core.plan_record.covers_once(pairs, .Some(size))
+}
+
+test "the largest range left is halved, past what is claimed" {
+    let ranges = [edm.net.parts.Range { start: 0, end: 10 * MB, have: 2 * MB, taken: true }].to_vec()
+    assert edm.net.parts.split(mut ranges) == Option.Some(1) && ranges[0].end == 6 * MB && ranges[1].start == 6 * MB
+    assert edm.net.parts.claim(mut ranges, 0, 9 * MB) == 6 * MB && ranges[0].have == 6 * MB
+    while edm.net.parts.split(mut ranges) is .Some(_) {}
+    for r in ranges { assert r.span() - r.have < 2 * MB && r.span() >= MB }
+    assert sound(ranges, 10 * MB)
+}
+
+test "a refused range goes back to the one before it" {
+    let ranges = [edm.net.parts.Range { start: 0, end: 10 * MB, taken: true }].to_vec()
+    let _ = edm.net.parts.split(mut ranges)
+    assert edm.net.parts.give_back(mut ranges, 1, 0) && ranges.len() == 1 && ranges[0].end == 10 * MB
+    let _ = edm.net.parts.split(mut ranges)
+    let _ = edm.net.parts.claim(mut ranges, 0, 5 * MB)
+    // The one before it is over: left for whoever is free.
+    assert !edm.net.parts.give_back(mut ranges, 1, 0) && edm.net.parts.take(mut ranges) == Option.Some(1)
+    assert edm.net.parts.take(mut ranges) is .None
+}
+
+test "whatever connections do, no byte is held twice or lost" {
+    let size = 64 * MB + 7
+    for seed in 1..60u64 {
+        let n = seed * 7919
+        let ranges = [edm.net.parts.Range { start: 0, end: size, taken: true }].to_vec()
+        for _ in 0..400 {
+            n = (n * 1103515245 + 12345) % 2147483648
+            let at = n / 65536 % ranges.len()
+            match n / 1024 % 4 {
+                0 => { if edm.net.parts.take(mut ranges) is .None { let _ = edm.net.parts.split(mut ranges) } }
+                1 => { if ranges[at].taken { let _ = edm.net.parts.give_back(mut ranges, at, ranges[at].have / 2) } }
+                _ => { if ranges[at].taken { let _ = edm.net.parts.claim(mut ranges, at, ranges[at].have + n % (3 * MB)) } }
+            }
+            assert sound(ranges, size)
+        }
+    }
+}
+
+priv fn file(name: str, text: str) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all("parts")?
+    std.sys.Fs.write("parts/$name", std.bytes.of_str(text))?
+}
+
+test "the plan is read as it was written, and an older range's bytes are not the new one's" {
+    provide { std.sys.MemFs } {
+        file("range-0000", "abc")?
+        file("range-0001", "old")?
+        edm.core.ledger.put("parts", 0, 9)?
+        edm.core.ledger.put("parts", 1, 3)?
+        let ranges = [edm.net.parts.Range { start: 0, end: 6, have: 3, taken: true }, edm.net.parts.Range { start: 6, end: 9, taken: true }].to_vec()
+        edm.net.parts.clear("parts", 1)?
+        edm.net.parts.write_plan("parts", ranges, "\"a\"")?
+        match edm.net.parts.read_plan("parts") {
+            .Some((back, version)) => assert back.len() == 2 && back[0].have == 3 && back[0].end == 6 && back[1].have == 0 && back[1].start == 6 && !back[1].taken && version == "\"a\""
+            .None => assert false
+        }
+        for bad in ["{", "{}", "{\"size\":9,\"ranges\":[[0,5]]}", "{\"size\":9,\"ranges\":[[0,5],[5,8]]}"] {
+            file("plan.json", bad)?
+            assert edm.net.parts.read_plan("parts") is .None
+        }
+    }
+}
+
+test "a saved range plan requires exact pairs and a string or absent validator" {
+    provide { std.sys.MemFs } {
+        file("plan.json", "{\"size\":9,\"resumable\":true,\"ranges\":[[0,8]]}")?
+        assert edm.net.parts.read_plan("parts").is_some()
+        for bad in [
+            "{\"size\":9,\"resumable\":true,\"ranges\":[[0,8,3]]}",
+            "{\"size\":9,\"resumable\":true,\"ranges\":[[0,8]],\"validator\":17}",
+        ] {
+            file("plan.json", bad)?
+            assert edm.net.parts.read_plan("parts").is_none()
+        }
+    }
+}
+
+test "ranges are joined in the file's order, and only where they meet" {
+    let ranges = [edm.net.parts.Range { start: 0, end: 3, have: 3 }, edm.net.parts.Range { start: 5, end: 8, have: 3 }, edm.net.parts.Range { start: 3, end: 5, have: 2 }].to_vec()
+    for (lead, joined) in [("bcde", true), ("bcdX", false)] {
+        provide { std.sys.MemFs } {
+            // What an earlier joining added goes first.
+            file("range-0000", "abcde")?
+            file("range-0001", "fgh")?
+            file("range-0002", "de")?
+            file("lead-0001", lead)?
+            let done: Option<()> = try edm.net.parts.join("parts", ranges)
+            assert (done is .Some(_)) == joined
+            if joined { assert std.sys.Fs.read_text("parts/range-0000")? == "abcdefgh" }
+        }
+    }
+}

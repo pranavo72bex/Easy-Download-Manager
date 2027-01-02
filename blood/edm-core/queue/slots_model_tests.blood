@@ -1,0 +1,131 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// A slot-limited queue: a start is only allowed while running < limit, a finish
+// frees a slot, and the limit can be changed. No row may start past the limit;
+// changing the limit never restarts a stopped row, so running rows may outnumber
+// a smaller new limit until they finish.
+@derive(Copy, Eq, Hash, Show)
+struct Slots { limit: u64, running: u64, queued: u64 }
+
+@derive(Copy, Eq, Hash, Show)
+struct SlotRow { slots: Slots, bad: bool }
+
+@derive(Copy, Eq, Hash, Show)
+enum SAct { Add, Start, Finish, ChangeLimit }
+
+fn step_slot_row(s: SlotRow, a: SAct) -> Option<SlotRow> {
+    let l = s.slots.limit
+    let r = s.slots.running
+    let q = s.slots.queued
+    let (slots, bad) = match a {
+        .Add => (
+            Slots { limit: l, running: r, queued: q + if q < 3 { 1 } else { 0 } },
+            false,
+        )
+        .Start => {
+            let started = q > 0 && r < l
+            (
+                Slots {
+                    limit: l,
+                    running: r + if started { 1 } else { 0 },
+                    queued: q - if started { 1 } else { 0 },
+                },
+                false,
+            )
+        }
+        .Finish => (
+            Slots { limit: l, running: r - if r > 0 { 1 } else { 0 }, queued: q },
+            false,
+        )
+        .ChangeLimit => (Slots { limit: l % 4 + 1, running: r, queued: q }, false)
+    };
+    Option.Some(SlotRow { slots, bad: s.bad || bad })
+}
+
+@derive(Copy)
+struct SM { }
+
+impl verify.Model<SlotRow, SAct> for SM {
+    fn init(_m: SM, mut out: Vec<SlotRow>) {
+        out.push(SlotRow { slots: Slots { limit: 2, running: 0, queued: 0 }, bad: false })
+    }
+
+    fn actions(_m: SM, s: SlotRow, mut out: Vec<SAct>) {
+        out.push(SAct.Add)
+        out.push(SAct.Start)
+        out.push(SAct.Finish)
+        out.push(SAct.ChangeLimit)
+    }
+
+    fn step(_m: SM, s: SlotRow, a: SAct) -> Option<SlotRow> {
+        step_slot_row(s, a)
+    }
+
+    fn check(_m: SM, s: SlotRow, mut broken: Vec<verify.FailureId>) {
+        if s.bad {
+            broken.push(verify.FailureId.invariant("bad", .Custom("a row started past the slot limit")))
+        }
+    }
+}
+
+// The planted bug: `Start` ignores the limit.
+@derive(Copy)
+struct SMBuggy { }
+
+impl verify.Model<SlotRow, SAct> for SMBuggy {
+    fn init(_m: SMBuggy, mut out: Vec<SlotRow>) {
+        out.push(SlotRow { slots: Slots { limit: 2, running: 0, queued: 0 }, bad: false })
+    }
+
+    fn actions(_m: SMBuggy, s: SlotRow, mut out: Vec<SAct>) {
+        out.push(SAct.Add)
+        out.push(SAct.Start)
+        out.push(SAct.Finish)
+        out.push(SAct.ChangeLimit)
+    }
+
+    fn step(_m: SMBuggy, s: SlotRow, a: SAct) -> Option<SlotRow> {
+        let l = s.slots.limit
+        let r = s.slots.running
+        let q = s.slots.queued
+        let (slots, bad) = match a {
+            .Add => (Slots { limit: l, running: r, queued: q + if q < 3 { 1 } else { 0 } }, false)
+            .Start => {
+                let started = q > 0
+                let started_past_limit = q > 0 && r >= l
+                (
+                    Slots {
+                        limit: l,
+                        running: r + if started { 1 } else { 0 },
+                        queued: q - if started { 1 } else { 0 },
+                    },
+                    started_past_limit,
+                )
+            }
+            .Finish => (Slots { limit: l, running: r - if r > 0 { 1 } else { 0 }, queued: q }, false)
+            .ChangeLimit => (Slots { limit: l % 4 + 1, running: r, queued: q }, false)
+        };
+        Option.Some(SlotRow { slots, bad: s.bad || bad })
+    }
+
+    fn check(_m: SMBuggy, s: SlotRow, mut broken: Vec<verify.FailureId>) {
+        if s.bad {
+            broken.push(verify.FailureId.invariant("bad", .Custom("a row started past the slot limit")))
+        }
+    }
+}
+
+test "no row starts past the slot limit" {
+    let model = verify.spec<SM, SlotRow, SAct>(SM { })
+    let space = model.explore(.{ name: "queue-slots" })
+    assert space.states_len() > 10
+}
+
+test "a start past the limit is caught" {
+    let model = verify.spec<SMBuggy, SlotRow, SAct>(SMBuggy { })
+    let found = model.try_explore(.{ name: "queue-slots-buggy" })
+    found.verdict.assert_violated()
+}

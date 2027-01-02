@@ -1,0 +1,45 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! How the connector a row needs stands.
+//! Pure rules ported from `crates/edm-connector/src/queue_item.rs`.
+
+namespace edm.core.queue_item
+
+@derive(Copy, Eq, Show)
+pub enum Standing {
+    Active
+    Disabled
+    Missing
+    Broken
+}
+
+@derive(Copy, Eq, Show)
+pub enum Wish {
+    Run
+    Show
+    Pause
+    Remove
+}
+
+@derive(Copy, Eq, Show)
+pub enum Act {
+    Go
+    ConnectorUnavailable
+    Remove
+}
+
+/// What the queue does when `wish` is asked of a row whose connector is `standing`.
+pub fn plan_item_action(standing: Standing, wish: Wish) -> Act {
+    match (wish, standing) {
+        (Wish.Remove, _) => Act.Remove
+        (Wish.Run, Standing.Disabled) => Act.ConnectorUnavailable
+        (Wish.Run, Standing.Missing) => Act.ConnectorUnavailable
+        (Wish.Run, Standing.Broken) => Act.ConnectorUnavailable
+        (Wish.Run, Standing.Active) => Act.Go
+        (Wish.Show, _) => Act.Go
+        (Wish.Pause, _) => Act.Go
+    }
+}

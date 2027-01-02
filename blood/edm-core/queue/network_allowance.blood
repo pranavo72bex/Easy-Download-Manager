@@ -1,0 +1,55 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Per-network allowance rules from `crates/edm-core/src/network_allowance.rs`.
+//! The owner keeps these meters and applies any returned wait to its network.
+
+namespace edm.core.network_allowance
+
+@derive(Copy)
+priv struct NetworkMeter {
+    network: u8
+    meter: edm.core.quota.Meter
+}
+
+/// The independent meters for the networks beside the system route.
+pub struct NetworkMeters {
+    meters: Vec<NetworkMeter>
+}
+
+pub fn NetworkMeters.new() -> NetworkMeters {
+    NetworkMeters { meters: Vec.new<NetworkMeter>() }
+}
+
+/// Changes an allowance without losing the bytes already counted.
+pub fn NetworkMeters.set_allowance(mut all: NetworkMeters, network: u8, allowance: edm.core.quota.Allowance) {
+    for i in 0..all.meters.len() {
+        let entry = all.meters[i]
+        if entry.network != network { continue }
+        let meter = entry.meter
+        meter.set(allowance)
+        all.meters[i] = NetworkMeter { network: network, meter: meter }
+        return
+    }
+    let meter = edm.core.quota.Meter.new()
+    meter.set(allowance)
+    all.meters.push(NetworkMeter { network: network, meter: meter })
+}
+
+/// Counts bytes at `now_ms` and returns how long this network must wait.
+/// The system route and networks without a meter are never held here.
+pub fn NetworkMeters.count(mut all: NetworkMeters, network: u8, bytes: u64, now_ms: u64) -> Option<u64> {
+    if network == 0u8 { return .None }
+    for i in 0..all.meters.len() {
+        let entry = all.meters[i]
+        if entry.network != network { continue }
+        let meter = entry.meter
+        meter.add(bytes, now_ms)
+        let wait = meter.spent(now_ms)
+        all.meters[i] = NetworkMeter { network: network, meter: meter }
+        return wait
+    }
+    .None
+}

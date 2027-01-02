@@ -1,0 +1,69 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for category, ported in spirit from `crates/edm-core/src/category/tests.rs`.
+
+namespace edm.core.category_tests
+
+test "classify by extension" {
+    assert edm.core.category.classify("movie.mp4", Option<str>.None) == edm.core.category.Category.Videos
+    assert edm.core.category.classify("song.mp3", Option<str>.None) == edm.core.category.Category.Audio
+    assert edm.core.category.classify("report.pdf", Option<str>.None) == edm.core.category.Category.Documents
+    assert edm.core.category.classify("setup.exe", Option<str>.None) == edm.core.category.Category.Apps
+    assert edm.core.category.classify("archive.zip", Option<str>.None) == edm.core.category.Category.Archives
+    assert edm.core.category.classify("photo.png", Option<str>.None) == edm.core.category.Category.Pictures
+    assert edm.core.category.classify("unknown.xyz", Option<str>.None) == edm.core.category.Category.Other
+}
+
+test "classify falls back to mime" {
+    assert edm.core.category.classify("noext", Option.Some("video/mp4")) == edm.core.category.Category.Videos
+    assert edm.core.category.classify("noext", Option.Some("audio/ogg; charset=utf-8")) == edm.core.category.Category.Audio
+    assert edm.core.category.classify("noext", Option.Some("image/png")) == edm.core.category.Category.Pictures
+}
+
+test "by name known and unknown" {
+    assert edm.core.category.by_name("x.mp4").is_some()
+    assert edm.core.category.by_name("x.php").is_none()
+}
+
+test "custom takes typed and sited" {
+    let c = edm.core.category.Custom { name: "Work", extensions: Vec.new<str>(), sites: Vec.new<str>() }
+    c.extensions.push("pdf")
+    c.sites.push("example.com")
+    assert c.takes("report.pdf", "example.com")
+    assert c.takes("report.pdf", "sub.example.com")
+    assert !c.takes("report.txt", "example.com")
+    assert !c.takes("report.pdf", "other.com")
+}
+
+test "custom with neither types nor sites takes nothing" {
+    let c = edm.core.category.Custom { name: "Empty", extensions: Vec.new<str>(), sites: Vec.new<str>() }
+    assert !c.takes("anything.txt", "example.com")
+}
+
+test "one folder rejects separators and dot names" {
+    assert edm.core.category.one_folder("Videos")
+    assert !edm.core.category.one_folder("")
+    assert !edm.core.category.one_folder("../x")
+    assert !edm.core.category.one_folder(".")
+    assert !edm.core.category.one_folder("..")
+}
+
+test "portable folder rejects windows reserved and trailing dot" {
+    assert edm.core.category.portable_folder("Videos").is_none()
+    assert edm.core.category.portable_folder("CON").is_some()
+    assert edm.core.category.portable_folder("foo.").is_some()
+}
+
+test "host of url" {
+    assert edm.core.category.host_of("https://Example.COM:8080/path?q=1") == "example.com"
+    assert edm.core.category.host_of("not a url") == ""
+}
+
+test "place and destination when disabled" {
+    let cats = edm.core.category.Categories.default()
+    assert cats.place("/dl", edm.core.category.Category.Videos, "x.mp4") == "/dl"
+    assert cats.destination("/dl", edm.core.category.Category.Videos) == "/dl"
+}

@@ -1,0 +1,70 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests ported from `crates/edm-core/src/download/ranged/disk/tests.rs`.
+
+namespace edm.core.disk_tests
+
+fn seen(in_writes: f64, rate: f64, connections: u64) -> edm.core.disk.Sample {
+    edm.core.disk.Sample { in_writes, rate, connections, windows: 1 }
+}
+
+fn mb() -> f64 {
+    1024.0 * 1024.0
+}
+
+test "a disk that keeps up never has its writers held back" {
+    let g = edm.core.disk.Governor.new()
+    for _ in 0..100 {
+        assert g.step(seen(0.3, 40.0 * mb(), 16)) is .None
+        assert g.step(seen(1.4, 40.0 * mb(), 16)) is .None
+    }
+}
+
+test "fewer writers are kept while they raise the rate" {
+    let g = edm.core.disk.Governor.new()
+    // Eight writers, 2.8 MB/s: halved.
+    assert g.step(seen(7.5, 2.8 * mb(), 8)) == Option.Some(4)
+    // The window of the change is not judged.
+    assert g.step(seen(4.0, 3.0 * mb(), 8)) is .None
+    // Four brought 4 MB/s: kept, and halved again, the writes still queued.
+    assert g.step(seen(3.9, 4.0 * mb(), 8)) == Option.Some(2)
+    assert g.step(seen(2.0, 5.5 * mb(), 8)) is .None
+    // Two brought 5.6: kept; one writer alone is never queued, so there it stays.
+    assert g.step(seen(2.0, 5.6 * mb(), 8)) == Option.Some(1)
+    assert g.step(seen(1.0, 7.9 * mb(), 8)) is .None
+    assert g.step(seen(1.0, 8.0 * mb(), 8)) is .None
+    assert g.step(seen(1.0, 8.0 * mb(), 8)) is .None
+}
+
+test "fewer writers that did not help are given back and not tried again for a while" {
+    let g = edm.core.disk.Governor.new()
+    let queued = seen(6.0, 3.0 * mb(), 8)
+    assert g.step(queued) == Option.Some(4)
+    assert g.step(queued) is .None
+    assert g.step(queued) == Option.Some(edm.core.disk.MOST)
+    let waited: u64 = 0
+    while g.step(queued) is .None {
+        waited += 1
+        assert waited < 1000
+    }
+    assert waited >= edm.core.disk.COOL - 1
+    // Failed again: it waits twice as long.
+    assert g.step(queued) is .None
+    assert g.step(queued) == Option.Some(edm.core.disk.MOST)
+    let waited_again: u64 = 0
+    while g.step(queued) is .None {
+        waited_again += 1
+        assert waited_again < 1000
+    }
+    assert waited_again > waited
+}
+
+test "writers held back are let in once the disk is idle again" {
+    let g = edm.core.disk.Governor.new()
+    assert g.step(seen(7.0, 2.0 * mb(), 8)) == Option.Some(4)
+    assert g.step(seen(3.0, 2.0 * mb(), 8)) is .None
+    assert g.step(seen(0.2, 2.0 * mb(), 8)) == Option.Some(edm.core.disk.MOST)
+}

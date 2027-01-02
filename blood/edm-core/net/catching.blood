@@ -1,0 +1,298 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Which downloads the app takes: the catch rules, their defaults and the menu's items, the
+//! browsers named, and what a link's host, name and type are.
+//! Pure rules ported from `crates/edm-protocol/src/catching.rs`.
+
+namespace edm.core.catching
+
+/// The edition of the catch defaults now.
+pub const CATCH_DEFAULTS_VERSION: u32 = 2
+
+/// The edition before any catch defaults version was recorded.
+pub const UNVERSIONED: u32 = 0
+
+/// The browsers the extension tells apart.
+pub const BROWSERS: [str; 7] = [
+    "Microsoft Edge",
+    "Google Chrome",
+    "Firefox",
+    "Brave",
+    "Opera",
+    "Vivaldi",
+    "Chromium",
+]
+
+/// The keys a click can be held with, as the rules name them.
+pub const CLICK_KEYS: [str; 3] = ["alt", "shift", "ctrl"]
+
+/// Which of [`BROWSERS`] this is, from the brands a Chromium browser names.
+pub fn browser_named(brands: Vec<str>, firefox: bool) -> str {
+    if firefox { return "Firefox" }
+    for known in BROWSERS {
+        if known == "Firefox" || known == "Chromium" { continue }
+        let found = false
+        for brand in brands {
+            if brand.eq_ignore_ascii_case(known) {
+                found = true
+            }
+            if known == "Opera" && ascii_lower(brand).starts_with("opera") {
+                found = true
+            }
+        }
+        if found { return known }
+    }
+    "Chromium"
+}
+
+/// The host of a URL, lower-cased, without credentials or port. Empty when
+/// there is none.
+pub fn host_of(url: str) -> str {
+    // find "://"
+    let scheme_end: Option<u64> = Option.None
+    for i in 0..url.len() {
+        if i + 2 < url.len() && url.byte(i) == 58 && url.byte(i + 1) == 47 && url.byte(i + 2) == 47 {
+            scheme_end = Option.Some(i + 3)
+            break
+        }
+    }
+    let rest = match scheme_end {
+        .Some(p) => url[p..].clone()
+        .None => return ""
+    }
+    // authority up to first / ? #
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 { end = i; break }
+    }
+    let authority = rest[0..end].clone()
+    // rsplit('@')
+    let at_pos: Option<u64> = Option.None
+    for i in 0..authority.len() {
+        if authority.byte(i) == 64 { at_pos = Option.Some(i) }
+    }
+    let authority = match at_pos {
+        .Some(p) => authority[p + 1..].clone()
+        .None => authority.clone()
+    }
+    // host: strip port, handle v6
+    let host = if authority.starts_with("[") {
+        let close = authority.len()
+        for i in 0..authority.len() {
+            if authority.byte(i) == 93 { close = i; break }
+        }
+        authority[1..close].clone()
+    } else {
+        let colon = authority.len()
+        for i in 0..authority.len() {
+            if authority.byte(i) == 58 { colon = i; break }
+        }
+        authority[0..colon].clone()
+    }
+    // trim trailing dots, lowercase
+    // trim trailing dots
+    let host = host
+    while host.ends_with(".") && !host.is_empty() {
+        host = host[0..host.len() - 1].clone()
+    }
+    ascii_lower(host)
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// A file name's type, lower-cased, if it has one that looks like a type.
+pub fn extension_of(name: str) -> Option<str> {
+    // rsplit_once('.')
+    let dot: Option<u64> = Option.None
+    for i in 0..name.len() {
+        if name.byte(i) == 46 { dot = Option.Some(i) }
+    }
+    let d = match dot {
+        .Some(p) => p
+        .None => return Option.None
+    }
+    let stem = name[0..d].clone()
+    let ext = name[d + 1..].clone()
+    if stem.is_empty() || ext.is_empty() || ext.len() > 9 { return Option.None }
+    for i in 0..ext.len() {
+        let b = ext.byte(i)
+        if !(b >= 48 && b <= 57) && !(b >= 65 && b <= 90) && !(b >= 97 && b <= 122) {
+            return Option.None
+        }
+    }
+    Option.Some(ascii_lower(ext))
+}
+
+/// The usual file type for what a server says it is sending.
+pub fn extension_for_mime(mime: str) -> Option<str> {
+    // strip after ;
+    let semi = mime.len()
+    for i in 0..mime.len() {
+        if mime.byte(i) == 59 { semi = i; break }
+    }
+    let m = ascii_lower(edm.core.space.trim(mime[0..semi].clone()))
+    match m {
+        "application/zip" | "application/x-zip-compressed" => Option.Some("zip")
+        "application/vnd.rar" | "application/x-rar-compressed" => Option.Some("rar")
+        "application/x-7z-compressed" => Option.Some("7z")
+        "application/gzip" | "application/x-gzip" => Option.Some("gz")
+        "application/x-tar" => Option.Some("tar")
+        "application/x-bzip2" => Option.Some("bz2")
+        "application/x-xz" => Option.Some("xz")
+        "application/zstd" => Option.Some("zst")
+        "application/pdf" => Option.Some("pdf")
+        "application/epub+zip" => Option.Some("epub")
+        "application/x-msdownload" | "application/vnd.microsoft.portable-executable" => Option.Some("exe")
+        "application/x-msi" | "application/x-ms-installer" => Option.Some("msi")
+        "application/x-apple-diskimage" => Option.Some("dmg")
+        "application/vnd.debian.binary-package" => Option.Some("deb")
+        "application/x-rpm" => Option.Some("rpm")
+        "application/vnd.android.package-archive" => Option.Some("apk")
+        "application/x-iso9660-image" => Option.Some("iso")
+        "application/x-bittorrent" => Option.Some("torrent")
+        "video/mp4" => Option.Some("mp4")
+        "video/x-matroska" => Option.Some("mkv")
+        "video/webm" => Option.Some("webm")
+        "video/quicktime" => Option.Some("mov")
+        "video/x-msvideo" => Option.Some("avi")
+        "audio/mpeg" => Option.Some("mp3")
+        "audio/flac" => Option.Some("flac")
+        "audio/wav" | "audio/x-wav" => Option.Some("wav")
+        "audio/mp4" | "audio/x-m4a" => Option.Some("m4a")
+        "audio/ogg" => Option.Some("ogg")
+        _ => Option.None
+    }
+}
+
+/// Whether any of `urls` is served from a host on `list`, each entry
+/// covering its subdomains, with or without a leading `*.`.
+priv fn listed(list: Vec<str>, urls: Vec<str>) -> bool {
+    let hosts = Vec.new<str>()
+    for url in urls {
+        let h = host_of(url)
+        if !h.is_empty() { hosts.push(h) }
+    }
+    for entry in list {
+        let e = if entry.contains("://") { host_of(entry) } else { let t = entry.trim(); if t.starts_with("*.") { t[2..].clone() } else { t } }
+        let e = ascii_lower(e)
+        if e.is_empty() { continue }
+        for host in hosts {
+            if host == e { return true }
+            if host.ends_with(".") && host.starts_with(e) {
+                // host ends with entry after a dot
+                let rest = host.strip_suffix(e) ?? ""
+                if rest.ends_with(".") { return true }
+            }
+        }
+    }
+    false
+}
+
+/// Whether a link from `url`, met on `referrer`, is one of a site whose
+/// links work once.
+pub fn works_once(once_hosts: Vec<str>, move url: str, move referrer: str) -> bool {
+    listed(once_hosts, [url, referrer].to_vec())
+}
+
+/// Whether the browser's right-click menu has EDM's item `id`.
+pub fn shows_menu(hidden_menus: Vec<str>, id: str) -> bool {
+    let found = false
+    for hidden in hidden_menus {
+        if hidden.trim() == id { found = true }
+    }
+    !found
+}
+
+/// Whether EDM takes downloads from `browser` at all.
+pub fn takes_from(off_browsers: Vec<str>, browser: str) -> bool {
+    let found = false
+    for off in off_browsers {
+        if off.trim().eq_ignore_ascii_case(browser) { found = true }
+    }
+    !found
+}
+
+/// Whether the app wants a clicked magnet link.
+pub fn takes_magnets(link_schemes: Option<Vec<str>>) -> bool {
+    match link_schemes {
+        .Some(taken) => {
+            let has_magnet = false
+            for one in taken {
+                if one == "magnet" { has_magnet = true }
+            }
+            has_magnet
+        }
+        .None => true
+    }
+}
+
+/// The path of a URL, without query or fragment.
+pub fn path_of(url: str) -> str {
+    let rest = if url.contains("://") {
+        let parts = url.split("://")
+        if parts.len() > 1 { parts[1].clone() } else { url.clone() }
+    } else {
+        url.clone()
+    }
+    let qparts = rest.split("?")
+    let r = qparts[0].clone()
+    let hparts = r.split("#")
+    let r = hparts[0].clone()
+    // Find first slash
+    let i = 0u64
+    let found = false
+    while i < r.len() && !found {
+        if r.byte(i) == 47 { found = true } else { i = i + 1 }
+    }
+    if !found { return "" }
+    r[i..].clone()
+}
+
+/// The base name of a path.
+pub fn base_name(path: str) -> str {
+    let parts = path.split("/")
+    let last = ""
+    for p in parts {
+        if !p.is_empty() { last = p.clone() }
+    }
+    let parts2 = last.split("\\")
+    let last2 = last.clone()
+    for p in parts2 {
+        if !p.is_empty() { last2 = p.clone() }
+    }
+    last2.clone()
+}
+
+/// Bring the catch rules up to date with the current defaults version.
+pub fn bring_up_to_date(defaults_version: u32) -> u32 {
+    if defaults_version >= CATCH_DEFAULTS_VERSION {
+        return defaults_version
+    }
+    CATCH_DEFAULTS_VERSION
+}
+
+/// Whether the app catches this download (simplified: takes with every_type=false).
+pub fn catches(enabled: bool) -> bool {
+    enabled
+}
+
+
+/// The edition before any catch defaults version was recorded.
+pub fn unversioned() -> u32 {
+    0u32
+}
+

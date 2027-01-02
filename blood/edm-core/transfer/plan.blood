@@ -1,0 +1,159 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Cutting a file into the ranges that will be fetched at once.
+//!
+//! Phase 1 port of `crates/edm-core/src/plan.rs`. The arithmetic and the
+//! invariants are the same as the Rust code; only the syntax differs.
+
+namespace edm.core.plan
+
+/// One piece of the file, as a byte range that includes both ends.
+///
+/// `done` is how much of it is already on disk. A ranged download writes
+/// every range into one staged file at its own offset, so each range's
+/// `done` is written down in a ledger of its own (`done-NNNN` beside the
+/// plan), always after the bytes it speaks for and never ahead of them; the
+/// end of what it vouches for is fetched again and compared on a resume.
+/// Streams and FTP still stage a part file per piece, whose length is this
+/// number.
+@derive(Copy, Eq, Show)
+pub struct Segment {
+    /// The first byte of the range, inclusive.
+    pub start: u64
+    /// The last byte of the range, inclusive.
+    pub end: u64
+    /// How many of its bytes are on disk, from the start.
+    pub done: u64
+}
+
+/// How many bytes this range covers in total.
+///
+/// Saturating, because a file of unknown length is planned as one range
+/// ending at `u64::MAX`, and `MAX - 0 + 1` panicked in a debug build and
+/// wrapped to an empty range — "finished" before a byte was fetched — in
+/// a release one.
+pub fn Segment.span(s: Segment) -> u64 {
+    s.end.saturating_sub(s.start).saturating_add(1)
+}
+
+/// Where the next request for this range should begin.
+pub fn Segment.cursor(s: Segment) -> u64 {
+    s.start.saturating_add(s.done)
+}
+
+/// Whether the whole range is on disk.
+pub fn Segment.finished(s: Segment) -> bool {
+    s.done >= s.span()
+}
+
+/// Below this, splitting costs more in round trips than it wins in
+/// parallelism — the connections spend their time being set up rather than
+/// carrying bytes.
+pub const MIN_SEGMENT: u64 = 1024 * 1024
+
+/// Browsers cap connections per host at six and no amount of asking changes
+/// it. A program has no such ceiling, which is most of the reason this is a
+/// program — but a server that is asked for sixty-four ranges at once will
+/// often answer by refusing all of them.
+pub const MAX_CONNECTIONS: u64 = 64
+
+/// The range slices a file of `size` bytes is cut into where its density is Auto: two under
+/// 20 MB, 32 past it (issue 362: fast from the start; `grow` adds more while they help).
+pub fn slices_for(size: u64) -> u64 {
+    let mb: u64 = 1024 * 1024
+    if size < 20 * mb { 2 } else { 32 }
+}
+
+/// One untouched range, for the cases where the whole file is one range.
+priv fn one(start: u64, end: u64) -> Vec<Segment> {
+    let out = Vec.new<Segment>()
+    out.push(Segment { start, end, done: 0 })
+    out
+}
+
+/// Cuts a file of `size` bytes into at most `connections` ranges.
+///
+/// A file that cannot be resumed is one range whatever the setting says: a
+/// server that will not serve ranges cannot serve several of them either, and
+/// asking anyway turns one working download into eight failing ones.
+pub fn plan(size: Option<u64>, connections: u64, resumable: bool) -> Vec<Segment> {
+    // An unknown length cannot be divided. It is streamed to its end instead,
+    // which is what a browser would have done unaided.
+    let .Some(length) = size else {
+        return one(0, std.u64.MAX)
+    }
+    if length == 0 {
+        return one(0, 0)
+    }
+    if !resumable {
+        return one(0, length - 1)
+    }
+
+    let wanted = std.num.clamp(connections, 1, MAX_CONNECTIONS)
+    // Never so many that the pieces stop being worth fetching separately.
+    let by_size = length / MIN_SEGMENT
+    let allowed = if by_size < 1 { 1 } else { by_size }
+    let count = std.num.min(wanted, allowed)
+    ranges(length, count)
+}
+
+/// The last byte of the range that begins at `start`: `each` bytes on, or the
+/// end of the file for the `last` one, which takes the remainder, so rounding
+/// never leaves a few bytes at the end belonging to nobody.
+priv fn range_end(size: u64, each: u64, start: u64, last: bool) -> u64 {
+    if last {
+        size - 1
+    } else {
+        start + each - 1
+    }
+}
+
+/// Cuts `size` bytes into exactly `count` contiguous ranges, each beginning
+/// where the one before it ended.
+priv fn ranges(size: u64, count: u64) -> Vec<Segment> {
+    let each = size / count
+    let out = Vec.new<Segment>()
+    let start = 0
+    for i in 0..count {
+        let end = range_end(size, each, start, i == count - 1)
+        out.push(Segment { start, end, done: 0 })
+        start = end + 1
+    }
+    out
+}
+
+/// How many pieces each connection's share of a file is cut into.
+///
+/// One fixed range per connection let one slow connection hold a whole
+/// share of the file while the others sat finished. Cut finer, a connection
+/// that finishes takes the next piece, so the slow one only ever holds a
+/// small one.
+pub const PIECES_PER_CONNECTION: u64 = 4
+
+/// The most pieces a file is cut into, whatever the connections.
+pub const MAX_PIECES: u64 = 128
+
+/// Cuts a file into the pieces `connections` connections take in turn: about
+/// [`PIECES_PER_CONNECTION`] each, none smaller than [`MIN_SEGMENT`].
+pub fn pieces(size: Option<u64>, connections: u64, resumable: bool) -> Vec<Segment> {
+    let .Some(length) = size else {
+        return one(0, std.u64.MAX)
+    }
+    if length == 0 {
+        return one(0, 0)
+    }
+    let wanted = std.num.clamp(connections, 1, MAX_CONNECTIONS)
+    let by_size_raw = length / MIN_SEGMENT
+    let by_size = if by_size_raw < 1 { 1 } else { by_size_raw }
+    // Where `plan` itself would make one range, there is nothing to refine:
+    // return that range without building a plan only to throw it away.
+    if !resumable || std.num.min(wanted, by_size) <= 1 {
+        return ranges(length, 1)
+    }
+    let wanted_pieces = wanted * PIECES_PER_CONNECTION
+    let count = std.num.min(std.num.min(wanted_pieces, MAX_PIECES), by_size)
+    ranges(length, count)
+}

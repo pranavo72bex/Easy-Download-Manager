@@ -5,8 +5,8 @@
 
 //! Whether the desktop prefers dark, where the window library cannot say.
 //!
-//! On macOS and Windows the window is told the system's appearance. On
-//! Linux it is not, so "Auto" read as light on every dark
+//! On macOS and Windows the system's own setting is read each time. On
+//! Linux there is no one setting, so "Auto" read as light on every dark
 //! desktop. Linux desktops publish the choice in a few places, asked in this
 //! order, the first that answers deciding:
 //!
@@ -40,11 +40,47 @@ const ASK_EVERY: Duration = Duration::from_secs(5);
 /// most (a second).
 const RUN_LOOK: Duration = Duration::from_millis(10);
 
-/// Whether the desktop prefers dark: `None` where it does not say (or
-/// off Linux, where the window library answers instead).
+/// Whether the Mac is dark.
+#[cfg(target_os = "macos")]
+fn own_setting() -> Option<bool> {
+    // Only there while the Mac is dark, "Auto" at night too.
+    let style = objc2_foundation::NSUserDefaults::standardUserDefaults()
+        .stringForKey(&objc2_foundation::NSString::from_str("AppleInterfaceStyle"));
+    Some(style.is_some_and(|style| style.to_string() == "Dark"))
+}
+
+/// Whether Windows' "app mode" is dark: `None` where it was never set.
+#[cfg(windows)]
+fn own_setting() -> Option<bool> {
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_DWORD};
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let key = wide(r"Software\Microsoft\Windows\CurrentVersion\Themes\Personalize");
+    let name = wide("AppsUseLightTheme");
+    let (mut light, mut size) = (0u32, 4u32);
+    // SAFETY: both names are NUL-terminated, and `light` has the four bytes `size` says.
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            key.as_ptr(),
+            name.as_ptr(),
+            RRF_RT_REG_DWORD,
+            std::ptr::null_mut(),
+            std::ptr::from_mut(&mut light).cast(),
+            &mut size,
+        )
+    };
+    (status == 0).then_some(light == 0)
+}
+
+#[cfg(not(any(target_os = "macos", windows)))]
+fn own_setting() -> Option<bool> {
+    None
+}
+
+/// Whether the desktop prefers dark: `None` where it does not say.
 pub fn prefers_dark() -> Option<bool> {
     if !cfg!(target_os = "linux") {
-        return None;
+        return own_setting();
     }
     static WATCH: Once = Once::new();
     WATCH.call_once(|| {

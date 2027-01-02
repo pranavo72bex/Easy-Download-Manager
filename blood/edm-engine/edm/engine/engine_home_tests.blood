@@ -1,0 +1,39 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine.engine_home_tests
+
+test "legacy home moves to its new name with its data intact" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/data/dm-engine")?
+        std.sys.Fs.write("/data/dm-engine/settings.json", std.bytes.of_str("{}"))?
+        assert edm.engine.adopt_old_home("/data/edm-engine", "dm-engine") == "/data/edm-engine"
+        assert std.sys.Fs.read_text("/data/edm-engine/settings.json")? == "{}"
+        assert !std.sys.Fs.exists("/data/dm-engine")?
+    }
+}
+
+test "an existing new home and an older sibling both stay intact" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/data/dm-data")?
+        std.sys.Fs.make_dir_all("/data/edm-data")?
+        std.sys.Fs.write("/data/dm-data/settings.json", std.bytes.of_str("old"))?
+        std.sys.Fs.write("/data/edm-data/settings.json", std.bytes.of_str("new"))?
+        assert edm.engine.adopt_old_home("/data/edm-data", "dm-data") == "/data/edm-data"
+        assert std.sys.Fs.read_text("/data/dm-data/settings.json")? == "old"
+        assert std.sys.Fs.read_text("/data/edm-data/settings.json")? == "new"
+        assert edm.engine.adopt_old_home("/fresh/edm-data", "dm-data") == "/fresh/edm-data"
+    }
+}
+
+test "a regular file with the old name is left alone" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/data")?
+        std.sys.Fs.write("/data/dm-engine", std.bytes.of_str("keep"))?
+        assert edm.engine.adopt_old_home("/data/edm-engine", "dm-engine") == "/data/edm-engine"
+        assert std.sys.Fs.read_text("/data/dm-engine")? == "keep"
+        assert !std.sys.Fs.exists("/data/edm-engine")?
+    }
+}

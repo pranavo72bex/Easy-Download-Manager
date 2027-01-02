@@ -1,0 +1,89 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.dash_prop_tests
+
+test "Plan.signature never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let video = if t.pick(2) == 1 {
+            Option.Some(edm.core.dash.Track { medium: edm.core.dash.Medium.Video, id: "test", bandwidth: t.uint_span(1, 1000), height: t.uint_span(1, 1920).to_u32(), webm: t.pick(2) == 1, pieces: Vec.new<edm.core.dash.Piece>(), indexed: Option.None, seams: Vec.new<edm.core.dash.Seam>() })
+        } else { Option.None<edm.core.dash.Track> }
+        let audio = if t.pick(2) == 1 {
+            Option.Some(edm.core.dash.Track { medium: edm.core.dash.Medium.Audio, id: "test", bandwidth: t.uint_span(1, 1000), height: 0, webm: false, pieces: Vec.new<edm.core.dash.Piece>(), indexed: Option.None, seams: Vec.new<edm.core.dash.Seam>() })
+        } else { Option.None<edm.core.dash.Track> }
+        let _ = edm.core.dash.Plan { video, audio, protected_above: t.pick(2) == 1, left_out: t.uint_span(0, 100), texts: Vec.new<edm.core.dash.Text>() }.signature()
+        true
+    }
+}
+
+test "playing_time never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let pieces: Vec<edm.core.dash.Piece> = Vec.new<edm.core.dash.Piece>()
+        for _ in 0..t.pick(10) {
+            pieces.push(edm.core.dash.Piece { url: "test", range: Option.None, lock: Option.None, millis: t.uint_span(1, 60000) })
+        }
+        let _ = edm.core.dash.playing_time(pieces)
+        true
+    }
+}
+
+test "iso_seconds never crashes" {
+    verify.property(seed: 3, trials: 200) { mut t =>
+        let text = if t.pick(2) == 1 { "PT1H2M3S" } else { "" }
+        let _ = edm.core.dash.iso_seconds(text)
+        true
+    }
+}
+
+test "fits never crashes" {
+    verify.property(seed: 4, trials: 100) { mut t =>
+        let codec = if t.pick(2) == 1 { "vp9" } else { "hvc1" }
+        let _ = edm.core.dash.fits(codec, t.pick(2) == 1)
+        true
+    }
+}
+
+test "byte_range never crashes" {
+    verify.property(seed: 5, trials: 200) { mut t =>
+        let text = if t.pick(2) == 1 { "0-100" } else { "" }
+        let _ = edm.core.dash.byte_range(text)
+        true
+    }
+}
+
+test "joins never crashes" {
+    verify.property(seed: 6, trials: 200) { mut t =>
+        let video = if t.pick(2) == 1 { Option.Some(edm.core.dash.Fits { mp4: true, matroska: true }) } else { Option.None<edm.core.dash.Fits> }
+        let audio = if t.pick(2) == 1 { Option.Some(edm.core.dash.Fits { mp4: true, matroska: true }) } else { Option.None<edm.core.dash.Fits> }
+        let container = if t.pick(2) == 1 { Option.Some("mkv") } else { Option.None<str> }
+        let _ = edm.core.dash.joins(video, audio, container)
+        true
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 7, trials: 50) { mut t =>
+        let video = if t.pick(2) == 1 { Option.Some(edm.core.dash.Track { medium: edm.core.dash.Medium.Video, id: "test", bandwidth: t.uint_span(1, 1000), height: t.uint_span(1, 1920).to_u32(), webm: t.pick(2) == 1, pieces: Vec.new<edm.core.dash.Piece>(), indexed: Option.None, seams: Vec.new<edm.core.dash.Seam>() }) } else { Option.None<edm.core.dash.Track> }
+        let audio = if t.pick(2) == 1 { Option.Some(edm.core.dash.Track { medium: edm.core.dash.Medium.Audio, id: "test", bandwidth: t.uint_span(1, 1000), height: 0, webm: false, pieces: Vec.new<edm.core.dash.Piece>(), indexed: Option.None, seams: Vec.new<edm.core.dash.Seam>() }) } else { Option.None<edm.core.dash.Track> }
+        let plan = edm.core.dash.Plan { video, audio, protected_above: t.pick(2) == 1, left_out: t.uint_span(0, 100), texts: Vec.new<edm.core.dash.Text>() }
+        let _ = plan.signature()
+        let _ = edm.core.dash.playing_time(Vec.new<edm.core.dash.Piece>())
+        let _ = edm.core.dash.iso_seconds("PT1H2M3S")
+        let _ = edm.core.dash.fits("vp9", true)
+        let _ = edm.core.dash.byte_range("0-100")
+        let _ = edm.core.dash.joins(Option.None, Option.None, Option.None)
+        true
+    }
+}
+
+test "any text at all is handled" (seed: u64, mut t: std.Tape) {
+    let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "/", " ", ":", "*", "?", "\"", "<", ">", "|", "é", "\n", "P", "T", "H", "M", "S", "-", "+"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.dash.iso_seconds(text)
+    let _ = edm.core.dash.fits(text, true)
+    let _ = edm.core.dash.byte_range(text)
+    assert true
+}

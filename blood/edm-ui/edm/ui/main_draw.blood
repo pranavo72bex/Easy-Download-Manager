@@ -1,0 +1,744 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+priv fn ink(mut v: ui.View<Msg>, color: ui.Color, size: f32 = TEXT, face: u8 = ui.FACE_REGULAR) -> ui.StyleId {
+    v.style(ui.Style { color: .Some(color), font: ui.Font.sized(size, face) })
+}
+
+priv fn across(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
+    let st = v.style(ui.Style { bg: .Some(p.line) })
+    v.rect(key, ui.Box { w: .Fill, h: .Fixed(1.0), style: st })
+}
+
+priv fn down(mut v: ui.View<Msg>, key: str, p: edm.ui.palette.Palette) {
+    let st = v.style(ui.Style { bg: .Some(p.line) })
+    v.rect(key, ui.Box { w: .Fixed(1.0), h: .Fill, style: st })
+}
+
+/// An outlined or filled pill with words in it.
+/// Presses on the row just drawn beyond a plain click: a second one opens it, a right one its
+/// menu, and with Shift or Command it joins the choice. An event passed here does not reach the
+/// list under it, so the wheel is answered here too.
+priv fn opens_twice(mut v: ui.View<Msg>, id: u64, view: f32, row: f32) {
+    v.on_input({ move e => match e.kind {
+        .Down { button, clicks } => {
+            if button is .Right || (button is .Left && asks_menu(e.mods)) { ui.Reply.Send(Msg.OpenRowMenu { id, at: Place { x: e.rect.x + e.x, y: e.rect.y + e.y, w: 0.0, h: 0.0 } }) }
+            else if button is .Left && e.mods.shift { ui.Reply.Send(Msg.PickTo { id }) }
+            else if button is .Left && adds(e.mods) { ui.Reply.Send(Msg.PickAlso { id }) }
+            else if button is .Left && clicks == 2u32 { ui.Reply.Send(Msg.OpenRow { id }) }
+            else { .Pass }
+        }
+        .Wheel { dy, .. } => ui.Reply.Send(Msg.ScrollRows { by: dy, view, row })
+        _ => .Pass
+    } })
+}
+
+priv fn pill(mut v: ui.View<Msg>, key: str, label: str, w: f32, h: f32, p: edm.ui.palette.Palette, filled: bool, move msg: Msg) {
+    let st = v.style(ui.Style {
+        bg: .Some(if filled { p.action } else { p.body })
+        hover_bg: .Some(if filled { p.action.with_alpha(0.9) } else { p.hover })
+        border: .Some(if filled { p.action } else { p.line })
+        border_w: 1.0
+        radius: h / 2.0
+        color: .Some(if filled { p.on_action } else { p.text })
+        font: ui.Font.aligned(TEXT, ui.FACE_REGULAR, .Center)
+    })
+    v.button_box(key, label, .Fixed(w), .Fixed(h), st, move msg)
+}
+
+/// A square button with a picture. With no message it is drawn dimmed and does nothing.
+priv fn picture_button(mut v: ui.View<Msg>, key: str, name: str, path: str, side: f32, picture: f32, st: ui.StyleId, color: ui.Color, move msg: Option<Msg>, width: f32 = edm.ui.icon.LINE) {
+    v.row(key, ui.Box { w: .Fixed(side), h: .Fixed(side), style: st, align: .Center, justify: .Center }) { mut v =>
+        edm.ui.icon.draw(mut v, "picture", path, picture, color, width)
+    }
+    if move msg is .Some(m) {
+        v.on_click(move m)
+        v.describe_click_label(name)
+    }
+}
+
+priv fn toolbar_button(mut v: ui.View<Msg>, key: str, name: str, path: str, p: edm.ui.palette.Palette, on: bool, move msg: Msg) {
+    let st = v.style(ui.Style {
+        border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 8.0
+        hover_bg: if on { Option.Some(p.hover) } else { Option.None }
+    })
+    let act: Option<Msg> = if on { Option.Some(move msg) } else { Option.None }
+    picture_button(mut v, key, name, path, 34.0, 18.0, st, if on { p.text } else { p.off }, move act)
+}
+
+priv fn search_box(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: ui.Sizing) {
+    let st = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 6.0 })
+    let field = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.field), color: .Some(if s.search.is_empty() { p.muted } else { p.text }), caret_ink: .Some(p.accent) })
+    v.row("search-box", ui.Box { w, h: .Fixed(34.0), style: st, align: .Center, gap: 4.0, pad: ui.Insets { left: 10.0, right: 4.0 } }) { mut v =>
+        edm.ui.icon.draw(mut v, "search-picture", edm.ui.icon.SEARCH, 15.0, p.muted)
+        v.field("search", "Search downloads", s.search, ui.FieldSpec { h: .Fixed(30.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: field }) { move text => Msg.SearchChanged { text } }
+    }
+}
+
+priv fn toolbar(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let muted = ink(mut v, p.muted)
+    v.row("toolbar", ui.Box { h: .Fixed(TOOLBAR - 1.0), style: bar, gap: 8.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+        search_box(mut v, s, p, .Fixed(280.0))
+        v.spacer("toolbar-room", .Fill, .Fixed(1.0))
+        let chosen = s.chosen_count()
+        if chosen > 0u64 {
+            v.row("selected-words", ui.Box { w: .Hug }) { mut v => v.text("selected", "$chosen selected", muted) }
+        }
+        let add = v.style(ui.Style { bg: .Some(p.action), hover_bg: .Some(p.action.with_alpha(0.9)), radius: 17.0 })
+        let words = ink(mut v, p.on_action, 12.0, ui.FACE_SEMIBOLD)
+        v.row("add", ui.Box { w: .Fixed(104.0), h: .Fixed(34.0), style: add, gap: 7.0, align: .Center, justify: .Center }) { mut v =>
+            edm.ui.icon.draw(mut v, "add-picture", edm.ui.icon.PLUS, 17.0, p.on_action)
+            v.row("add-words", ui.Box { w: .Hug }) { mut v => v.text("add-text", "Add URL", words) }
+        }
+        v.on_click(Msg.OpenAdd)
+        v.describe_click_label("Add URL")
+        toolbar_button(mut v, "resume", "Resume", edm.ui.icon.RESUME, p, s.can_resume(), Msg.Resume)
+        toolbar_button(mut v, "pause", "Pause", edm.ui.icon.STOP, p, s.can_pause(), Msg.Pause)
+        toolbar_button(mut v, "delete", "Delete", edm.ui.icon.DELETE, p, s.can_delete(), Msg.Delete)
+        let still = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 8.0, hover_bg: .Some(p.hover) })
+        picture_button(mut v, "menu", "Menu", edm.ui.icon.MENU, 34.0, 18.0, still, p.text, .Some(Msg.OpenPick { pick: .More }))
+    }
+}
+
+priv fn rail(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let line = v.style(ui.Style { bg: .Some(p.line) })
+    v.col("rail", ui.Box { w: .Fixed(RAIL - 1.0), h: .Fill, style: bar, align: .Center, pad: ui.Insets { bottom: 6.0 } }) { mut v =>
+        // The places scroll, so a short window keeps Options and Expand sidebar.
+        v.scroll("rail-places", ui.Box { h: .Fill }) { mut v =>
+            v.col("rail-buttons", ui.Box { gap: 2.0, align: .Center, pad: ui.Insets { top: 6.0, bottom: 6.0 } }) { mut v =>
+                let drawn = Vec.new<str>()
+                let folded = false
+                for ix in s.places() {
+                    // A picture is drawn once: the panel names the others that have it.
+                    let path = place_icon(ix)
+                    if drawn.contains(path) {
+                        if s.selected_place == ix { folded = true }
+                        continue
+                    }
+                    drawn.push(path.clone())
+                    if ix == UNFINISHED || ix == QUEUE {
+                        v.row("rail-part-$ix", ui.Box { h: .Fixed(9.0), align: .Center, justify: .Center }) { mut v =>
+                            v.rect("rail-line", ui.Box { w: .Fixed(24.0), h: .Fixed(1.0), style: line })
+                        }
+                    }
+                    let chosen = s.selected_place == ix
+                    let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if chosen { p.chosen_place } else { p.hover }), radius: 8.0 })
+                    picture_button(mut v, "place-$ix", s.place_shown(ix), path, 36.0, 18.0, st, if chosen { p.accent } else { p.muted }, .Some(Msg.PickPlace { ix }))
+                }
+                // Always there: the recheck queue has the main queue's picture.
+                let more = v.style(ui.Style { bg: if folded { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if folded { p.chosen_place } else { p.hover }), radius: 8.0 })
+                picture_button(mut v, "more", "More places", edm.ui.icon.MORE, 36.0, 18.0, more, if folded { p.accent } else { p.muted }, .Some(Msg.TogglePanel), edm.ui.icon.DOTS)
+            }
+        }
+        let foot = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 8.0 })
+        picture_button(mut v, "options", "Options", edm.ui.icon.OPTIONS, 36.0, 18.0, foot, p.muted, .Some(Msg.OpenSheet { sheet: .Options }))
+        v.spacer("options-gap", .Fixed(1.0), .Fixed(6.0))
+        picture_button(mut v, "sidebar", "Expand sidebar", edm.ui.icon.SIDEBAR, 36.0, 18.0, foot, p.muted, .Some(Msg.TogglePanel))
+    }
+}
+
+/// A heading of the side panel; a press shuts its group or opens it again.
+priv fn panel_heading(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, ix: u64, name: str) {
+    let words = ink(mut v, p.muted, SMALL, ui.FACE_SEMIBOLD)
+    v.row("group-$ix", ui.Box { h: .Fixed(34.0), gap: 4.0, align: .Center, pad: ui.Insets { left: 16.0, right: 16.0, top: 12.0, bottom: 4.0 } }) { mut v =>
+        v.row("name", ui.Box { w: .Hug }) { mut v => v.text("words", name, words) }
+        edm.ui.icon.draw(mut v, "picture", if s.is_shut(ix) { edm.ui.icon.CHEVRON_DOWN } else { edm.ui.icon.CHEVRON_UP }, 12.0, p.muted)
+    }
+    v.on_click(Msg.ToggleGroup { ix })
+    v.describe_click_label(if s.is_shut(ix) { "Open $name" } else { "Shut $name" })
+}
+
+priv fn State.is_shut(s: State, group: u64) -> bool { (s.shut >> group) & 1u64 == 1u64 }
+
+priv fn panel_place(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, ix: u64) {
+    let chosen = s.selected_place == ix
+    let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, hover_bg: .Some(if chosen { p.chosen_place } else { p.hover }), radius: 5.0 })
+    let edge = v.style(ui.Style { bg: if chosen { Option.Some(p.accent) } else { Option.None }, radius: 1.5 })
+    let words = ink(mut v, p.text)
+    let small = ink(mut v, if chosen { p.text } else { p.muted }, SMALL)
+    let name = if ix == ALL { s.t("All") } else { s.place_shown(ix) }
+    let n = 0u64
+    for e in s.downloads { if s.holds(ix, e) { n += 1u64 } }
+    v.row("room-$ix", ui.Box { pad: ui.Insets { left: 8.0, right: 8.0 - GRIP } }) { mut v =>
+        v.row("place", ui.Box { h: .Fixed(28.0), style: st, align: .Center, pad: ui.Insets { right: 8.0 } }) { mut v =>
+            v.rect("edge", ui.Box { w: .Fixed(3.0), h: .Fixed(18.0), style: edge })
+            v.spacer("edge-gap", .Fixed(5.0), .Fixed(1.0))
+            edm.ui.icon.draw(mut v, "picture", place_icon(ix), 16.0, p.accent)
+            v.spacer("picture-gap", .Fixed(8.0), .Fixed(1.0))
+            v.row("name", ui.Box {}) { mut v => v.text("words", name, words) }
+            if n > 0u64 { v.row("count", ui.Box { w: .Hug }) { mut v => v.text("words", "$n", small) } }
+        }
+        v.on_click(Msg.PickPlace { ix })
+        v.describe_click_label(name)
+    }
+}
+
+priv fn panel_foot(mut v: ui.View<Msg>, key: str, name: str, path: str, p: edm.ui.palette.Palette, move msg: Msg) {
+    let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+    let words = ink(mut v, p.muted, SMALL)
+    v.row("room-$key", ui.Box { pad: ui.Insets { left: 8.0, right: 8.0 - GRIP } }) { mut v =>
+        v.row(key, ui.Box { h: .Fixed(28.0), style: st, gap: 6.0, align: .Center, pad: ui.Insets.xy(8.0, 0.0) }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", path, 16.0, p.muted)
+            v.text("words", name, words)
+        }
+        v.on_click(move msg)
+        v.describe_click_label(name)
+    }
+}
+
+/// The side panel: the rail's places with their names and counts (Rust: `window/sidebar.rs`).
+priv fn panel(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    v.row("panel", ui.Box { w: .Fixed(s.panel_width - 1.0), h: .Fill, style: bar }) { mut v =>
+        v.col("panel-side", ui.Box { h: .Fill, pad: ui.Insets { bottom: 4.0 } }) { mut v =>
+            v.scroll("panel-places", ui.Box { h: .Fill, pad: ui.Insets { top: 8.0, bottom: 8.0 } }) { mut v =>
+                panel_heading(mut v, s, p, 0u64, "Categories")
+                for ix in s.places() {
+                    if ix == UNFINISHED { v.spacer("panel-part", .Fixed(1.0), .Fixed(16.0)) }
+                    if ix == QUEUE { panel_heading(mut v, s, p, 1u64, "Queues") }
+                    let queue = ix == QUEUE || ix == RECHECK || ix >= OWN_QUEUE
+                    let kept = ix == UNFINISHED || ix == FINISHED || ix == TORRENTS
+                    if kept || !s.is_shut(if queue { 1u64 } else { 0u64 }) { panel_place(mut v, s, p, ix) }
+                }
+            }
+            panel_foot(mut v, "panel-options", "Options", edm.ui.icon.OPTIONS, p, Msg.OpenSheet { sheet: .Options })
+            v.spacer("foot-gap", .Fixed(1.0), .Fixed(8.0))
+            panel_foot(mut v, "panel-shut", "Collapse sidebar", edm.ui.icon.SIDEBAR, p, Msg.TogglePanel)
+        }
+        v.rect("panel-grip", ui.Box { w: .Fixed(GRIP), h: .Fill })
+        let window = if s.words.right { v.vp().w } else { 0.0 }
+        v.on_drag() { e => match e.kind {
+            .Move => Option.Some(Msg.ResizePanel { w: if window > 0.0 { window - e.x } else { e.x }, done: false })
+            .End => Option.Some(Msg.ResizePanel { w: if window > 0.0 { window - e.x } else { e.x }, done: true })
+            _ => Option.None
+        } }
+    }
+}
+
+priv fn notice(mut v: ui.View<Msg>, s: State, failed: u64, p: edm.ui.palette.Palette) {
+    let words = ink(mut v, p.text)
+    v.row("notice", ui.Box { h: .Fixed(NOTICE), gap: 8.0, align: .Center, pad: ui.Insets.xy(12.0, 0.0) }) { mut v =>
+        edm.ui.icon.draw(mut v, "notice-picture", edm.ui.icon.ALERT, 20.0, p.failed)
+        v.row("notice-words", ui.Box { w: .Hug }) { mut v =>
+            v.text("notice-text", s.tn("{} download didn’t finish||{} downloads didn’t finish", failed, ["$failed"]), words)
+        }
+        v.describe_live_polite()
+        pill(mut v, "hide", "Hide", 80.0, 24.0, p, false, Msg.HideNotice)
+        pill(mut v, "retry-all", "Retry all", 80.0, 24.0, p, false, Msg.RetryAll)
+        pill(mut v, "plus-one", "+1 message", 80.0, 24.0, p, false, Msg.PlusOne)
+    }
+}
+
+/// The blocks under a name, each stronger as its share arrives (Rust: `table/slices.rs`): one
+/// for each range, or ten filled in turn where there are not two. `ink` is a stopped row's.
+priv fn slices(mut v: ui.View<Msg>, e: Entry, ink: ui.Color, under: ui.Color) {
+    let shares = Vec.new<f32>()
+    if e.slices.len() >= 2u64 {
+        for share in e.slices { shares.push(share.to_f32() / 1000.0) }
+    } else {
+        for i in 0..10u64 { shares.push(std.num.min(1.0, std.num.max(0.0, e.done.to_f32() / 100.0 - i.to_f32()))) }
+    }
+    let n = shares.len()
+    // More than two lines' worth are two longer lines of narrower blocks.
+    let columns = std.num.max(SLICE_COLUMNS, (n + 1u64) / 2u64)
+    let w = (SLICE_COLUMNS.to_f32() * 12.5 - 2.5 * columns.to_f32()) / columns.to_f32()
+    let running = e.state is .Running
+    v.col("slices", ui.Box { gap: 2.5 }) { mut v =>
+        for y in 0..(n + columns - 1u64) / columns {
+            v.row("line-$y", ui.Box { gap: 2.5 }) { mut v =>
+                for x in y * columns..std.num.min(n, (y + 1u64) * columns) {
+                    let share = shares[x]
+                    let filling = running && share > 0.0 && share < 1.0
+                    let block = v.style(ui.Style {
+                        bg: .Some(under.mix_srgb(ink, 0.18 + 0.82 * share))
+                        border: if filling { Option.Some(ui.Color.from_rgb(edm.ui.palette.SLICE_LINE, 1.0)) } else { Option.None }
+                        border_w: if filling { 1.0 } else { 0.0 }, radius: 2.5
+                    })
+                    v.rect("block-$x", ui.Box { w: .Fixed(w), h: .Fixed(10.0), style: block })
+                }
+            }
+        }
+    }
+}
+
+/// The colour of a row's blocks; none for a row that has no bar.
+priv fn blocks_ink(e: Entry, p: edm.ui.palette.Palette) -> Option<ui.Color> {
+    match e.state {
+        .Running => .Some(ui.Color.from_rgb(edm.ui.palette.SLICE, 1.0))
+        .Failed(_) => if e.done > 0u64 { .Some(ui.Color.from_rgb(edm.ui.palette.SLICE_FAILED, 1.0)) } else { .None }
+        .Paused | .Queued => if e.done > 0u64 { .Some(p.muted) } else { .None }
+        _ => .None
+    }
+}
+
+priv struct Said { path: str, color: ui.Color, words: str, ink: ui.Color, width: f32 = edm.ui.icon.LINE }
+
+/// The engine's own words where it gave some, as the Rust window's Status column.
+priv fn told(e: Entry, usual: str) -> str { if e.going.is_empty() { usual.clone() } else { e.going.clone() } }
+
+priv fn said(e: Entry, p: edm.ui.palette.Palette) -> Said {
+    match e.state {
+        .Queued => Said { path: edm.ui.icon.STOP, color: p.muted, words: told(e, "Queued"), ink: p.text }
+        .Running => Said { path: edm.ui.icon.DOT, color: p.accent, words: e.going.clone(), ink: p.accent, width: 16.0 }
+        .Paused => Said { path: edm.ui.icon.STOP, color: p.muted, words: told(e, "Paused"), ink: p.text }
+        .Completed => Said { path: edm.ui.icon.PLACE_FINISHED, color: p.complete, words: told(e, "Complete"), ink: p.muted }
+        .Failed(why) => Said { path: edm.ui.icon.ALERT, color: p.failed, words: told(e, why), ink: p.failed }
+        .Cancelled => Said { path: edm.ui.icon.CLOSE, color: p.muted, words: told(e, "Cancelled"), ink: p.muted }
+    }
+}
+
+priv fn row_button(mut v: ui.View<Msg>, e: Entry, p: edm.ui.palette.Palette, side: f32, st: ui.StyleId) {
+    let going = e.state is .Running
+    if e.state is .Cancelled {
+        v.spacer("no-action", .Fixed(side), .Fixed(side))
+        return
+    }
+    if e.state is .Completed {
+        picture_button(mut v, "action", "Open ${e.name}", edm.ui.icon.OPEN, side, side * 0.38, st, p.muted, .Some(Msg.RowAction { id: e.id }))
+        return
+    }
+    picture_button(mut v, "action", if going { "Pause ${e.name}" } else { "Resume ${e.name}" }, if going { edm.ui.icon.STOP } else { edm.ui.icon.RESUME }, side, side * 0.44, st, p.muted, .Some(Msg.RowAction { id: e.id }))
+}
+
+priv fn cell(mut v: ui.View<Msg>, key: str, words: str, w: f32, st: ui.StyleId, justify: ui.Justify = .Start) {
+    v.row(key, ui.Box { w: .Fixed(w), justify }) { mut v => v.text("words", words, st) }
+}
+
+/// A column's header: a press sorts by it, and an arrow says which way.
+priv fn heading(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, key: str, words: str, column: u64, w: ui.Sizing, st: ui.StyleId, justify: ui.Justify) {
+    let look = v.style(ui.Style { hover_bg: .Some(p.alternate) })
+    let arrow = if s.sort_by != Option.Some(column) { "" } else if s.sort_up { " ▲" } else { " ▼" }
+    v.row(key, ui.Box { w, h: .Fill, style: look, align: .Center, justify }) { mut v => v.text("words", "$words$arrow", st) }
+    v.on_click(Msg.SortBy { column })
+    v.describe_click_label("Sort by $words")
+}
+
+/// Status takes a third of the room the other columns leave, up to twice its least.
+priv fn status_width(room: f32) -> f32 {
+    let columns = [edm.core.layout.Column.Name, .Size, .Status, .TimeLeft]
+    let least = edm.core.layout.column_width(.Status) ?? 108.0
+    let others = (edm.core.layout.column_width(.Size) ?? 72.0) + (edm.core.layout.column_width(.TimeLeft) ?? 68.0) + edm.core.layout.ROW_ACTION
+    least - STATUS_GAP + 8.0 + edm.core.layout.status_growth(columns[0..columns.len()], .None, std.num.max(0.0, room - others - least - NAME_AND_GAPS))
+}
+
+priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f32) {
+    table_head(mut v, s, p, room)
+    let size_w = edm.core.layout.column_width(.Size) ?? 72.0
+    let time_w = edm.core.layout.column_width(.TimeLeft) ?? 68.0
+    let status_w = if room < 700.0 { 156.0 } else { status_width(room) }
+    let name = ink(mut v, p.text)
+    let muted = ink(mut v, p.muted)
+    let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
+    let action = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
+    let row = row_height(v.vp().w)
+    let view = s.list_view(v.vp().w, v.vp().h)
+    let rows = s.rows_drawn(view, row)
+    v.list("rows", ui.Box { h: .Fill, pad: ui.Insets { left: 4.0, right: 4.0, top: 1.0 } }, rows) { mut v =>
+        let ids = s.shown_rows()
+        let stop = std.num.min(rows.end, ids.len())
+        for ix in rows.first..stop {
+            let id = ids[ix]
+            let .Some(e) = s.entry_of(id) else { continue }
+            v.col("slot-${e.id}", ui.Box { h: .Fixed(row) }) { mut v =>
+                let chosen = s.is_chosen(e.id)
+                let bg = if chosen { p.chosen } else if ix % 2u64 == 1u64 { p.alternate } else { p.body }
+                let st = v.style(ui.Style { bg: .Some(bg), radius: 7.0 })
+                let look = said(e, p)
+                let words = ink(mut v, look.ink)
+                let picture = if chosen { p.text } else { p.muted }
+                v.row("row-${e.id}", ui.Box { h: .Fixed(ROW - 2.0), style: st, align: .Center }) { mut v =>
+                    if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(42.0), style: bar }) } else { v.spacer("unchosen", .Fixed(3.0), .Fixed(42.0)) }
+                    v.spacer("before-kind", .Fixed(5.0), .Fixed(1.0))
+                    edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 16.0, picture)
+                    v.spacer("after-kind", .Fixed(8.0), .Fixed(1.0))
+                    v.col("name-cell", ui.Box { gap: 3.0 }) { mut v =>
+                        v.text("name", e.name, name)
+                        if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, bg) }
+                    }
+                    cell(mut v, "size", e.size, size_w, if chosen { name } else { muted }, .End)
+                    v.spacer("status-gap", .Fixed(STATUS_GAP), .Fixed(1.0))
+                    v.row("status", ui.Box { w: .Fixed(status_w), gap: 4.0, align: .Center }) { mut v =>
+                        edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
+                        v.text("status-words", look.words, words)
+                    }
+                    cell(mut v, "time", e.time_left, time_w, if chosen { name } else { muted }, .End)
+                    v.spacer("action-gap", .Fixed(8.0), .Fixed(1.0))
+                    row_button(mut v, e, p, edm.core.layout.ROW_ACTION, action)
+                }
+                v.on_click(Msg.PickDownload { id: e.id })
+                v.describe_click_label(e.name)
+                opens_twice(mut v, e.id, view, row)
+            }
+        }
+    }
+    wheel_scrolls(mut v, s, view, row)
+}
+
+priv fn empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, searched: bool, room: f32) {
+    let head = ink(mut v, p.text, 15.0, ui.FACE_SEMIBOLD)
+    let words = ink(mut v, p.muted)
+    let line_h = if room < 500.0 { 42.0 } else { 21.0 }
+    let drop_h = if room < 500.0 { 36.0 } else { 18.0 }
+    v.col("empty", ui.Box { h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { top: 40.0, left: 20.0, right: 20.0 } }) { mut v =>
+        v.row("empty-picture", ui.Box { w: .Fixed(32.0), h: .Fixed(32.0) }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.PLACE_ALL, 32.0, p.muted)
+        }
+        v.spacer("after-picture", .Fixed(1.0), .Fixed(10.0))
+        if searched {
+            v.row("empty-head", ui.Box { h: .Fixed(26.0), align: .Center }) { mut v => v.text("words", "Nothing here matches", head) }
+        } else {
+            v.row("empty-head", ui.Box { h: .Fixed(26.0), align: .Center }) { mut v => v.text("words", "No downloads yet", head) }
+            v.spacer("before-line", .Fixed(1.0), .Fixed(4.0))
+            v.row("empty-line", ui.Box { w: .Fill, h: .Fixed(line_h), justify: .Center, align: .Center }) { mut v => v.text("words", "Add URL, paste a link, or send one from your browser.", words) }
+            v.spacer("before-drop", .Fixed(1.0), .Fixed(12.0))
+            v.row("empty-drop", ui.Box { w: .Fill, h: .Fixed(drop_h), justify: .Center, align: .Center }) { mut v => v.text("words", "Drop a link, .torrent, .url, .webloc or text file of links here.", words) }
+        }
+    }
+}
+
+priv fn State.any_shown(s: State) -> bool {
+    for e in s.downloads { if s.shows(e) { return true } }
+    false
+}
+
+priv fn wide(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let menu = ink(mut v, p.text)
+    v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, gap: 16.0 }) { mut v =>
+        v.spacer("menu-room", .Fixed(74.0), .Fixed(1.0))
+        v.row("menu-Tasks", ui.Box { w: .Fixed(39.0) }) { mut v => v.text("words", "Tasks", menu) }
+        v.row("menu-File", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "File", menu) }
+        v.row("menu-Downloads", ui.Box { w: .Fixed(71.0) }) { mut v => v.text("words", "Downloads", menu) }
+        v.row("menu-View", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "View", menu) }
+        v.row("menu-Help", ui.Box { w: .Fixed(32.0) }) { mut v => v.text("words", "Help", menu) }
+    }
+    across(mut v, "title-line", p)
+    toolbar(mut v, s, p)
+    across(mut v, "toolbar-line", p)
+    v.row("body", ui.Box { h: .Fill }) { mut v =>
+        if s.panel { panel(mut v, s, p) } else { rail(mut v, s, p) }
+        down(mut v, "rail-edge", p)
+        v.col("content", ui.Box { h: .Fill }) { mut v =>
+            let room = w - if s.panel { s.panel_width } else { RAIL }
+            if s.browser_hint {
+                browser_hint_wide(mut v, p, room)
+                across(mut v, "browser-line", p)
+            }
+            let failed = s.failed()
+            if failed > 0u64 && !s.notice_hidden {
+                notice(mut v, s, failed, p)
+                across(mut v, "notice-line", p)
+            }
+            if s.any_shown() { table(mut v, s, p, room) } else {
+                table_head(mut v, s, p, room)
+                empty(mut v, p, !s.downloads.is_empty(), room)
+            }
+        }
+    }
+    across(mut v, "status-line", p)
+    let small = ink(mut v, p.muted, SMALL)
+    v.row("statusbar", ui.Box { h: .Fixed(STATUS_BAR - 1.0), style: bar, align: .Center, gap: 5.0, pad: ui.Insets.xy(16.0, 0.0) }) { mut v =>
+        v.row("summary-words", ui.Box { w: .Hug }) { mut v => v.text("summary", s.summary(), small) }
+        let tag = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 10.0, hover_bg: .Some(p.hover), pad: ui.Insets.xy(PILL_PAD, 0.0) })
+        v.row("connections", ui.Box { w: .Hug, h: .Fixed(20.0), style: tag, align: .Center }) { mut v => v.text("words", s.connections_said(), small) }
+        v.on_click(Msg.StepConnections)
+        v.describe_click_label(s.connections_said())
+        v.row("limiter", ui.Box { w: .Hug, h: .Fixed(20.0), style: tag, align: .Center, gap: 3.0 }) { mut v =>
+            v.text("words", if s.limit > 0u64 { "limited to ${s.limit} KB/s" } else { "Speed limiter" }, small)
+            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.CHEVRON_UP_DOWN, 12.0, p.muted)
+        }
+        v.on_click(Msg.OpenPick { pick: .Speed })
+        v.describe_click_label("Speed limiter")
+    }
+}
+
+priv fn State.connections_said(s: State) -> str {
+    if s.auto { s.t("Connections: Auto") } else { s.tf("Connections: {}", ["${s.connections}"]) }
+}
+
+/// Where the Speed limiter button starts in the status bar, for its menu.
+priv fn limiter_left(mut v: ui.View<Msg>, s: State) -> f32 {
+    let font = ui.Font.sized(SMALL, ui.FACE_REGULAR)
+    16.0 + v.measure_text(s.summary(), font) + 5.0 + v.measure_text(s.connections_said(), font) + PILL_PAD * 2.0 + 5.0
+}
+
+/// A phone, or a window drawn in below `NARROW_BELOW`: cards, with the round button over them.
+priv fn narrow(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let title = ink(mut v, p.text, 18.0, ui.FACE_SEMIBOLD)
+    v.row("head", ui.Box { h: .Fixed(48.0), style: bar, align: .Center, gap: 4.0, pad: ui.Insets { right: 4.0 } }) { mut v =>
+        v.spacer("light-room", .Fixed(78.0), .Fixed(1.0))
+        let plain = v.style(ui.Style { radius: 12.0, hover_bg: .Some(p.hover) })
+        picture_button(mut v, "places", "Places", edm.ui.icon.MENU, 48.0, 24.0, plain, p.text, .Some(Msg.TogglePanel))
+        v.row("title-room", ui.Box { w: .Fill, h: .Fill, align: .Center, pad: ui.Insets { left: 8.0 } }) { mut v =>
+            v.text("title", s.place_shown(s.selected_place), title)
+        }
+        picture_button(mut v, "filter", "Filter", edm.ui.icon.SEARCH, 48.0, 24.0, plain, p.text, .Some(Msg.FilterPressed))
+    }
+    across(mut v, "head-line", p)
+    browser_hint(mut v, p)
+    across(mut v, "browser-line", p)
+    v.row("filters", ui.Box { gap: 8.0, pad: ui.Insets.xy(12.0, 6.0) }) { mut v =>
+        for ix in [ALL, UNFINISHED, FINISHED] {
+            let chosen = s.selected_place == ix
+            let label = if ix == ALL { s.t("All") } else { s.place_shown(ix) }
+            let st = v.style(ui.Style {
+                bg: .Some(if chosen { p.chosen } else { p.body }), hover_bg: .Some(if chosen { p.chosen } else { p.hover })
+                border: .Some(p.line), border_w: 1.0, radius: 20.0
+            })
+            let words = ink(mut v, if chosen { p.accent } else { p.text }, TEXT, ui.FACE_MEDIUM)
+            v.row("filter-$ix", ui.Box { w: .Hug, h: .Fixed(48.0), style: st, align: .Center, pad: ui.Insets.xy(13.0, 0.0) }) { mut v =>
+                v.text("words", label, words)
+            }
+            v.on_click(Msg.PickPlace { ix })
+            v.describe_click_label(label)
+        }
+    }
+    v.stack("cards-and-button", ui.Box { h: .Fill }) { mut v =>
+        if !s.any_shown() { narrow_empty(mut v, p) } else { cards(mut v, s, p) }
+        v.col("float", ui.Box { h: .Fill, align: .End, justify: .End, pad: ui.Insets.all(16.0) }) { mut v =>
+            let round = v.style(ui.Style { bg: .Some(p.action), hover_bg: .Some(p.action.with_alpha(0.9)), radius: edm.core.layout.FLOATING / 2.0 })
+            picture_button(mut v, "add", "Add URL", edm.ui.icon.PLUS, edm.core.layout.FLOATING, 24.0, round, p.on_action, .Some(Msg.OpenAdd))
+        }
+    }
+    across(mut v, "tabs-line", p)
+    v.row("tabs", ui.Box { h: .Fixed(60.0), style: bar, pad: ui.Insets.xy(4.0, 0.0) }) { mut v =>
+        let videos = s.selected_place == VIDEOS
+        let torrents = s.selected_place == TORRENTS
+        tab(mut v, "Downloads", edm.ui.icon.PLACE_ALL, p, !videos && !torrents, .Some(Msg.PickPlace { ix: ALL }))
+        tab(mut v, "Videos", edm.ui.icon.KIND_VIDEOS, p, videos, .Some(Msg.PickPlace { ix: VIDEOS }))
+        tab(mut v, "Torrents", edm.ui.icon.PLACE_TORRENTS, p, torrents, .Some(Msg.PickPlace { ix: TORRENTS }))
+        tab(mut v, "Options", edm.ui.icon.OPTIONS, p, false, .Some(Msg.OpenSheet { sheet: .Options }))
+    }
+}
+
+priv fn narrow_empty(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
+    let head = ink(mut v, p.text, 15.0, ui.FACE_SEMIBOLD)
+    let words = ink(mut v, p.text)
+    let muted = ink(mut v, p.muted)
+    let edge = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0, bg: .Some(p.body) })
+    v.col("empty", ui.Box { h: .Fill, align: .Center, gap: 0.0, pad: ui.Insets { top: 40.0, left: 20.0, right: 20.0 } }) { mut v =>
+        v.row("empty-picture", ui.Box { h: .Fixed(32.0), w: .Fixed(32.0), align: .Center, justify: .Center }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.PLACE_ALL, 32.0, p.muted)
+        }
+        v.spacer("after-picture", .Fixed(1.0), .Fixed(10.0))
+        v.row("empty-head", ui.Box { h: .Fixed(26.0), justify: .Center, align: .Center }) { mut v =>
+            v.text("words", "No downloads yet", head)
+        }
+        v.spacer("before-line", .Fixed(1.0), .Fixed(4.0))
+        v.row("empty-line", ui.Box { w: .Fixed(320.0), h: .Fixed(42.0), justify: .Center, align: .Center }) { mut v =>
+            v.text("words", "Add URL, paste a link, or send one from your browser.", muted)
+        }
+        v.spacer("before-add", .Fixed(1.0), .Fixed(12.0))
+        v.row("empty-add", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+            v.text("words", "Add URL", words)
+        }
+        v.on_click(Msg.OpenAdd)
+        v.describe_click_label("Add URL")
+        v.spacer("before-drop", .Fixed(1.0), .Fixed(12.0))
+        v.row("empty-drop", ui.Box { w: .Fixed(320.0), h: .Fixed(36.0), justify: .Center, align: .Center }) { mut v =>
+            v.text("words", "Drop a link, .torrent, .url, .webloc or text file of links here.", muted)
+        }
+    }
+}
+
+priv fn tab(mut v: ui.View<Msg>, name: str, path: str, p: edm.ui.palette.Palette, chosen: bool, move msg: Option<Msg>) {
+    let words = ink(mut v, if chosen { p.text } else { p.muted }, 11.0, if chosen { ui.FACE_SEMIBOLD } else { ui.FACE_REGULAR })
+    let lit = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, radius: 14.0 })
+    v.col("tab-$name", ui.Box { h: .Fill, align: .Center, justify: .Center, gap: 6.5 }) { mut v =>
+        v.row("lit", ui.Box { w: .Fixed(50.0), h: .Fixed(28.0), style: lit, align: .Center, justify: .Center }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", path, 20.0, if chosen { p.accent } else { p.muted })
+        }
+        v.row("name", ui.Box { justify: .Center }) { mut v => v.text("words", name, words) }
+    }
+    if move msg is .Some(m) {
+        v.on_click(move m)
+        v.describe_click_label(name)
+    }
+}
+
+priv fn cards(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let name = ink(mut v, p.text, edm.core.layout.CARD_NAME_TEXT_PHONE, ui.FACE_MEDIUM)
+    let time = ink(mut v, p.muted, 12.0)
+    let bar = v.style(ui.Style { bg: .Some(p.accent), radius: 1.5 })
+    let tile = v.style(ui.Style { bg: .Some(p.tile), radius: 10.0 })
+    let round = v.style(ui.Style { bg: .Some(p.field), hover_bg: .Some(p.hover), border: .Some(p.line), border_w: 1.0, radius: edm.core.layout.CARD_QUICK / 2.0 })
+    let row = row_height(v.vp().w)
+    let view = s.list_view(v.vp().w, v.vp().h)
+    let rows = s.rows_drawn(view, row)
+    v.list("cards", ui.Box { h: .Fill }, rows) { mut v =>
+        let at = 0u64
+        for e in s.downloads {
+            if !s.shows(e) { continue }
+            let ix = at
+            at += 1u64
+            if ix < rows.first || ix >= rows.end { continue }
+            v.col("slot-${e.id}", ui.Box { h: .Fixed(row) }) { mut v =>
+                let chosen = s.is_chosen(e.id)
+                let st = v.style(ui.Style { bg: .Some(if chosen { p.chosen } else { p.body }) })
+                let look = said(e, p)
+                let words = ink(mut v, look.ink, 12.0)
+                v.row("card-${e.id}", ui.Box { h: .Fixed(edm.core.layout.card_height(false) - 1.0), style: st, align: .Center, gap: 8.0, pad: ui.Insets { left: 12.0, right: 4.0 } }) { mut v =>
+                    if chosen { v.rect("chosen", ui.Box { w: .Fixed(3.0), h: .Fixed(68.0), style: bar }) }
+                    v.row("tile", ui.Box { w: .Fixed(edm.core.layout.CARD_TILE), h: .Fixed(edm.core.layout.CARD_TILE), style: tile, align: .Center, justify: .Center }) { mut v =>
+                        edm.ui.icon.draw(mut v, "kind", kind_icon(e.kind), 22.0, p.accent)
+                    }
+                    v.col("words", ui.Box { gap: 6.0, align: .Start }) { mut v =>
+                        v.row("name-line", ui.Box { h: .Fixed(26.0), align: .Center }) { mut v =>
+                            v.row("name-room", ui.Box {}) { mut v => v.text("name", e.name, name) }
+                            cell(mut v, "time", e.time_left, 44.0, time, .End)
+                        }
+                        if blocks_ink(e, p) is .Some(ink) { slices(mut v, e, ink, if chosen { p.chosen } else { p.body }) }
+                        v.row("status", ui.Box { h: .Fixed(21.0), gap: 5.0, align: .Center }) { mut v =>
+                            edm.ui.icon.draw(mut v, "status-picture", look.path, 12.0, look.color, look.width)
+                            v.text("status-words", if e.state is .Completed { "Complete · ${e.size}" } else { look.words }, words)
+                        }
+                    }
+                    row_button(mut v, e, p, 48.0, round)
+                    let menu = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 24.0 })
+                    picture_button(mut v, "row-menu", "Row menu", edm.ui.icon.MORE_VERTICAL, 48.0, 20.0, menu, p.muted, .Some(Msg.OpenRowMenuPressed))
+                }
+                v.on_click(Msg.PickDownload { id: e.id })
+                v.describe_click_label(e.name)
+                opens_twice(mut v, e.id, view, row)
+                across(mut v, "card-line-${e.id}", p)
+            }
+        }
+    }
+    wheel_scrolls(mut v, s, view, row)
+}
+
+priv fn add_dialog(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, w: f32) {
+    let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+    let title = ink(mut v, p.text, 16.0, ui.FACE_BOLD)
+    let words = ink(mut v, p.text)
+    let address = v.style(ui.Style { bg: .Some(p.bar), border: .Some(p.off), border_w: 1.0, radius: 5.0, color: .Some(if s.address.is_empty() { p.muted } else { p.text }), caret_ink: .Some(p.text), pad: ui.Insets.xy(7.0, 0.0) })
+    let track = v.style(ui.Style { bg: .Some(if s.sign_in { p.action } else { p.line }), border: .Some(p.muted), border_w: 1.0, radius: 9.0, pad: ui.Insets.xy(2.0, 0.0) })
+    let knob = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)), radius: 7.0 })
+    v.col("dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseAdd)
+        v.col("add-card", ui.Box { w: .Fixed(std.num.min(480.0, w - 24.0)), h: .Fixed(247.0), style: card }) { mut v =>
+            v.row("add-head", ui.Box { h: .Fixed(48.0), align: .Center, pad: ui.Insets { left: 21.0, right: 16.0 } }) { mut v =>
+                v.row("add-title-room", ui.Box {}) { mut v => v.text("add-title", "Add URL", title) }
+                let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
+                picture_button(mut v, "add-close", "Close", edm.ui.icon.CLOSE, 32.0, 18.0, st, p.muted, .Some(Msg.CloseAdd))
+            }
+            across(mut v, "add-head-line", p)
+            v.col("add-body", ui.Box { h: .Fill, gap: 11.0, pad: ui.Insets { left: 21.0, right: 21.0, top: 20.0 } }) { mut v =>
+                v.row("address-line", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+                    cell(mut v, "address-label", "Address", 66.0, words)
+                    v.field("address", "https://", s.address, ui.FieldSpec { h: .Fixed(24.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: address }) { move text => Msg.AddressChanged { text } }
+                }
+                v.row("sign-in", ui.Box { gap: 7.0, align: .Center, pad: ui.Insets { left: 76.0 } }) { mut v =>
+                    v.row("track", ui.Box { w: .Fixed(32.0), h: .Fixed(18.0), style: track, align: .Center, justify: if s.sign_in { .End } else { .Start } }) { mut v =>
+                        v.rect("knob", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: knob })
+                    }
+                    v.text("sign-in-words", "Needs a sign-in", words)
+                }
+                v.on_click(Msg.ToggleSignIn)
+                v.describe_switch(s.sign_in)
+                v.describe_click_label("Needs a sign-in")
+            }
+            across(mut v, "add-foot-line", p)
+            v.row("add-foot", ui.Box { h: .Fixed(56.0), gap: 12.0, align: .Center, pad: ui.Insets { left: 21.0, right: 21.0, top: 12.0 } }) { mut v =>
+                // No click yet: docs/blood-migration.md.
+                let outline = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+                v.row("help", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "?", words) }
+                v.spacer("add-foot-room", .Fill, .Fixed(1.0))
+                pill(mut v, "cancel", "Cancel", 80.0, 24.0, p, false, Msg.CloseAdd)
+                v.row("more-options", ui.Box { w: .Fixed(120.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "More options…", words) }
+                pill(mut v, "download", "Download", 89.0, 24.0, p, true, Msg.AddDownload)
+            }
+        }
+    }
+    v.describe_dialog()
+}
+
+pub fn draw(s: State, mut v: ui.View<Msg>) { draw_main(s, mut v, true) }
+
+/// Draws the main window. `inline` keeps today's sheets and choices over it; `main`
+/// sets `apart`, where each sheet is drawn in its own window.
+fn draw_main(s: State, mut v: ui.View<Msg>, inline: bool) {
+    let p = s.palette()
+    let w = v.vp().w
+    let body = v.style(ui.Style { bg: .Some(p.body), direction: s.way() })
+    v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
+        v.col("window", ui.Box { h: .Fill }) { mut v =>
+            if w < edm.core.layout.NARROW_BELOW { narrow(mut v, s, p) } else { wide(mut v, s, p, w) }
+        }
+        if !s.covered() { choosing_keys(mut v, s.list_view(w, v.vp().h), row_height(w)) }
+        if s.adding { add_dialog(mut v, s, p, w) }
+        if inline {
+            if s.sheet is .Some(which) { sheet(mut v, s, p, which) }
+            if s.sheet is .Some(.Properties { .. }) { status_hint(mut v, s, p) }
+        }
+        if s.picking is .Some(pick) && (!s.apart || s.pick_in is .None) {
+            if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
+        }
+        if s.row_menu is .Some((_, at)) {
+            row_menu(mut v, s, p, at)
+        }
+        if s.asking is .Some(ask) { ask_dialog(mut v, ask, p) }
+    }
+}
+
+/// Draws one window of the app: the main one, or a sheet window in `apart` mode.
+pub fn draw_window(w: Win, s: State, mut v: ui.View<Msg>) {
+    if !s.apart {
+        draw(s, mut v)
+        return
+    }
+    match w {
+        .Main => draw_main(s, mut v, false)
+        .Sheet { which } => draw_sheet_window(which, s, mut v)
+    }
+}
+/// A sheet in a window of its own, without the overlay's card or title bar:
+priv fn draw_sheet_window(which: Sheet, s: State, mut v: ui.View<Msg>) {
+    let st = s
+    if which is .Properties { id } {
+        if st.props.id != id {
+            for i in 0..st.prop_states.len() {
+                if st.prop_states[i].id == id { st.props = st.prop_states[i].clone() }
+            }
+            if st.props.id != id { st.props = Properties { id } }
+        }
+    }
+    let p = st.palette()
+    let w = v.vp().w
+    let body = v.style(ui.Style { bg: .Some(p.body), direction: s.way() })
+    let slim = w < edm.core.layout.NARROW_BELOW
+    let bar = v.style(ui.Style { bg: .Some(p.bar) })
+    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
+    v.stack("root", ui.Box { h: .Fill, style: body }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseSheetIn { which })
+        v.col("window", ui.Box { h: .Fill }) { mut v =>
+            // macOS keeps its own title bar, as GPUI's dialogs do; elsewhere the bar is drawn.
+            if std.os.target_os() != 1u8 {
+                v.row("titlebar", ui.Box { h: .Fixed(TITLE_BAR - 1.0), style: bar, align: .Center, justify: .Center }) { mut v =>
+                    v.text("title", s.t(sheet_title(which)), title)
+                }
+                across(mut v, "title-line", p)
+            }
+            match which {
+                .Options => options_sheet(mut v, st, p, slim, Option.Some(which))
+                .Scheduler => scheduler_sheet(mut v, st, p, slim, Option.Some(which))
+                .About => about_sheet(mut v, p)
+                .Limiter => limiter_sheet(mut v, st, p, slim, Option.Some(which))
+                .Properties { .. } => properties_sheet(mut v, st, p, Option.Some(which))
+            }
+        }
+        if which is .Properties { .. } { status_hint(mut v, st, p) }
+        if st.picking is .Some(pick) && st.pick_in == Option.Some(which) {
+            if pick is .More | .Speed { menu(mut v, s, p, pick) } else { choices(mut v, s, p, pick) }
+        }
+    }
+    v.describe_dialog()
+}

@@ -1,0 +1,280 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What Properties' Save, the row menu and a queue's Start and Stop make of the list
+//! properties and rowmenu, with
+//! `crates/edm-core/src/queue/edit.rs` and `queues.rs`). Nothing is written here.
+
+namespace edm.engine
+
+const NO_SIGN_IN: str = "This version of EDM cannot keep a sign-in yet."
+const NOT_A_LINK: str = "it must be a link EDM can download"
+const STOP_FIRST: str = "Stop the download to change which files are fetched."
+
+/// How an order went: the rows after it, or a question or a refusal and nothing changed.
+pub enum Went {
+    Done { rows: Vec<std.json.Value>, words: str = "" }
+    Ask { lines: str }
+    Refused { why: str }
+}
+
+/// The value of the first line of `text` named `name`; none where there is no such line.
+pub fn given(text: str, name: str) -> Option<str> {
+    for line in text.split("\n") {
+        let at = line.find("\t") ?? continue
+        if line[0..at] == name { return .Some(line[at + 1u64..].clone()) }
+    }
+    .None
+}
+
+/// The queues rows are in that a person made, as they are first met.
+pub fn own_queues(rows: Vec<std.json.Value>) -> Vec<str> {
+    let not = [edm.core.queue.MAIN_QUEUE.clone(), edm.core.queue.RECHECK_QUEUE.clone(), ""].to_vec()
+    let out = Vec.new<str>()
+    for row in rows {
+        let queue = row_word(row, "queue")
+        if !not.contains(queue) && !out.contains(queue) { out.push(queue) }
+    }
+    out
+}
+
+/// The rows after the person's queue shown as `name` starts or stops; none where there is no such queue.
+pub fn queue_ran(rows: Vec<std.json.Value>, name: str, start: bool) -> Option<Vec<std.json.Value>> fails { std.json.Bad } {
+    let queue = ""
+    for own in own_queues(rows) { if plain(own) == name { queue = own.clone(); break } }
+    if queue.is_empty() { return .None }
+    let out = Vec.new<std.json.Value>()
+    for row in rows { out.push(if row_word(row, "queue") == queue { acted(row, if start { 2u32 } else { 1u32 })? } else { row.clone() }) }
+    .Some(out)
+}
+
+priv fn changed(row: std.json.Value, name: str, value: std.json.Value) -> std.json.Value fails { std.json.Bad } {
+    std.json.Value.parse(with_member(row.encode(), name, value)?)?
+}
+
+priv fn number(n: u64) -> std.json.Value fails { std.json.Bad } { std.json.Value.parse("$n")? }
+
+/// `row` with "Delete file after" at `place` of the four times; none for another place.
+priv fn deleted_after(row: std.json.Value, place: str) -> Option<std.json.Value> fails { std.json.Bad } {
+    let at = std.num.parse_u64(place) ?? return .None
+    if at >= DELETE_TIMES.len() { return .None }
+    let seconds = DELETE_TIMES[at].1
+    .Some(if seconds == 0u64 { without(row, ["delete_after"].to_vec()) } else { changed(row, "delete_after", number(seconds)?)? })
+}
+
+/// Whether two addresses are on one server, so that a sign-in for the first is for the second.
+pub fn same_server(a: str, b: str) -> bool {
+    let one = std.url.parse(a) ?? return false
+    let two = std.url.parse(b) ?? return false
+    !one.host.is_empty() && one.scheme == two.scheme && one.host == two.host && one.port == two.port
+}
+
+/// `row` at another address; what a connector said of the old one goes with it.
+priv fn at_address(row: std.json.Value, url: str) -> std.json.Value fails { std.json.Bad } {
+    let gone = ["target", "connector"].to_vec()
+    if row_flag(row, "needs_connector") { gone.push("needs_connector"); gone.push("said") }
+    changed(without(row, gone), "url", .Str(url.clone()))?
+}
+
+/// A torrent's files with the choice and priorities given, a value a file between commas.
+priv fn files_chosen(row: std.json.Value, wanted: Option<str>, priorities: Option<str>) -> Result<std.json.Value, str> fails { std.json.Bad } {
+    let files = match row.get_view("torrent_files") { .Some(f) => f.to_owned(), .None => std.json.Value.parse("[]")? }
+    let ticks = match wanted { .Some(w) => w.split(","), .None => Vec.new<str>() }
+    let places = match priorities { .Some(p) => p.split(","), .None => Vec.new<str>() }
+    if wanted is .Some(_) && !ticks.contains("1") { return .Err("Tick at least one file.") }
+    if (wanted is .Some(_) && ticks.len() != files.len()) || (priorities is .Some(_) && places.len() != files.len()) { return .Err("The torrent’s files are not known yet.") }
+    let out = Vec.new<std.json.Value>()
+    for i in 0..files.len() {
+        let file = (files.at_view(i) ?? continue).to_owned()
+        if !ticks.is_empty() { file = changed(file, "wanted", .Bool(ticks[i] == "1"))? }
+        if !places.is_empty() { file = changed(file, "priority", .Str(match places[i] { "0" => "high", "2" => "low", _ => "normal" }))? }
+        out.push(file)
+    }
+    let now = std.json.Value.parse(list_text(out))?
+    if files_told(files) == files_told(now) { return .Ok(row.clone()) }
+    let state = row_state(row)
+    if state == "running" || state == "completed" { return .Err(STOP_FIRST.clone()) }
+    .Ok(changed(row, "torrent_files", now)?)
+}
+
+/// The choice and priority of each file, to compare two lists by.
+priv fn files_told(files: std.json.Value) -> str {
+    let out = ""
+    for i in 0..files.len() {
+        let file = files.at_view(i) ?? continue
+        let wanted = match file.get_view("wanted") { .Some(w) => w.as_bool() ?? true, .None => true }
+        let kind = row_word(file, "priority")
+        out.push("${bit(wanted)}${if kind.is_empty() { "normal" } else { kind }} ")
+    }
+    out
+}
+
+/// Properties' Save for `row`: the row with what `text` names changed and the words to say, or
+/// why nothing was.
+// shortcut: no sign-in, agent or headers, until EDM can keep them in `secrets.json` (roadmap 5.7).
+pub fn properties_kept(row: std.json.Value, text: str) -> Result<(std.json.Value, str), str> fails { std.json.Bad } {
+    for name in ["login", "password", "agent", "headers"] { if given(text, name) is .Some(_) { return .Err(NO_SIGN_IN.clone()) } }
+    let now = match files_chosen(row, given(text, "wanted"), given(text, "priorities"))? { .Ok(r) => r, .Err(why) => return .Err(why) }
+    if given(text, "delete") is .Some(at) { now = deleted_after(now, at)? ?? return .Err("EDM could not save this.") }
+    if given(text, "note") is .Some(note) { now = changed(now, "description", .Str(note))? }
+    let address = given(text, "address") ?? return .Ok((now, ""))
+    let old = row_word(row, "url")
+    if address.trim() == old { return .Ok((now, "")) }
+    if without_login(old).0 != old { return .Err(NO_SIGN_IN.clone()) }
+    let url = link_of(address.trim().clone()) ?? return .Err(NOT_A_LINK.clone())
+    let state = row_state(row)
+    if state == "running" || state == "completed" { return .Err("a running or finished download's address cannot be changed, and $NOT_A_LINK") }
+    now = at_address(now, url)?
+    let why = match row.get_view("state") { .Some(s) => row_word(s, "reason"), .None => "" }
+    if state == "failed" && wants_sign_in(row, why) { return .Ok((acted(now, 3u32)?, "Trying ${row_name(row)} again with the sign-in.")) }
+    .Ok((now, ""))
+}
+
+/// The lines of a question: its title, what it says, and its two buttons.
+priv fn question(title: str, texts: Vec<str>, keep: str, go: str) -> str {
+    let out = "title\t$title"
+    for text in texts { out.push("\ntext\t${plain(text)}") }
+    out.push("\nkeep\t$keep\ngo\t$go")
+    out
+}
+
+/// The line that names a question's rows, which the window sends back with its answer.
+priv fn asked_of(chosen: Vec<std.json.Value>) -> str {
+    let out = "\nrows\t"
+    for i in 0..chosen.len() { out.push("${if i == 0u64 { "" } else { " " }}${row_id(chosen[i]) ?? 0u64}") }
+    out
+}
+
+/// What is asked before `chosen` leave the list, `files` of them with a finished file there.
+pub fn remove_asked(chosen: Vec<std.json.Value>, files: u64, with_files: bool, command: str) -> str {
+    let (unfinished, fetched) = (false, false)
+    for row in chosen {
+        let state = row_state(row)
+        if state == "completed" || state == "cancelled" { continue }
+        unfinished = true
+        if (going(row, "downloaded") ?? 0u64) > 0u64 { fetched = true }
+    }
+    let one = chosen.len() == 1u64
+    let mixed = unfinished && files > 0u64
+    let title = if command == "file.delete_file" { "Delete file" } else if unfinished && one { "Remove an unfinished download" } else if unfinished && files == 0u64 { "Remove unfinished downloads" } else { "Remove from the list" }
+    let says = if mixed { "Some downloads aren’t finished. They lose what was downloaded." }
+        else if unfinished && !fetched { if one { "Nothing was downloaded yet. Remove it from the list?" } else { "Nothing was downloaded yet. Remove them from the list?" } }
+        else if unfinished { if one { "This download isn’t finished. Removing it discards what was downloaded." } else { "Some downloads aren’t finished. Removing them discards what was downloaded." } }
+        else if with_files { if one { "Its file is deleted too." } else { "Their files are deleted too." } }
+        else if files == 0u64 { if one { "This removes it from the list." } else { "This removes them from the list." } }
+        else if one { "Its file is kept." } else { "Their files are kept." }
+    let texts = [if one { row_name(chosen[0]) } else { "Downloads: ${chosen.len()}" }, says].to_vec()
+    if mixed { texts.push("The finished file${if files == 1u64 { " is" } else { "s are" }} ${if with_files { "deleted too" } else { "kept" }}.") }
+    let go = if files > 0u64 && with_files { if files == 1u64 { "Delete file" } else { "Delete files" } } else if one { "Remove download" } else { "Remove downloads" }
+    let out = question(title, texts, if one { "Keep it" } else { "Keep them" }, go)
+    if files > 0u64 { out.push("\ntick\tAlso delete the file${if files == 1u64 { "" } else { "s" }}\t${bit(with_files)}") }
+    "$out\ncareful\t1${asked_of(chosen)}"
+}
+
+/// `rows` with each of `chosen` made anew by `change`.
+priv fn each(rows: Vec<std.json.Value>, chosen: Vec<std.json.Value>, change: |std.json.Value| -> std.json.Value fails E) -> Vec<std.json.Value> fails E {
+    let out = rows.clone()
+    for row in chosen {
+        let at = place_of(rows, row_id(row) ?? continue) ?? continue
+        out[at] = change(rows[at])?
+    }
+    out
+}
+
+/// A row fetched again from nothing: its finished file stays where it is, no longer the row's.
+priv fn afresh(row: std.json.Value) -> std.json.Value fails { std.json.Bad } {
+    let text = with_member(stands(row, "queued")?, "finished_at", .Null)?
+    text = with_member(with_member(text, "path", .Str(""))?, "verified", .Bool(false))?
+    text = with_member(text, "progress", std.json.Value.parse("{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}")?)?
+    without(std.json.Value.parse(with_member(text, "accept_same", .Bool(true))?)?, ["stalled", "fresh_link", "replaces"].to_vec())
+}
+
+priv fn trackers_added(rows: Vec<std.json.Value>, row: std.json.Value, typed: str) -> Went fails { std.json.Bad } {
+    let wanted = std.text.split_whitespace(typed.replace(",", " "))
+    if wanted.is_empty() { return .Refused { why: "Type a tracker’s address." } }
+    let now = Vec.new<std.json.Value>()
+    let known = Vec.new<str>()
+    if row.get_view("trackers") is .Some(old) {
+        for i in 0..old.len() {
+            let one = old.at_view(i) ?? continue
+            known.push(std.text.ascii_lower_str(one.as_str() ?? ""))
+            now.push(one.to_owned())
+        }
+    }
+    let before = now.len()
+    for one in wanted {
+        let lower = std.text.ascii_lower_str(one)
+        if !(lower.starts_with("http://") || lower.starts_with("https://") || lower.starts_with("udp://")) { return .Refused { why: "$one is not a tracker’s address (http, https or udp)." } }
+        if !known.contains(lower) { known.push(lower); now.push(.Str(one.clone())) }
+    }
+    if now.len() == before { return .Refused { why: "Those trackers are already on this torrent." } }
+    let list = std.json.Value.parse(list_text(now))?
+    .Done { rows: each(rows, [row.clone()].to_vec(), { r => changed(r, "trackers", list.clone())? })? }
+}
+
+/// An item of the row menu that changes only the list; none for one that does more.
+pub fn ordered(command: str, chosen: Vec<std.json.Value>, rows: Vec<std.json.Value>, text: str) -> Option<Went> fails { std.json.Bad } {
+    let go = given(text, "go") == Option.Some("1")
+    let row = chosen[0].clone()
+    .Some(match command {
+        "file.stop_download" => .Done { rows: each(rows, chosen, { r => acted(r, 1u32)? })? }
+        "file.download_now" => {
+            // The door asks about these before it comes here, for it knows the hours.
+            let free = false
+            for r in chosen { if row_state(r) != "paused" || !row_flag(r, "paused_by_schedule") { free = true } }
+            if !free { return .Some(.Refused { why: "EDM cannot start this outside the schedule yet." }) }
+            .Done { rows: each(rows, chosen, { r => if row_flag(r, "paused_by_schedule") { r.clone() } else { acted(r, if row_state(r) == "failed" { 3u32 } else { 2u32 })? } })? }
+        }
+        "file.redownload" => .Done { rows: each(rows, chosen, { r => afresh(r)? })? }
+        "file.remove_from_queue" => .Done { rows: each(rows, chosen, { r => changed(r, "queue", .Str(""))? })? }
+        "file.move_up" | "file.move_down" => {
+            // The list shows the newest on top, the order upside down.
+            let at = place_of(rows, row_id(row) ?? 0u64) ?? return .None
+            let up = command == "file.move_up"
+            if (up && at + 1u64 >= rows.len()) || (!up && at == 0u64) { return .Some(.Done { rows: rows.clone() }) }
+            let to = if up { at + 1u64 } else { at - 1u64 }
+            let out = rows.clone()
+            out[at] = rows[to].clone()
+            out[to] = rows[at].clone()
+            .Done { rows: out }
+        }
+        "file.move_to_queue" => {
+            if go {
+                let made = (given(text, "new") ?? "").trim().clone()
+                let queue = if made.is_empty() { (given(text, "queue") ?? "").trim().clone() } else { made }
+                if queue.is_empty() { return .Some(.Done { rows: rows.clone() }) }
+                // A choice is shown in one line; the queue keeps the name it has.
+                for own in own_queues(rows) { if plain(own) == queue { queue = own.clone(); break } }
+                .Done { rows: each(rows, chosen, { r => changed(r, "queue", .Str(queue.clone()))? })? }
+            } else {
+                let lines = question("Move to queue", Vec.new<str>(), "Cancel", "Move")
+                let names = [edm.core.queue.MAIN_QUEUE.clone(), edm.core.queue.RECHECK_QUEUE.clone()].to_vec()
+                for own in own_queues(rows) { names.push(own.clone()) }
+                for name in names { lines.push("\nchoice\tqueue\t${plain(name)}\t${bit(name == edm.core.queue.MAIN_QUEUE)}") }
+                .Ask { lines: "$lines\nfield\tnew\tOr a new queue\t\t${asked_of(chosen)}" }
+            }
+        }
+        "file.update_link" => {
+            if go {
+                match properties_kept(row, "address\t${given(text, "address") ?? ""}")? {
+                    .Ok((now, _)) => .Done { rows: each(rows, chosen, { _r => if row_state(now) == "failed" { acted(now, 3u32)? } else { now.clone() } })? }
+                    .Err(why) => .Refused { why }
+                }
+            } else {
+                let says = [row_name(row), without_login(row_word(row, "url")).0, "The download’s link has expired? Paste a fresh one:"].to_vec()
+                .Ask { lines: "${question("Update download link", says, "Cancel", "Update link")}\nfield\taddress\t\thttps://\t" }
+            }
+        }
+        "file.add_trackers" => if go { trackers_added(rows, row, given(text, "trackers") ?? "")? } else { .Ask { lines: "${question("Add trackers", Vec.new<str>(), "Cancel", "Add")}\nfield\ttrackers\t\tudp://\t" } }
+        "delete-after" => {
+            let place = given(text, "time") ?? return .None
+            let has = Vec.new<std.json.Value>()
+            for r in chosen { if row_state(r) != "failed" && row_state(r) != "cancelled" { has.push(r.clone()) } }
+            if has.is_empty() || deleted_after(row, place)? is .None { return .None }
+            .Done { rows: each(rows, has, { r => deleted_after(r, place)? ?? r.clone() })? }
+        }
+        _ => return .None
+    })
+}

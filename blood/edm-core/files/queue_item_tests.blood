@@ -1,0 +1,23 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for queue_item, ported from `crates/edm-connector/src/queue_item.rs`.
+
+namespace edm.core.queue_item_tests
+
+test "remove removes" {
+    assert edm.core.queue_item.plan_item_action(edm.core.queue_item.Standing.Active, edm.core.queue_item.Wish.Remove) == edm.core.queue_item.Act.Remove
+    assert edm.core.queue_item.plan_item_action(edm.core.queue_item.Standing.Missing, edm.core.queue_item.Wish.Remove) == edm.core.queue_item.Act.Remove
+}
+
+test "run needs active" {
+    assert edm.core.queue_item.plan_item_action(edm.core.queue_item.Standing.Active, edm.core.queue_item.Wish.Run) == edm.core.queue_item.Act.Go
+    assert edm.core.queue_item.plan_item_action(edm.core.queue_item.Standing.Missing, edm.core.queue_item.Wish.Run) == edm.core.queue_item.Act.ConnectorUnavailable
+}
+
+test "show and pause go" {
+    assert edm.core.queue_item.plan_item_action(edm.core.queue_item.Standing.Broken, edm.core.queue_item.Wish.Show) == edm.core.queue_item.Act.Go
+    assert edm.core.queue_item.plan_item_action(edm.core.queue_item.Standing.Disabled, edm.core.queue_item.Wish.Pause) == edm.core.queue_item.Act.Go
+}

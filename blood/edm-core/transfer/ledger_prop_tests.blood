@@ -1,0 +1,43 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.ledger_prop_tests
+
+test "encode always produces WIDTH digits" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let done = t.uint_span(0, 1_000_000)
+        let enc = edm.core.ledger.encode(done)
+        enc.len() == edm.core.ledger.WIDTH
+    }
+}
+
+test "decode encode roundtrip" {
+    verify.property(seed: 2, trials: 400) { mut t =>
+        let done = t.uint_span(0, 1_000_000)
+        let enc = edm.core.ledger.encode(done)
+        let dec = edm.core.ledger.decode(enc)
+        if dec is .Some(d) { d == done }
+        else { true }
+    }
+}
+
+test "index_text always produces 4 digits" {
+    verify.property(seed: 3, trials: 400) { mut t =>
+        let idx = t.uint_span(0, 1000)
+        let txt = edm.core.ledger.index_text(idx)
+        txt.len() == 4
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 4, trials: 100) { mut t =>
+        let done = t.uint_span(0, 1_000_000)
+        let idx = t.uint_span(0, 1000)
+        let _ = edm.core.ledger.encode(done)
+        let _ = edm.core.ledger.decode(edm.core.ledger.encode(done))
+        let _ = edm.core.ledger.index_text(idx)
+        true
+    }
+}

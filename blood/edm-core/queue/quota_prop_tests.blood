@@ -1,0 +1,37 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.quota_prop_tests
+
+test "rolling over ends the period; rolling early changes nothing" {
+    let m = edm.core.quota.Meter.new()
+    m.allowance = edm.core.quota.Allowance { bytes: 100, period_ms: 1000 }
+    edm.core.quota.Meter.add(mut m, 50, 1000)
+    assert m.began_ms == Option.Some(1000)
+    assert m.used == 50
+    edm.core.quota.Meter.roll(mut m, 1999)
+    assert m.began_ms == Option.Some(1000)
+    assert m.used == 50
+    edm.core.quota.Meter.roll(mut m, 11000)
+    assert m.began_ms is .None
+    assert m.used == 0
+}
+
+test "rolling a meter never lowers used except at period end" {
+    verify.property(seed: 8, trials: 400) { mut t =>
+        let m = edm.core.quota.Meter.new()
+        m.allowance = edm.core.quota.Allowance {
+            bytes: 1000
+            period_ms: t.uint_span(0, 100_000)
+        }
+        edm.core.quota.Meter.add(mut m, 123, 100)
+        let began = m.began_ms
+        let used = m.used
+        let now = t.uint_span(0, 1000)
+        edm.core.quota.Meter.roll(mut m, now)
+        let unchanged = m.began_ms == began && m.used == used
+        unchanged || (m.began_ms is .None && m.used == 0)
+    }
+}

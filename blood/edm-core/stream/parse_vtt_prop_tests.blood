@@ -1,0 +1,37 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.parse_vtt_prop_tests
+
+test "a backwards cue is never returned" {
+    let vtt = "00:09.000 --> 00:08.000\nbackwards\n"
+    let cues = edm.core.parse_vtt.parse_vtt(vtt)
+    assert cues.len() == 0
+}
+
+test "every cue ends after it starts" {
+    verify.property(seed: 9, trials: 400) { mut t =>
+        let letters = ["0", "9", ":", ".", ",", "-", ">", " ", "é", "\n", "\u{feff}"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let cues = edm.core.parse_vtt.parse_vtt(text)
+        let ok = true
+        let i = 0u64
+        while i < cues.len() {
+            let c = cues[i].clone()
+            if c.end <= c.start { ok = false }
+            i = i + 1
+        }
+        ok
+    }
+}
+
+test "any text at all is handled" (seed: u64, mut t: std.Tape) {
+    let letters = ["0", "9", ":", ".", ",", "-", ">", " ", "é", "\n", "\u{feff}", "a", "b", "c"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.parse_vtt.parse_vtt(text)
+    assert true
+}

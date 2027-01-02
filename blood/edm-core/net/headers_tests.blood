@@ -1,0 +1,31 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.headers_tests
+
+test "a single header is read" {
+    let got = edm.core.headers.headers_from_text("Accept: text/html")
+    assert got.len() == 1
+    assert got[0] == ("Accept", "text/html")
+}
+
+test "parts are split on pipe and newlines" {
+    let got = edm.core.headers.headers_from_text("A: 1 | B: 2\nC: 3")
+    assert got.len() == 3
+}
+
+test "a part with no name is left out" {
+    let got = edm.core.headers.headers_from_text(": value")
+    assert got.len() == 0
+}
+
+test "headers round trip through text" {
+    let headers: Vec<(str, str)> = Vec.new<(str, str)>()
+    headers.push(("Accept", "text/html"))
+    headers.push(("X-Test", "a, b"))
+    let text = edm.core.headers.headers_as_text(headers)
+    let back = edm.core.headers.headers_from_text(text)
+    assert back == headers
+}

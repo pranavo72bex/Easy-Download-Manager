@@ -1,0 +1,51 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.manifest_prop_tests
+
+test "a path with a dot-dot segment is never inside" {
+    assert edm.core.manifest.is_inside(std.bytes.of_str("a/b"))
+    assert edm.core.manifest.is_inside(std.bytes.of_str("a.txt"))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str("a/../b"))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str("a/./b"))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str(".."))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str("."))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str(""))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str("a//b"))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str("a:b"))
+    assert !edm.core.manifest.is_inside(std.bytes.of_str("a\\b"))
+}
+
+test "any path is inside only with clean segments" (seed: u64, mut t: std.Tape) {
+    let bytes: Vec<u8> = Vec.new<u8>()
+    for _ in 0..t.pick(40) { bytes.push(std.arena.narrow_u8(t.uint_span(0, 80))) }
+    assert !edm.core.manifest.is_inside(bytes) || segments_clean(bytes)
+}
+
+/// A path part is `.` or `..`: empty is not a dot-dot part here, the caller
+/// rejects empties itself.
+priv fn part_is_dotdots(path: Vec<u8>, from: u64, to: u64) -> bool {
+    let len = to - from
+    if len == 0 || len > 2 { return false }
+    let i = from
+    while i < to {
+        if path[i].to_u64() != 46 { return false }
+        i = i + 1
+    }
+    true
+}
+
+priv fn segments_clean(path: Vec<u8>) -> bool {
+    let start = 0u64
+    let i = 0u64
+    while i <= path.len() {
+        if i == path.len() || path[i].to_u64() == 47 {
+            if part_is_dotdots(path, start, i) { return false }
+            start = i + 1
+        }
+        i = i + 1
+    }
+    true
+}

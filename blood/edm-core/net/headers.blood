@@ -1,0 +1,72 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Headers as a person types them on one line.
+
+namespace edm.core.headers
+
+priv fn find_char(s: str, needle: u64) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle.to_u8() {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// Headers as a person types them on one line: `Name: value`, each apart from
+/// the next by `|` or a line break (a value may hold `;` and `,`, as
+/// `Accept` does). A part with no name is left out.
+pub fn headers_from_text(text: str) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = Vec.new<(str, str)>()
+    let parts: Vec<str> = Vec.new<str>()
+    let current = ""
+    for c in text.chars() {
+        if c == 124 || c == 10 || c == 13 {
+            parts.push(current)
+            current = ""
+        } else {
+            std.text.push_char(mut current, std.text.Char(c))
+        }
+    }
+    parts.push(current)
+    for part in parts {
+        let idx = find_char(part, 58)
+        let i = match idx {
+            .Some(v) => v
+            .None => continue
+        }
+        let name = edm.core.space.trim(part[0..i].clone())
+        let value = edm.core.space.trim(part[i + 1..].clone())
+        if name.is_empty() {
+            continue
+        }
+        let has_space = false
+        for c in name.chars() {
+            if edm.core.space.is_space(c.to_u64()) {
+                has_space = true
+            }
+        }
+        if has_space {
+            continue
+        }
+        out.push((name, value))
+    }
+    out
+}
+
+/// `headers` on one line, as `headers_from_text` reads it back.
+pub fn headers_as_text(headers: Vec<(str, str)>) -> str {
+    let out = ""
+    let first = true
+    for (name, value) in headers {
+        if !first {
+            out = "${out} | "
+        }
+        out = "${out}${name}: ${value}"
+        first = false
+    }
+    out
+}

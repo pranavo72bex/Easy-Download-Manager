@@ -1,0 +1,51 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for WebDAV scheme rules, ported from
+//! `crates/edm-core/src/webdav.rs`.
+
+namespace edm.core.webdav_tests
+
+test "a webdav address is fetched over http or https" {
+    assert edm.core.webdav.is_webdav("davs://nas.local/share/a.zip")
+    assert edm.core.webdav.as_web("davs://nas.local/share/a.zip") == "https://nas.local/share/a.zip"
+    assert edm.core.webdav.is_webdav("dav://nas.local/a.zip")
+    assert edm.core.webdav.as_web("dav://nas.local/a.zip") == "http://nas.local/a.zip"
+    assert edm.core.webdav.is_webdav("WebDAV://host/f")
+    assert edm.core.webdav.as_web("WebDAV://host/f") == "http://host/f"
+    assert edm.core.webdav.is_webdav("DAVS://host/f?x=1#top")
+    assert edm.core.webdav.as_web("DAVS://host/f?x=1#top") == "https://host/f?x=1#top"
+}
+
+test "a login in a webdav address goes on with it" {
+    assert edm.core.webdav.is_webdav("webdavs://host/f")
+    assert edm.core.webdav.as_web("webdavs://host/f") == "https://host/f"
+    assert edm.core.webdav.is_webdav("webdavs://u:p@host:8443/x/y.iso")
+    assert edm.core.webdav.as_web("webdavs://u:p@host:8443/x/y.iso") == "https://u:p@host:8443/x/y.iso"
+}
+
+test "anything else is left alone" {
+    assert !edm.core.webdav.is_webdav("https://host/davs://x")
+    assert edm.core.webdav.as_web("https://host/davs://x") == "https://host/davs://x"
+    assert !edm.core.webdav.is_webdav("ftp://host/f")
+    assert edm.core.webdav.as_web("ftp://host/f") == "ftp://host/f"
+    assert !edm.core.webdav.is_webdav("dav:/host")
+    assert edm.core.webdav.as_web("dav:/host") == "dav:/host"
+    assert !edm.core.webdav.is_webdav("davs://")
+    assert edm.core.webdav.as_web("davs://") == "davs://"
+    assert !edm.core.webdav.is_webdav("dav://")
+    assert edm.core.webdav.as_web("dav://") == "dav://"
+    assert !edm.core.webdav.is_webdav("")
+    assert edm.core.webdav.as_web("") == ""
+    assert !edm.core.webdav.is_webdav("dávs://x")
+    assert edm.core.webdav.as_web("dávs://x") == "dávs://x"
+}
+
+test "a letter of several bytes where a longer scheme would end is no trouble" {
+    assert edm.core.webdav.is_webdav("DAVS://höst/日本")
+    assert edm.core.webdav.as_web("DAVS://höst/日本") == "https://höst/日本"
+    assert !edm.core.webdav.is_webdav("ddddd🎬🎬")
+    assert edm.core.webdav.as_web("ddddd🎬🎬") == "ddddd🎬🎬"
+}

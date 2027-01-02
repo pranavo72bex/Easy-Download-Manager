@@ -1,0 +1,64 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A connector's settings.
+//! Pure rules ported from `crates/edm-connector/src/settings.rs`.
+
+namespace edm.core.settings
+
+@derive(Copy, Eq, Show)
+pub enum Tag {
+    Bool
+    String
+    Secret
+    Int
+    Select
+}
+
+@derive(Copy, Eq, Show)
+pub enum Given {
+    Bool
+    Text
+    Int
+    Nothing
+    Other
+}
+
+@derive(Copy, Eq, Show)
+pub enum Wrong {
+    Missing
+    Kind
+    Range
+}
+
+@derive(Copy, Eq, Show)
+pub enum Shown {
+    Value
+    Hidden
+}
+
+/// Whether what was given can be the setting.
+pub fn check(want: Tag, given: Given, fits: bool) -> Result<Tag, Wrong> {
+    match (want, given) {
+        (_, Given.Nothing) => Result.Err(Wrong.Missing)
+        (Tag.Bool, Given.Bool) => { if fits { Result.Ok(want) } else { Result.Err(Wrong.Range) } }
+        (Tag.Int, Given.Int) => { if fits { Result.Ok(want) } else { Result.Err(Wrong.Range) } }
+        (Tag.String, Given.Text) => { if fits { Result.Ok(want) } else { Result.Err(Wrong.Range) } }
+        (Tag.Secret, Given.Text) => { if fits { Result.Ok(want) } else { Result.Err(Wrong.Range) } }
+        (Tag.Select, Given.Text) => { if fits { Result.Ok(want) } else { Result.Err(Wrong.Range) } }
+        _ => Result.Err(Wrong.Kind)
+    }
+}
+
+/// How a setting's value may be written in a log.
+pub fn redact_for_log(tag: Tag) -> Shown {
+    match tag {
+        Tag.Bool => Shown.Value
+        Tag.Int => Shown.Value
+        Tag.Select => Shown.Value
+        Tag.Secret => Shown.Hidden
+        Tag.String => Shown.Hidden
+    }
+}

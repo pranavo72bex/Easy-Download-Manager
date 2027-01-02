@@ -49,6 +49,14 @@ struct FormatOnly {
 
 /// Whether `json` is an object (rather than a list), by its first character that is not space.
 fn is_object(json: &[u8]) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::is_object(json);
+    #[cfg(not(feature = "blood"))]
+    is_object_in_rust(json)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn is_object_in_rust(json: &[u8]) -> bool {
     json.iter().find(|b| !b.is_ascii_whitespace()) == Some(&b'{')
 }
 

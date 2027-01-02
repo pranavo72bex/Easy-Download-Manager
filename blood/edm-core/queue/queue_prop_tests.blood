@@ -1,0 +1,100 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.queue_prop_tests
+
+test "web_scheme never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", ":", "/", "h", "t", "p", "s", "é", "0", "1"]
+        let url = ""
+        for _ in 0..t.pick(30) { url.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.queue.web_scheme(url)
+        true
+    }
+}
+
+test "shown_url never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", ":", "/", "@", "é", "0", "1", "?", "#"]
+        let url = ""
+        for _ in 0..t.pick(30) { url.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.queue.shown_url(url)
+        true
+    }
+}
+
+test "has_sign_in never crashes" {
+    verify.property(seed: 3, trials: 200) { mut t =>
+        let row = edm.core.queue.Row {
+            id: t.uint_span(0, 1000),
+            url: "test",
+            state: edm.core.state.State.Queued,
+            downloaded: 0,
+            total: Option.None,
+            speed: 0.0,
+            eta: Option.None,
+            filename: "test",
+            finished_at: Option.None,
+            queue: "",
+            path: "",
+            referrer: "",
+            paused_by_schedule: false,
+            needs_connector: false,
+            accept_page: false,
+            validator: Option.None,
+            parts_dir: "",
+            began_in: "",
+            cookies_once: false,
+            fresh_link: false,
+            posted: false,
+            post_url: Option.None,
+            keep_no_record: false,
+            accept_same: false,
+            delete_after: Option.None,
+            replaces: Option.None,
+            description: "",
+            save_dir: Option.None,
+            save_name: Option.None,
+            title_hint: Option.None,
+            quality: Option.None,
+            sound: Option.None,
+            speed_limit: 0,
+            slices: 0,
+            cookies: "",
+            headers: Vec.new<(str, str)>(),
+            stalled: "",
+        }
+        let _ = edm.core.queue.has_sign_in(row)
+        true
+    }
+}
+
+test "base_of never crashes" {
+    verify.property(seed: 4, trials: 200) { mut t =>
+        let bytes: Vec<u8> = Vec.new<u8>()
+        for _ in 0..t.pick(30) { bytes.push(std.arena.narrow_u8(t.uint_span(0, 255))) }
+        let _ = edm.core.queue.base_of(bytes)
+        true
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 5, trials: 100) { _t =>
+        let url = "http://example.com/test"
+        let _ = edm.core.queue.web_scheme(url)
+        let _ = edm.core.queue.shown_url(url)
+        let _ = edm.core.queue.base_of(Vec.new<u8>())
+        true
+    }
+}
+
+test "any text at all is handled" (seed: u64, mut t: std.Tape) {
+    let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "/", " ", ":", "*", "?", "\"", "<", ">", "|", "é", "@", "#"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.queue.web_scheme(text)
+    let _ = edm.core.queue.shown_url(text)
+    assert true
+}

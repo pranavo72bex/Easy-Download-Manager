@@ -1,0 +1,61 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.naming_prop_tests
+
+test "is_meaningless never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", "0", "1", "2", " ", ".", "-", "_", "é"]
+        let name = ""
+        for _ in 0..t.pick(30) { name.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.naming.is_meaningless(name)
+        true
+    }
+}
+
+test "title_name never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", "0", "1", "2", " ", ".", "-", "_", "é"]
+        let title = ""
+        for _ in 0..t.pick(30) { title.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.naming.title_name(title, "zip")
+        true
+    }
+}
+
+test "last_path_segment never crashes" {
+    verify.property(seed: 3, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", "/", ":", "?", "#", "é", "0", "."]
+        let url = ""
+        for _ in 0..t.pick(30) { url.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.naming.last_path_segment(url)
+        true
+    }
+}
+
+test "choose never crashes" {
+    verify.property(seed: 4, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", "/", ":", "?", "#", "é", "0", "."]
+        let from_url = ""
+        let title = ""
+        for _ in 0..t.pick(30) { from_url.push(letters[t.pick(letters.len())]) }
+        for _ in 0..t.pick(30) { title.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.naming.choose(Option.None, from_url, Option.Some(title), "zip")
+        true
+    }
+}
+
+test "any text at all is handled" {
+    verify.property(seed: 5, trials: 100) { mut t =>
+        let letters = ["a", "b", "c", "/", ":", "?", "#", "é", "0", "."]
+        let name = ""
+        let url = ""
+        for _ in 0..t.pick(20) { name.push(letters[t.pick(letters.len())]) }
+        for _ in 0..t.pick(20) { url.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.naming.is_meaningless(name)
+        let _ = edm.core.naming.last_path_segment(url)
+        true
+    }
+}

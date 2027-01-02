@@ -1,0 +1,25 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.retry_prop_tests
+
+test "no wait is ever longer than the longest one allowed" {
+    verify.property(seed: 3, trials: 400) { mut t =>
+        let attempt = std.arena.narrow_u32(t.pick(1000))
+        let asked = if t.pick(2) == 0 {
+            Option<u64>.None
+        } else {
+            Option.Some(t.uint_span(0, 1_000_000_000))
+        }
+        edm.core.retry.backoff(attempt, asked) <= edm.core.retry.RETRY_AFTER_MOST_MS
+    }
+}
+
+test "backoff without a retry after stays under half a minute plus jitter" {
+    verify.property(seed: 4, trials: 400) { mut t =>
+        let attempt = std.arena.narrow_u32(t.pick(1000))
+        edm.core.retry.backoff(attempt, Option<u64>.None) <= 30_400
+    }
+}

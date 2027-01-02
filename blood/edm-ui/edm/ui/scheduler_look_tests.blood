@@ -1,0 +1,190 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.scheduler_look_tests
+
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn near(got: f32, want: f32) -> bool {
+    got - want <= 1.0 && want - got <= 1.0
+}
+
+priv fn draw_scheduler(s: edm.ui.State, mut v: ui.View<edm.ui.Msg>) {
+    edm.ui.draw_window(edm.ui.Win.Sheet { which: edm.ui.Sheet.Scheduler }, s, mut v)
+}
+
+/// The Scheduler in its own window, 720 by 618, as `docs/behaviour-baseline/layout/macos/`
+/// `scheduler.txt` and `crates/edm-gpui/src/dialogs/scheduler/` lay it out. A set edge or size
+/// is held to 1 point.
+test "scheduler stands as in GPUI's layout, 720 by 618" {
+    let s = edm.ui.State {}
+    s.apart = true
+    s.sheet = .Some(edm.ui.Sheet.Scheduler)
+    s.hear_hours("hours_on\t0\nhours_from\t01:00\nhours_to\t07:00\nhours_days\t127\nhours_once\t0\nhours_date\t2030-06-15\nhours_after\tnothing\nhours_can\tsleep hibernate shutdown\nhours_retries\t0\nhours_program\t\n")
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 720.0, 618.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_scheduler) }
+    // The queues at the left.
+    let .Some(body) = scene.rect_of(at("window scheduler-body")) else { assert false; return }
+    assert near(body.x, 0.0) && near(body.y, 0.0) && near(body.w, 720.0) && near(body.h, 554.0)
+    let .Some(queues) = scene.rect_of(at("window scheduler-body queues")) else { assert false; return }
+    assert near(queues.w, 192.0)
+    let .Some(qhead) = scene.rect_of(at("window scheduler-body queues queues-head")) else { assert false; return }
+    assert near(qhead.x, 20.0) && near(qhead.y, 20.0) && near(qhead.w, 172.0)
+    let .Some(mainq) = scene.rect_of(at("window scheduler-body queues main-queue")) else { assert false; return }
+    assert near(mainq.x, 20.0) && near(mainq.y, 47.0) && near(mainq.w, 172.0) && near(mainq.h, 28.0)
+    let .Some(recheck) = scene.rect_of(at("window scheduler-body queues recheck")) else { assert false; return }
+    assert near(recheck.y, 77.0) && near(recheck.h, 28.0)
+    let .Some(qbuttons) = scene.rect_of(at("window scheduler-body queues queue-buttons")) else { assert false; return }
+    assert near(qbuttons.x, 20.0) && near(qbuttons.y, 115.0) && near(qbuttons.h, 24.0)
+    let .Some(stop) = scene.rect_of(at("window scheduler-body queues queue-buttons Stop")) else { assert false; return }
+    assert near(stop.x, 129.0) && near(stop.y, 115.0) && near(stop.w, 80.0) && near(stop.h, 24.0)
+    let .Some(edge) = scene.rect_of(at("window scheduler-body queues-edge line")) else { assert false; return }
+    assert near(edge.x, 208.0) && near(edge.y, 20.0) && near(edge.w, 1.0) && near(edge.h, 534.0)
+    let .Some(hours) = scene.rect_of(at("window scheduler-body hours")) else { assert false; return }
+    assert near(hours.x, 225.0) && near(hours.w, 495.0) && near(hours.h, 554.0)
+    // The hours at the right: note, switch, the two time rows and their hint.
+    let .Some(what) = scene.rect_of(at("window scheduler-body hours what")) else { assert false; return }
+    assert near(what.x, 225.0) && near(what.y, 20.0) && near(what.w, 475.0) && near(what.h, 36.0)
+    let .Some(what_words) = scene.rect_of(at("window scheduler-body hours what words")) else { assert false; return }
+    assert what_words.h > 18.0
+    let .Some(only) = scene.rect_of(at("window scheduler-body hours only")) else { assert false; return }
+    assert near(only.y, 64.0) && near(only.h, 25.0) && near(only.x + only.w, 700.0)
+    let .Some(sw) = scene.rect_of(at("window scheduler-body hours only switch")) else { assert false; return }
+    assert near(sw.x, 227.0) && near(sw.y, 67.5) && near(sw.w, 32.0) && near(sw.h, 18.0)
+    let .Some(only_words) = scene.rect_of(at("window scheduler-body hours only words")) else { assert false; return }
+    assert near(only_words.x, 265.0)
+    let .Some(from) = scene.rect_of(at("window scheduler-body hours from")) else { assert false; return }
+    assert near(from.x, 225.0) && near(from.y, 97.0) && near(from.h, 24.0) && near(from.x + from.w, 700.0)
+    let .Some(from_hour) = scene.rect_of(at("window scheduler-body hours from time hour")) else { assert false; return }
+    assert near(from_hour.x, 297.0) && near(from_hour.y, 97.0) && near(from_hour.w, 100.0) && near(from_hour.h, 24.0)
+    let .Some(from_minute) = scene.rect_of(at("window scheduler-body hours from time minute")) else { assert false; return }
+    assert near(from_minute.x, 413.0) && near(from_minute.w, 100.0)
+    let .Some(to) = scene.rect_of(at("window scheduler-body hours to")) else { assert false; return }
+    assert near(to.x, 225.0) && near(to.y, 129.0) && near(to.h, 24.0) && near(to.x + to.w, 700.0)
+    let .Some(to_hour) = scene.rect_of(at("window scheduler-body hours to time hour")) else { assert false; return }
+    assert near(to_hour.x, 297.0) && near(to_hour.y, 129.0) && near(to_hour.w, 100.0) && near(to_hour.h, 24.0)
+    let .Some(to_minute) = scene.rect_of(at("window scheduler-body hours to time minute")) else { assert false; return }
+    assert near(to_minute.x, 413.0) && near(to_minute.w, 100.0)
+    let .Some(local) = scene.rect_of(at("window scheduler-body hours local")) else { assert false; return }
+    assert near(local.x, 225.0) && near(local.y, 155.0) && near(local.w, 475.0) && near(local.h, 18.0)
+    // The week, the date, and what is done when the downloads are done.
+    let .Some(weekly) = scene.rect_of(at("window scheduler-body hours weekly")) else { assert false; return }
+    assert near(weekly.x, 225.0) && near(weekly.y, 185.0) && near(weekly.h, 25.0)
+    let .Some(weekly_words) = scene.rect_of(at("window scheduler-body hours weekly choice words")) else { assert false; return }
+    assert near(weekly_words.x, 247.0)
+    let .Some(days) = scene.rect_of(at("window scheduler-body hours days")) else { assert false; return }
+    assert near(days.x, 225.0) && near(days.y, 218.0) && near(days.w, 475.0) && near(days.h, 25.0)
+    let .Some(day0) = scene.rect_of(at("window scheduler-body hours days day-0")) else { assert false; return }
+    assert near(day0.x, 245.0) && near(day0.y, 218.0) && near(day0.h, 25.0)
+    let .Some(day0_words) = scene.rect_of(at("window scheduler-body hours days day-0 choice words")) else { assert false; return }
+    assert near(day0_words.x, 267.0)
+    let .Some(once) = scene.rect_of(at("window scheduler-body hours once")) else { assert false; return }
+    assert near(once.x, 225.0) && near(once.y, 251.0) && near(once.h, 25.0)
+    let .Some(once_words) = scene.rect_of(at("window scheduler-body hours once choice words")) else { assert false; return }
+    assert near(once_words.x, 247.0)
+    let .Some(date) = scene.rect_of(at("window scheduler-body hours date")) else { assert false; return }
+    assert near(date.x, 225.0) && near(date.y, 284.0) && near(date.w, 475.0) && near(date.h, 24.0)
+    let .Some(day) = scene.rect_of(at("window scheduler-body hours date day")) else { assert false; return }
+    assert near(day.x, 225.0) && near(day.y, 284.0) && near(day.w, 100.0) && near(day.h, 24.0)
+    let .Some(month) = scene.rect_of(at("window scheduler-body hours date month")) else { assert false; return }
+    assert near(month.x, 329.0) && near(month.w, 100.0)
+    let .Some(year) = scene.rect_of(at("window scheduler-body hours date year")) else { assert false; return }
+    assert near(year.x, 433.0) && near(year.w, 100.0)
+    let .Some(after_head) = scene.rect_of(at("window scheduler-body hours after-head")) else { assert false; return }
+    assert near(after_head.x, 225.0) && near(after_head.y, 336.0) && near(after_head.h, 21.0)
+    let .Some(after) = scene.rect_of(at("window scheduler-body hours after")) else { assert false; return }
+    assert near(after.x, 225.0) && near(after.y, 361.0) && near(after.w, 475.0) && near(after.h, 25.0)
+    let .Some(after0) = scene.rect_of(at("window scheduler-body hours after after-0")) else { assert false; return }
+    assert near(after0.x, 225.0) && near(after0.y, 361.0) && near(after0.h, 25.0)
+    let .Some(after0_words) = scene.rect_of(at("window scheduler-body hours after after-0 choice words")) else { assert false; return }
+    assert near(after0_words.x, 247.0)
+    let .Some(after_rest) = scene.rect_of(at("window scheduler-body hours after-rest")) else { assert false; return }
+    assert near(after_rest.x, 225.0) && near(after_rest.y, 394.0) && near(after_rest.h, 25.0)
+    let .Some(after3) = scene.rect_of(at("window scheduler-body hours after-rest after-3")) else { assert false; return }
+    assert near(after3.x, 225.0) && near(after3.y, 394.0) && near(after3.h, 25.0)
+    let .Some(greyed) = scene.rect_of(at("window scheduler-body hours greyed")) else { assert false; return }
+    assert near(greyed.x, 225.0) && near(greyed.y, 421.0) && near(greyed.w, 475.0) && near(greyed.h, 18.0)
+    let .Some(again) = scene.rect_of(at("window scheduler-body hours again")) else { assert false; return }
+    assert near(again.x, 225.0) && near(again.y, 451.0) && near(again.w, 475.0) && near(again.h, 42.0)
+    let .Some(again_words) = scene.rect_of(at("window scheduler-body hours again again-words words")) else { assert false; return }
+    assert again_words.h > 18.0
+    let .Some(again_box) = scene.rect_of(at("window scheduler-body hours again again-field again-box")) else { assert false; return }
+    assert near(again_box.x, 650.0) && near(again_box.y, 460.0) && near(again_box.w, 50.0) && near(again_box.h, 24.0)
+    let .Some(program_words) = scene.rect_of(at("window scheduler-body hours program-words")) else { assert false; return }
+    assert near(program_words.x, 225.0) && near(program_words.y, 501.0) && near(program_words.h, 21.0)
+    let .Some(program) = scene.rect_of(at("window scheduler-body hours program")) else { assert false; return }
+    assert near(program.x, 225.0) && near(program.y, 530.0) && near(program.w, 475.0) && near(program.h, 24.0)
+    // The footer: the question at the left, Cancel and Save at the right.
+    let .Some(foot) = scene.rect_of(at("window scheduler-foot")) else { assert false; return }
+    assert near(foot.x, 0.0) && near(foot.y, 554.0) && near(foot.w, 720.0) && near(foot.h, 64.0)
+    let .Some(help) = scene.rect_of(at("window scheduler-foot help")) else { assert false; return }
+    assert near(help.x, 20.0) && near(help.y, 574.0) && near(help.w, 24.0) && near(help.h, 24.0)
+    let .Some(cancel) = scene.rect_of(at("window scheduler-foot scheduler-cancel")) else { assert false; return }
+    assert near(cancel.x, 528.0) && near(cancel.y, 574.0) && near(cancel.w, 80.0) && near(cancel.h, 24.0)
+    let .Some(save) = scene.rect_of(at("window scheduler-foot scheduler-save")) else { assert false; return }
+    assert near(save.x, 620.0) && near(save.y, 574.0) && near(save.w, 80.0) && near(save.h, 24.0)
+    assert near(save.x + save.w, 700.0)
+    // Nothing is drawn outside the window, and each part stays inside its column.
+    for path in [
+        "window scheduler-body", "window scheduler-body queues", "window scheduler-body queues queues-head",
+        "window scheduler-body queues main-queue", "window scheduler-body queues recheck",
+        "window scheduler-body queues queue-buttons", "window scheduler-body queues queue-buttons Stop",
+        "window scheduler-body queues-edge line", "window scheduler-body hours",
+        "window scheduler-body hours what", "window scheduler-body hours only",
+        "window scheduler-body hours only switch", "window scheduler-body hours from",
+        "window scheduler-body hours from time hour", "window scheduler-body hours from time minute",
+        "window scheduler-body hours to", "window scheduler-body hours to time hour",
+        "window scheduler-body hours to time minute", "window scheduler-body hours local",
+        "window scheduler-body hours weekly", "window scheduler-body hours days",
+        "window scheduler-body hours days day-0", "window scheduler-body hours once",
+        "window scheduler-body hours date", "window scheduler-body hours date day",
+        "window scheduler-body hours date month", "window scheduler-body hours date year",
+        "window scheduler-body hours after-head", "window scheduler-body hours after",
+        "window scheduler-body hours after after-0", "window scheduler-body hours after-rest",
+        "window scheduler-body hours after-rest after-3", "window scheduler-body hours greyed",
+        "window scheduler-body hours again", "window scheduler-body hours again again-field again-box",
+        "window scheduler-body hours program-words", "window scheduler-body hours program",
+        "window scheduler-foot", "window scheduler-foot help", "window scheduler-foot scheduler-cancel",
+        "window scheduler-foot scheduler-save"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= -0.01 && r.y >= -0.01
+        assert r.x + r.w <= 720.01 && r.y + r.h <= 618.01
+    }
+    for path in [
+        "window scheduler-body queues queues-head", "window scheduler-body queues main-queue",
+        "window scheduler-body queues recheck", "window scheduler-body queues queue-buttons"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= queues.x - 0.01 && r.y >= queues.y - 0.01
+        assert r.x + r.w <= queues.x + queues.w + 0.01
+    }
+    for path in [
+        "window scheduler-body hours what", "window scheduler-body hours only",
+        "window scheduler-body hours only switch", "window scheduler-body hours from",
+        "window scheduler-body hours from time hour", "window scheduler-body hours from time minute",
+        "window scheduler-body hours to", "window scheduler-body hours to time hour",
+        "window scheduler-body hours to time minute", "window scheduler-body hours local",
+        "window scheduler-body hours weekly", "window scheduler-body hours days",
+        "window scheduler-body hours days day-0", "window scheduler-body hours once",
+        "window scheduler-body hours date", "window scheduler-body hours date day",
+        "window scheduler-body hours date month", "window scheduler-body hours date year",
+        "window scheduler-body hours after-head", "window scheduler-body hours after",
+        "window scheduler-body hours after after-0", "window scheduler-body hours after-rest",
+        "window scheduler-body hours after-rest after-3", "window scheduler-body hours greyed",
+        "window scheduler-body hours again", "window scheduler-body hours again again-field again-box",
+        "window scheduler-body hours program-words", "window scheduler-body hours program"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= hours.x - 0.01 && r.y >= hours.y - 0.01
+        assert r.x + r.w <= 700.01 && r.y + r.h <= body.y + body.h + 0.01
+    }
+}

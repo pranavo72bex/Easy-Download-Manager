@@ -1,0 +1,62 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A connector's `manifest.json`: the two pure checks on its bytes.
+
+namespace edm.core.manifest
+
+/// Whether `path` names a file inside the connector's own folder on every system:
+/// relative, `/` between its parts, no part empty, `.` or `..`, and no `\`, `:` or NUL.
+pub fn is_inside(path: Vec<u8>) -> bool {
+    let len = 0u64
+    let dots = 0u64
+    for i in 0..path.len() {
+        let b = path[i].to_u64()
+        if b == 0 || b == 92 || b == 58 {
+            return false
+        }
+        if b == 47 {
+            if len == 0 || (len == dots && len <= 2) {
+                return false
+            }
+            len = 0
+            dots = 0
+        } else {
+            len = len + 1
+            if b == 46 {
+                dots = dots + 1
+            }
+        }
+    }
+    !(len == 0 || (len == dots && len <= 2))
+}
+
+/// Whether `id` can be a connector's ID, which is also its folder's name: 3 to 64 of
+/// `a-z`, `0-9`, `-` and `.`, with a `.` inside and every part beginning and ending
+/// in a letter or digit.
+pub fn is_id(id: Vec<u8>) -> bool {
+    if id.len() < 3 || id.len() > 64 {
+        return false
+    }
+    let before = 46u64
+    let dotted = false
+    for i in 0..id.len() {
+        let b = id[i].to_u64()
+        let ok = false
+        if (b >= 97 && b <= 122) || (b >= 48 && b <= 57) {
+            ok = true
+        } else if b == 45 && before != 46 {
+            ok = true
+        } else if b == 46 && before != 46 && before != 45 {
+            dotted = true
+            ok = true
+        }
+        if !ok {
+            return false
+        }
+        before = b
+    }
+    dotted && before != 46 && before != 45
+}

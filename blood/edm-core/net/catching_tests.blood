@@ -1,0 +1,35 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for catching rules, ported from `crates/edm-protocol/src/catching.rs`.
+
+namespace edm.core.catching_tests
+
+test "browser named" {
+    assert edm.core.catching.browser_named(Vec.new<str>(), false) == "Chromium"
+    assert edm.core.catching.browser_named(Vec.new<str>(), true) == "Firefox"
+}
+
+test "host of url" {
+    assert edm.core.catching.host_of("https://Example.COM:8080/path") == "example.com"
+    assert edm.core.catching.host_of("http://user:pass@host.example.com/path") == "host.example.com"
+    assert edm.core.catching.host_of("not-a-url") == ""
+}
+
+test "extension of name" {
+    assert edm.core.catching.extension_of("file.PDF") == Option.Some("pdf")
+    assert edm.core.catching.extension_of("noext") == Option.None
+    assert edm.core.catching.extension_of(".hidden") == Option.None
+}
+
+test "extension for mime" {
+    assert edm.core.catching.extension_for_mime("application/pdf") == Option.Some("pdf")
+    assert edm.core.catching.extension_for_mime("video/mp4; charset=utf-8") == Option.Some("mp4")
+    assert edm.core.catching.extension_for_mime("unknown/type") == Option.None
+}
+
+test "a bracket never shut is still not part of the host" {
+    assert edm.core.catching.host_of("http://[::1/a") == "::1"
+}

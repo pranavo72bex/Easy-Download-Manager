@@ -1,0 +1,75 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What EDM asks of the Mac: a file opened, shown in Finder or put in the Trash, and the
+//! clipboard's link (`crates/edm-shell/src/shell/open.rs`, `app/links.rs` and
+//! `crates/edm-desktop-base/src/view/programs.rs`). A path is always an argument of its own,
+//! never part of a shell's line.
+
+namespace edm.engine
+
+const NO_FILE: str = "that file is no longer where EDM saved it"
+
+/// The endings of files the system runs or installs when they are opened.
+const RUNNABLE: [str; 20] = ["exe", "msi", "scr", "lnk", "com", "bat", "cmd", "ps1", "vbs", "js", "jse", "wsf", "hta", "apk", "dmg", "pkg", "jar", "sh", "command", "app"]
+
+/// Whether the file `name` would run when opened, read without the marks that turn text round,
+/// which can hide an ending.
+pub fn runs(name: str) -> bool {
+    let read = name.clone()
+    for mark in ["\u{200e}", "\u{200f}", "\u{202a}", "\u{202b}", "\u{202c}", "\u{202d}", "\u{202e}", "\u{2066}", "\u{2067}", "\u{2068}", "\u{2069}"] { read = read.replace(mark, "") }
+    let parts = read.split(".")
+    parts.len() > 1u64 && RUNNABLE.to_vec().contains(std.text.ascii_lower_str(parts[parts.len() - 1u64]))
+}
+
+/// The name of the file at `path`.
+priv fn named(path: str) -> str {
+    let parts = path.split("/")
+    parts[parts.len() - 1u64].clone()
+}
+
+/// What Open asks before it opens a program.
+pub fn open_asked(row: std.json.Value) -> str {
+    let says = "${named(row_word(row, "path"))} is a program: it runs with everything you can do on this computer. Open it only if you trust the site it came from."
+    "${question("Open a program?", [says].to_vec(), "Cancel", "Open")}\ncareful\t1"
+}
+
+/// The first word of `text`, if it is a link.
+pub fn link_in(text: str) -> str {
+    let words = std.text.split_whitespace(text)
+    if words.is_empty() { return "" }
+    let lower = std.text.ascii_lower_str(words[0])
+    for scheme in ["http://", "https://", "ftp://", "ftps://", "dav://", "davs://", "webdav://", "webdavs://", "magnet:?"] {
+        if lower.starts_with(scheme) { return words[0].clone() }
+    }
+    ""
+}
+
+/// Runs one of the Mac's own programs; what it wrote, or none where it did not go well.
+priv fn mac(program: str, args: Vec<str>) -> Option<str> needs { std.sys.Process } {
+    let ask = std.sys.command(program)
+    for arg in args { std.sys.arg(mut ask, arg) }
+    // A program that hangs would hold the window.
+    ask.timeout_ns = 10000000000u64
+    let went = std.sys.Process.run_status(ask) ?? return .None
+    if went.status == (std.sys.Exit.Code { code: 0u8 }) { .Some(went.stdout) } else { .None }
+}
+
+priv fn is_file(path: str) -> bool needs { std.sys.Fs } {
+    let stat = std.sys.Fs.stat(path) ?? return false
+    path.starts_with("/") && stat.kind == std.sys.FileKind.File
+}
+
+/// Opens the file at `path`, or shows it in Finder; what to say where that was not done.
+priv fn opened(path: str, showing: bool) -> str needs { std.sys.Fs, std.sys.Process } {
+    // Only a full path: `open` would read a word that starts with "-" as an order.
+    if !path.starts_with("/") || !(std.sys.Fs.exists(path) ?? false) { return NO_FILE.clone() }
+    let args = if showing { ["-R", path.clone()].to_vec() } else { [path.clone()].to_vec() }
+    if mac("/usr/bin/open", args) is .Some(_) { "" } else { "the Mac could not open it" }
+}
+
+priv fn trashed(path: str) -> bool needs { std.sys.Fs, std.sys.Process } {
+    is_file(path) && mac("/usr/bin/trash", ["-s", path.clone()].to_vec()) is .Some(_)
+}

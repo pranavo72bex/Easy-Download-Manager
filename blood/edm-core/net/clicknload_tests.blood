@@ -1,0 +1,41 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.clicknload_tests
+
+test "a plain key returns its 32 lower-case hex letters" {
+    let said = edm.core.clicknload.key_of("function f(){ return '00112233445566778899aabbccddeeff';}")
+    assert said == "00112233445566778899aabbccddeeff"
+}
+
+test "a key that is a script to run is refused" {
+    let said = edm.core.clicknload.key_of("function f(){ return k();}")
+    assert said == "!the key is not a plain function"
+}
+
+test "a key of the wrong size is refused" {
+    let said = edm.core.clicknload.key_of("function f(){ return 'abcd';}")
+    assert said == "!the key is not sixteen bytes"
+}
+
+test "a key that is not hex is refused" {
+    let said = edm.core.clicknload.key_of("function f(){ return 'zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz';}")
+    assert said == "!the key is not in hex"
+}
+
+test "an upper-case key becomes lower-case hex" {
+    let said = edm.core.clicknload.key_of("function f(){ return 'AABBCCDDEEFF00112233445566778899';}")
+    assert said == "aabbccddeeff00112233445566778899"
+}
+
+test "a plus sign in a hex pair is accepted" {
+    let said = edm.core.clicknload.key_of("function f(){ return '+0112233445566778899aabbccddeeff';}")
+    assert said == "00112233445566778899aabbccddeeff"
+}
+
+test "no return word is refused" {
+    let said = edm.core.clicknload.key_of("function f(){ '00112233445566778899aabbccddeeff' }")
+    assert said == "!the key is not a plain function"
+}

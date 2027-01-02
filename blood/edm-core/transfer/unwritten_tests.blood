@@ -1,0 +1,21 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests ported from `an_attempt_counts_what_it_read_and_did_not_write`
+//! in `crates/edm-core/src/download/unwritten.rs`.
+
+namespace edm.core.unwritten_tests
+
+test "an attempt counts what it read and did not write" {
+    assert edm.core.unwritten.left_unwritten(1 << 20, 1 << 20, 0) == 0
+    // The 64 bytes before the range, set aside for the check of its seam.
+    assert edm.core.unwritten.left_unwritten(64 + 4096, 4096, 0) == 64
+    // 3 KiB past the range's end: dropped, or read on into the range after it.
+    assert edm.core.unwritten.left_unwritten(4096 + 3072, 4096, 0) == 3072
+    assert edm.core.unwritten.left_unwritten(4096 + 3072, 4096, 3072) == 0
+    // A chunk in hand when the attempt stopped, written nowhere.
+    assert edm.core.unwritten.left_unwritten(16 << 10, 0, 0) == 16 << 10
+    assert edm.core.unwritten.left_unwritten(0, 10, std.u64.MAX) == 0
+}

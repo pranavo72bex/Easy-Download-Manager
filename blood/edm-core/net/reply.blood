@@ -1,0 +1,111 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! What the host answers: replies, the host's hello, and a frame that could not be read.
+//! Pure rules ported from `crates/edm-protocol/src/reply.rs`.
+//! NOTE: to_frame/from_frame use serde_json::Value and are ported separately in lib.rs.
+
+namespace edm.core.reply
+
+/// The oldest protocol version still read.
+pub const OLDEST_PROTOCOL: u64 = 1
+
+/// The newest protocol version this side reads.
+pub const PROTOCOL_VERSION: u64 = 2
+
+/// The first version whose host judges a caught download.
+pub const JUDGES_PAGES_SINCE: u64 = 2
+
+/// The app's answer to host hello.
+@derive(Eq, Show)
+pub struct Hello {
+    /// The app's version, such as "0.8.4".
+    pub engine_version: str,
+    /// The newest protocol version the app reads.
+    pub protocol: Option<u64>,
+    /// Whether the app takes a newer address of a stream it was handed.
+    pub renews: bool,
+    /// What the app can do, by the names in [`feature`].
+    pub features: Vec<str>,
+}
+
+/// Whether the app said it can do `name` (one of [`feature`]).
+pub fn has(hello: Hello, name: str) -> bool {
+    for f in hello.features {
+        if f == name { return true }
+    }
+    false
+}
+
+/// Whether the app takes a newer address of a stream it was handed, said either way.
+pub fn takes_renewals(hello: Hello) -> bool {
+    hello.renews || has(hello, "renews")
+}
+
+/// The newest protocol version the app reads.
+pub fn protocol(hello: Hello) -> u64 {
+    hello.protocol.unwrap_or(OLDEST_PROTOCOL)
+}
+
+/// Whether the app refuses a sign-in page served to it in place of a
+/// file the browser is downloading — without which a download the
+/// browser holds must not be handed to it, since the browser's copy is
+/// erased once the app has taken it.
+pub fn judges_pages(hello: Hello) -> bool {
+    protocol(hello) >= JUDGES_PAGES_SINCE
+}
+
+/// Why the app did not take a download.
+@derive(Eq, Show)
+pub struct Failure {
+    /// The reason, in words a person reads in the extension's log.
+    pub message: str,
+}
+
+/// Why a frame was not read.
+@derive(Eq, Show)
+pub enum Unreadable {
+    /// Another protocol version, or none.
+    Version(Option<u64>),
+    /// The right version, but not a message this side knows.
+    Shape(str),
+}
+
+/// A refusal, in the one shape every refusal takes.
+pub fn failed(id: str, message: str) -> Reply {
+    .Failed {
+        id: id.clone(),
+        failure: Option.Some(Failure { message: message.clone() }),
+        notice: Option.None,
+    }
+}
+
+/// A hand-off taken, `shown` where the app's own window comes forward to ask about it.
+pub fn started(id: str, shown: bool) -> Reply {
+    .Started {
+        id: id.clone(),
+        shown: shown,
+        notice: Option.None,
+    }
+}
+
+/// What the host answers.
+@derive(Eq, Show)
+pub enum Reply {
+    /// The app is there: its version, and what it can do.
+    Hello(Hello),
+    /// A hand-off taken.
+    Started {
+        id: str,
+        shown: bool,
+        notice: Option<str>,
+    },
+    /// A refusal.
+    Failed {
+        id: str,
+        failure: Option<Failure>,
+        notice: Option<str>,
+    },
+}

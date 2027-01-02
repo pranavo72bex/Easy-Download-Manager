@@ -1,0 +1,25 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+namespace edm.core.popup_tests
+
+test "is_known for open with id" {
+    assert edm.core.popup.is_known("open", Option.Some(1u64))
+}
+
+test "is_known for clear-finished without id" {
+    assert edm.core.popup.is_known("clear-finished", Option.None)
+}
+
+test "is_known rejects unknown does" {
+    assert !edm.core.popup.is_known("unknown", Option.Some(1u64))
+}
+
+test "is_known rejects open without id" {
+    assert !edm.core.popup.is_known("open", Option.None)
+}
+
+test "is_known rejects clear-finished with id" {
+    assert !edm.core.popup.is_known("clear-finished", Option.Some(1u64))
+}

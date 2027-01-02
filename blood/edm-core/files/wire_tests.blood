@@ -1,0 +1,20 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for wire, ported from `crates/edm-connector/src/wire.rs`.
+
+namespace edm.core.wire_tests
+
+test "varint small" {
+    assert edm.core.wire.varint(Vec.new<u8>()) == Option.None
+    let b = Vec.new<u8>()
+    b.push(1u8)
+    assert edm.core.wire.varint(b) == Option.Some((1u64, 1u64))
+}
+
+test "varint round trip" {
+    let b = edm.core.wire.put_varint(Vec.new<u8>(), 300u64)
+    assert edm.core.wire.varint(b) == Option.Some((300u64, 2u64))
+}

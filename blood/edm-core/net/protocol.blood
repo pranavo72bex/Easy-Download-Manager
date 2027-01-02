@@ -1,0 +1,177 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Protocol constants and pure rules from `crates/edm-protocol/src/lib.rs`.
+
+namespace edm.core.protocol
+
+/// The newest version this side reads and writes.
+pub const PROTOCOL_VERSION: u64 = 2
+
+/// The oldest version still read.
+pub const OLDEST_PROTOCOL: u64 = 1
+
+/// The first version whose host judges a caught download.
+pub const JUDGES_PAGES_SINCE: u64 = 2
+
+/// The longest the host spends asking a server about a caught download.
+pub const PROBE_WITHIN_MS: u64 = 16000
+
+/// Kept back from the extension's deadline for filing the download.
+pub const ANSWER_MARGIN_MS: u64 = 2000
+
+/// How long the host may still spend on a hand-off whose answer is due by
+/// `deadline`, or None when it is too late.
+pub fn time_left(now_ms: u64, deadline: Option<u64>) -> Option<u64> {
+    match deadline {
+        .None => Option.Some(PROBE_WITHIN_MS)
+        .Some(by) => {
+            if by < now_ms { return Option.None }
+            let left = by - now_ms
+            if left < ANSWER_MARGIN_MS { return Option.None }
+            let remaining = left - ANSWER_MARGIN_MS
+            if remaining == 0 { return Option.None }
+            if remaining > PROBE_WITHIN_MS { Option.Some(PROBE_WITHIN_MS) } else { Option.Some(remaining) }
+        }
+    }
+}
+
+/// Whether what EDM was served is a page standing in for the file.
+pub fn page_instead_of_file(browser_mime: str, url: str, served: str) -> bool {
+    if !is_page(served) { return false }
+    if !edm.core.space.trim(browser_mime).is_empty() {
+        return !is_page(browser_mime)
+    }
+    // Names that are pages, or scripts that usually answer with one.
+    let ext = extension_of(base_name(path_of(url)))
+    match ext {
+        .Some(e) => {
+            let pages = ["html", "htm", "xhtml", "shtml", "php", "asp", "aspx", "jsp", "cgi", "pl"]
+            for p in pages {
+                if e == p { return false }
+            }
+            true
+        }
+        .None => false
+    }
+}
+
+priv fn is_page(mime: str) -> bool {
+    let semi = mime.len()
+    for i in 0..mime.len() {
+        if mime.byte(i) == 59 { semi = i; break }
+    }
+    let essence = ascii_lower(edm.core.space.trim(mime[0..semi].clone()))
+    essence == "text/html" || essence == "application/xhtml+xml"
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+priv fn path_of(url: str) -> str {
+    let rest = if url.contains("://") {
+        // find ://
+        let pos = url.len()
+        for i in 0..url.len() {
+            if i + 2 < url.len() && url.byte(i) == 58 && url.byte(i + 1) == 47 && url.byte(i + 2) == 47 {
+                pos = i + 3
+                break
+            }
+        }
+        url[pos..].clone()
+    } else {
+        url.clone()
+    }
+    // strip query/fragment
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 63 || b == 35 { end = i; break }
+    }
+    let rest = rest[0..end].clone()
+    // find first /
+    let slash = rest.len()
+    let found = for i in 0..rest.len() {
+        if rest.byte(i) == 47 { slash = i; break true }
+    } else { false }
+    if found { rest[slash..].clone() } else { "" }
+}
+
+priv fn base_name(path: str) -> str {
+    // rsplit on / or \
+    let last = 0u64
+    let found = false
+    for i in 0..path.len() {
+        let b = path.byte(i)
+        if b == 47 || b == 92 { last = i + 1; found = true }
+    }
+    if found { path[last..].clone() } else { path.clone() }
+}
+
+priv fn extension_of(name: str) -> Option<str> {
+    // rsplit_once('.')
+    let dot: Option<u64> = Option.None
+    for i in 0..name.len() {
+        if name.byte(i) == 46 { dot = Option.Some(i) }
+    }
+    let d = match dot {
+        .Some(p) => p
+        .None => return Option.None
+    }
+    let stem = name[0..d].clone()
+    let ext = name[d + 1..].clone()
+    if stem.is_empty() || ext.is_empty() || ext.len() > 9 { return Option.None }
+    for i in 0..ext.len() {
+        let b = ext.byte(i)
+        if !(b >= 48 && b <= 57) && !(b >= 65 && b <= 90) && !(b >= 97 && b <= 122) {
+            return Option.None
+        }
+    }
+    Option.Some(ascii_lower(ext))
+}
+
+/// Feature constants
+pub const FEATURE_RENEWS: str = "renews"
+pub const FEATURE_MENUS: str = "menus"
+pub const FEATURE_JUDGES_CATCH: str = "judges-catch"
+pub const FEATURE_SAYS: str = "says"
+pub const FEATURE_LISTS_STREAMS: str = "lists-streams"
+pub const FEATURE_LISTS_DOWNLOADS: str = "lists-downloads"
+pub const FEATURE_ACTS_ON_DOWNLOADS: str = "acts-on-downloads"
+pub const FEATURE_KEEPS_NO_RECORD: str = "keeps-no-record"
+pub const FEATURE_READS_ANY_REPLY: str = "reads-any-reply"
+pub const FEATURE_JUDGES_PAGES: str = "judges-pages"
+
+/// Kind constants
+pub const KIND_HELLO: str = "engine.hello"
+pub const KIND_SETTINGS: str = "settings.get"
+pub const KIND_START: str = "download.start"
+pub const KIND_STARTED: str = "download.started"
+pub const KIND_FAILED: str = "download.failed"
+pub const KIND_SHOW: str = "app.show"
+pub const KIND_JUDGE: str = "catch.judge"
+pub const KIND_JUDGED: str = "catch.judged"
+pub const KIND_MENU_CLICKED: str = "menu.clicked"
+pub const KIND_STREAMS: str = "media.streams"
+pub const KIND_DOWNLOADS: str = "downloads.list"
+pub const KIND_ACT: str = "downloads.act"
+pub const KIND_ACTED: str = "downloads.acted"
+pub const KIND_FORMATS: str = "media.formats"
+
+/// Menu does constants
+pub const MENU_DOES_LINK: str = "link"
+pub const MENU_DOES_MEDIA: str = "media"
+pub const MENU_DOES_ALL_LINKS: str = "all-links"
+pub const MENU_DOES_SELECTED_LINKS: str = "selected-links"
+pub const MENU_DOES_APP: str = "app"

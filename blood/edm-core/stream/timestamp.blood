@@ -1,0 +1,89 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A WebVTT timestamp, `hh:mm:ss.ttt` or `mm:ss.ttt`, in milliseconds.
+
+namespace edm.core.timestamp
+
+priv fn first_mark(s: str) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == 46 || s.byte(i) == 44 {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+priv fn parse_u64(s: str) -> Option<u64> {
+    let v = std.num.parse_u64(s) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    Option.Some(v)
+}
+
+pub fn timestamp(text: str) -> Option<u64> {
+    let trimmed = edm.core.space.trim(text)
+    // split on whichever of '.' or ',' comes first
+    let sep = first_mark(trimmed) ?? return Option.None
+    let clock = trimmed[0..sep].clone()
+    let millis_str = trimmed[sep + 1..].clone()
+    let millis_len = if millis_str.len() > 3 { 3u64 } else { millis_str.len() }
+    if !millis_str.is_char_boundary(millis_len) {
+        return Option.None
+    }
+    let millis = match parse_u64(millis_str[0..millis_len].clone()) {
+        .Some(v) => v
+        .None => return Option.None
+    }
+    // parse clock parts
+    let parts: Vec<str> = Vec.new<str>()
+    let cur = ""
+    for c in clock.chars() {
+        if c == 58 {
+            parts.push(cur)
+            cur = ""
+        } else {
+            std.text.push_char(mut cur, std.text.Char(c))
+        }
+    }
+    parts.push(cur)
+    let h = 0u64
+    let m = 0u64
+    let s = 0u64
+    if parts.len() == 3 {
+        h = match parse_u64(parts[0]) {
+            .Some(v) => v
+            .None => return Option.None
+        }
+        m = match parse_u64(parts[1]) {
+            .Some(v) => v
+            .None => return Option.None
+        }
+        s = match parse_u64(parts[2]) {
+            .Some(v) => v
+            .None => return Option.None
+        }
+    } else if parts.len() == 2 {
+        m = match parse_u64(parts[0]) {
+            .Some(v) => v
+            .None => return Option.None
+        }
+        s = match parse_u64(parts[1]) {
+            .Some(v) => v
+            .None => return Option.None
+        }
+    } else {
+        return Option.None
+    }
+    // compute with overflow checks
+    let total = h.checked_mul(60) ?? return Option.None
+    let total = total.checked_add(m) ?? return Option.None
+    let total = total.checked_mul(60) ?? return Option.None
+    let total = total.checked_add(s) ?? return Option.None
+    let total = total.checked_mul(1000) ?? return Option.None
+    let total = total.checked_add(millis) ?? return Option.None
+    Option.Some(total)
+}

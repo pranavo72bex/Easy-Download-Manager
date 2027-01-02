@@ -1,0 +1,81 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+/// The add-to-browser bar at a phone's width, from GPUI's `window/bars.rs`.
+pub fn browser_hint(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
+    let words = v.style(ui.Style { color: .Some(p.text), font: ui.Font.sized(TEXT, ui.FACE_REGULAR) })
+    let edge = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0, bg: .Some(p.body) })
+    v.row("browser-bar", ui.Box { h: .Fixed(35.0), gap: 8.0, align: .Center, pad: ui.Insets { left: 12.0, right: 12.0, top: 6.0, bottom: 6.0 } }) { mut v =>
+        v.row("browser-mark", ui.Box { w: .Fixed(16.0), h: .Fixed(24.0), align: .Center, justify: .Center }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.DOT, 16.0, p.accent, 3.2)
+        }
+        v.row("browser-words", ui.Box { w: .Fixed(71.0), h: .Fixed(21.0), align: .Center }) { mut v =>
+            v.text("words", "Add EDM to your browser:", words)
+        }
+        v.row("browser-get", ui.Box { w: .Fixed(130.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+            v.text("words", "Get extension", words)
+        }
+        v.spacer("browser-room", .Fill, .Fixed(1.0))
+        v.row("browser-not", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+            v.text("words", "Not now", words)
+        }
+    }
+}
+
+/// The add-to-browser bar in a wide window content column, wrapping as GPUI's
+/// `window/bars.rs` does at 600 and 840 points.
+pub fn browser_hint_wide(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, room: f32) {
+    let words = v.style(ui.Style { color: .Some(p.text), font: ui.Font.sized(TEXT, ui.FACE_REGULAR) })
+    let edge = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0, bg: .Some(p.body) })
+    let three = room < 500.0
+    let height = if three { 100.0 } else { 68.0 }
+    v.row("browser-bar", ui.Box { h: .Fixed(height), gap: 8.0, align: .Start, pad: ui.Insets { left: 12.0, right: 12.0, top: 6.0, bottom: 6.0 } }) { mut v =>
+        v.row("browser-mark", ui.Box { w: .Fixed(16.0), h: .Fixed(24.0), align: .Center, justify: .Center }) { mut v =>
+            edm.ui.icon.draw(mut v, "picture", edm.ui.icon.DOT, 16.0, p.accent, 3.2)
+        }
+        v.col("browser-lines", ui.Box { w: .Fill, gap: 8.0, align: .Start }) { mut v =>
+            v.row("browser-line-1", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
+                v.row("browser-words", ui.Box { w: .Fixed(188.0), h: .Fixed(21.0), align: .Center }) { mut v =>
+                    v.text("words", "Add EDM to your browser:", words)
+                }
+                v.row("browser-edge", ui.Box { w: .Fixed(138.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+                    v.text("words", "Microsoft Edge", words)
+                }
+                if !three {
+                    v.row("browser-firefox", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+                        v.text("words", "Firefox", words)
+                    }
+                }
+            }
+            if three {
+                v.row("browser-line-2", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
+                    v.row("browser-firefox", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+                        v.text("words", "Firefox", words)
+                    }
+                    v.row("browser-chrome", ui.Box { w: .Fixed(161.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+                        v.text("words", "Chrome and others", words)
+                    }
+                }
+                v.row("browser-line-3", ui.Box { h: .Fixed(24.0), align: .Center }) { mut v =>
+                    v.row("browser-not", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+                        v.text("words", "Not now", words)
+                    }
+                }
+            } else {
+                v.row("browser-line-2", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
+                    v.row("browser-chrome", ui.Box { w: .Fixed(161.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+                        v.text("words", "Chrome and others", words)
+                    }
+                    v.spacer("browser-room", .Fill, .Fixed(1.0))
+                    v.row("browser-not", ui.Box { w: .Fixed(83.0), h: .Fixed(24.0), style: edge, align: .Center, justify: .Center }) { mut v =>
+                        v.text("words", "Not now", words)
+                    }
+                }
+            }
+        }
+    }
+}

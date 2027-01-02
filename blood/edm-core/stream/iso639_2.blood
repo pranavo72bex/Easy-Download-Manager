@@ -1,0 +1,91 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The ISO 639-2 code an MP4 or WebM names a language by.
+
+namespace edm.core.iso639_2
+
+pub fn iso639_2(language: str) -> [u8; 3] {
+    let base = language.clone()
+    let cut = base.len()
+    for i in 0..base.len() {
+        if base.byte(i) == 45 || base.byte(i) == 95 {
+            cut = i
+            break
+        }
+    }
+    base = base[0..cut].clone()
+    let lower = ""
+    for c in base.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut lower, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut lower, std.text.Char(c))
+        }
+    }
+    base = lower
+    if base.len() == 3 {
+        let all_lower = true
+        for i in 0..base.len() {
+            let b = base.byte(i)
+            if b < 97 || b > 122 { all_lower = false }
+        }
+        if all_lower {
+            return [base.byte(0), base.byte(1), base.byte(2)]
+        }
+    }
+    // lookup
+    let c0 = 117u8  // 'u'
+    let c1 = 110u8  // 'n'
+    let c2 = 100u8  // 'd'
+    if base == "en" { c0 = 101; c1 = 110; c2 = 103 }
+    else if base == "es" { c0 = 115; c1 = 112; c2 = 97 }
+    else if base == "fr" { c0 = 102; c1 = 114; c2 = 97 }
+    else if base == "de" { c0 = 100; c1 = 101; c2 = 117 }
+    else if base == "it" { c0 = 105; c1 = 116; c2 = 97 }
+    else if base == "pt" { c0 = 112; c1 = 111; c2 = 114 }
+    else if base == "ru" { c0 = 114; c1 = 117; c2 = 115 }
+    else if base == "ja" { c0 = 106; c1 = 112; c2 = 110 }
+    else if base == "ko" { c0 = 107; c1 = 111; c2 = 114 }
+    else if base == "zh" { c0 = 122; c1 = 104; c2 = 111 }
+    else if base == "ar" { c0 = 97; c1 = 114; c2 = 97 }
+    else if base == "hi" { c0 = 104; c1 = 105; c2 = 110 }
+    else if base == "bn" { c0 = 98; c1 = 101; c2 = 110 }
+    else if base == "pa" { c0 = 112; c1 = 97; c2 = 110 }
+    else if base == "ur" { c0 = 117; c1 = 114; c2 = 100 }
+    else if base == "id" { c0 = 105; c1 = 110; c2 = 100 }
+    else if base == "ms" { c0 = 109; c1 = 115; c2 = 97 }
+    else if base == "tr" { c0 = 116; c1 = 117; c2 = 114 }
+    else if base == "vi" { c0 = 118; c1 = 105; c2 = 101 }
+    else if base == "th" { c0 = 116; c1 = 104; c2 = 97 }
+    else if base == "nl" { c0 = 110; c1 = 108; c2 = 100 }
+    else if base == "pl" { c0 = 112; c1 = 111; c2 = 108 }
+    else if base == "uk" { c0 = 117; c1 = 107; c2 = 114 }
+    else if base == "cs" { c0 = 99; c1 = 101; c2 = 115 }
+    else if base == "sk" { c0 = 115; c1 = 108; c2 = 107 }
+    else if base == "sv" { c0 = 115; c1 = 119; c2 = 101 }
+    else if base == "da" { c0 = 100; c1 = 97; c2 = 110 }
+    else if base == "no" { c0 = 110; c1 = 111; c2 = 114 }
+    else if base == "nb" { c0 = 110; c1 = 111; c2 = 98 }
+    else if base == "fi" { c0 = 102; c1 = 105; c2 = 110 }
+    else if base == "el" { c0 = 101; c1 = 108; c2 = 108 }
+    else if base == "he" || base == "iw" { c0 = 104; c1 = 101; c2 = 98 }
+    else if base == "hu" { c0 = 104; c1 = 117; c2 = 110 }
+    else if base == "ro" { c0 = 114; c1 = 111; c2 = 110 }
+    else if base == "bg" { c0 = 98; c1 = 117; c2 = 108 }
+    else if base == "hr" { c0 = 104; c1 = 114; c2 = 118 }
+    else if base == "sr" { c0 = 115; c1 = 114; c2 = 112 }
+    else if base == "sl" { c0 = 115; c1 = 108; c2 = 118 }
+    else if base == "lt" { c0 = 108; c1 = 105; c2 = 116 }
+    else if base == "lv" { c0 = 108; c1 = 97; c2 = 118 }
+    else if base == "et" { c0 = 101; c1 = 115; c2 = 116 }
+    else if base == "fa" { c0 = 102; c1 = 97; c2 = 115 }
+    else if base == "ta" { c0 = 116; c1 = 97; c2 = 109 }
+    else if base == "te" { c0 = 116; c1 = 101; c2 = 108 }
+    else if base == "ne" { c0 = 110; c1 = 101; c2 = 112 }
+    else if base == "fil" { c0 = 102; c1 = 105; c2 = 108 }
+    else if base == "ca" { c0 = 99; c1 = 97; c2 = 116 }
+    [c0, c1, c2]
+}

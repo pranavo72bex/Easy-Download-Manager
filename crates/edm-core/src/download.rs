@@ -49,10 +49,12 @@ mod page_stream;
 mod per_site;
 mod ranged;
 pub(crate) mod same;
+#[cfg(test)]
+pub(crate) use files::{ledger_done_in_rust, ledger_text_in_rust};
 mod sidecar;
 mod space;
 mod types;
-mod unwritten;
+pub(crate) mod unwritten;
 
 pub(crate) use assemble::*;
 use fetch::fetch_reporting;

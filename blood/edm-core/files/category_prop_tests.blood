@@ -1,0 +1,37 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.category_prop_tests
+
+test "by_name does not crash on arbitrary text" {
+    verify.property(seed: 1, trials: 100) { mut t =>
+        let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "_", "-"]
+        let filename = ""
+        for _ in 0..t.pick(30) { filename.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.category.by_name(filename)
+        true
+    }
+}
+
+test "one_folder does not crash on arbitrary text" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "/", ":", "*", "?", "\"", "<", ">", "|", " "]
+        let name = ""
+        for _ in 0..t.pick(20) { name.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.category.one_folder(name)
+        true
+    }
+}
+
+test "any text at all is handled" (seed: u64, mut t: std.Tape) {
+    let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "/", " ", ":", "*", "?", "\"", "<", ">", "|", "é"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.category.extension_of(text)
+    let _ = edm.core.category.by_name(text)
+    let _ = edm.core.category.one_folder(text)
+    let _ = edm.core.category.host_of(text)
+    assert true
+}

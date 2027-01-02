@@ -1,0 +1,95 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for reply rules, ported from `crates/edm-protocol/src/reply.rs`.
+
+namespace edm.core.reply_tests
+
+test "a hello says which features it has" {
+    let hello = edm.core.reply.Hello {
+        engine_version: "1.0",
+        protocol: Option.Some(2u64),
+        renews: false,
+        features: ["renews"],
+    }
+    assert edm.core.reply.has(hello, "renews")
+    assert !edm.core.reply.has(hello, "other")
+}
+
+test "a hello takes renewals either way" {
+    let old = edm.core.reply.Hello {
+        engine_version: "0.8.7",
+        protocol: Option.Some(2u64),
+        renews: false,
+        features: [],
+    }
+    assert !edm.core.reply.takes_renewals(old)
+    let new = edm.core.reply.Hello {
+        engine_version: "0.8.8",
+        protocol: Option.Some(2u64),
+        renews: true,
+        features: [],
+    }
+    assert edm.core.reply.takes_renewals(new)
+}
+
+test "a hello reads its protocol with a default" {
+    let h = edm.core.reply.Hello {
+        engine_version: "1.0",
+        protocol: Option.None,
+        renews: false,
+        features: [],
+    }
+    assert edm.core.reply.protocol(h) == 1u64
+    let h2 = edm.core.reply.Hello {
+        engine_version: "1.0",
+        protocol: Option.Some(2u64),
+        renews: false,
+        features: [],
+    }
+    assert edm.core.reply.protocol(h2) == 2u64
+}
+
+test "a hello judges pages from its protocol" {
+    let h = edm.core.reply.Hello {
+        engine_version: "1.0",
+        protocol: Option.Some(1u64),
+        renews: false,
+        features: [],
+    }
+    assert !edm.core.reply.judges_pages(h)
+    let h2 = edm.core.reply.Hello {
+        engine_version: "1.0",
+        protocol: Option.Some(2u64),
+        renews: false,
+        features: [],
+    }
+    assert edm.core.reply.judges_pages(h2)
+}
+
+test "failed makes a refusal" {
+    let r = edm.core.reply.failed("a", "no")
+    match r {
+        .Failed { id, failure, notice } => {
+            assert id == "a"
+            let f = failure.unwrap_or(edm.core.reply.Failure { message: "" })
+            assert f.message == "no"
+            assert notice.is_none()
+        }
+        _ => { assert false; return }
+    }
+}
+
+test "started makes a hand-off" {
+    let r = edm.core.reply.started("s", true)
+    match r {
+        .Started { id, shown, notice } => {
+            assert id == "s"
+            assert shown
+            assert notice.is_none()
+        }
+        _ => { assert false; return }
+    }
+}

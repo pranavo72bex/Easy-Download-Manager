@@ -1,0 +1,715 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Adaptive streams: reading HLS manifest tags, picking a rendition and
+//! checking what a stream needs. The pure rules from
+//! `crates/edm-core/src/stream.rs`, `stream/master.rs` and `stream/tags.rs`.
+//! Address resolution and fetching stay with the effects layer.
+
+namespace edm.core.stream
+
+/// What a manifest URL turns out to be.
+@derive(Copy, Eq, Show)
+pub enum Kind {
+    /// An HLS playlist (`.m3u8`).
+    Hls
+    /// A DASH manifest (`.mpd`).
+    Dash
+}
+
+/// The quality a person asked for.
+@derive(Copy, Eq, Show)
+pub enum Quality {
+    /// The tallest on offer.
+    Best
+    /// The tallest at or below this height.
+    UpTo(u32)
+    /// The smallest stream carrying no picture.
+    Audio
+}
+
+/// The word a quality is named by in settings and hand-offs.
+pub fn Quality.word(this: Quality) -> str {
+    match this {
+        .Best => "best"
+        .Audio => "audio"
+        .UpTo(h) => "${h}"
+    }
+}
+
+/// The AES-128 key every segment of a playlist needs.
+@derive(Eq, Show)
+pub struct Key {
+    /// Where the key is fetched from.
+    pub uri: str
+    /// The playlist's own IV, where it declared one. Hex, `0x` optional.
+    pub iv: Option<str>
+    /// SAMPLE-AES: the samples inside the segment are scrambled.
+    pub sample: bool
+}
+
+/// One rendition a master playlist offers.
+@derive(Eq, Show)
+pub struct Variant {
+    /// The playlist of this rendition.
+    pub url: str
+    /// The picture's shorter side; 0 where the playlist did not say.
+    pub height: u32
+    /// Bits per second the rendition needs.
+    pub bandwidth: u64
+    /// The audio group it plays with (`AUDIO=`), where its sound is listed apart.
+    pub audio: Option<str>
+    /// Its codecs (`CODECS=`), as written.
+    pub codecs: Option<str>
+    /// The subtitle group it plays with (`SUBTITLES=`).
+    pub subtitles: Option<str>
+}
+
+/// What a copy-protected stream is told.
+pub const PROTECTED: str =
+    "this video is copy-protected (DRM), so only the site’s own player can play it; EDM does not download it"
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Uppercases ASCII letters only.
+priv fn ascii_upper(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 97 && c <= 122 {
+            std.text.push_char(mut out, std.text.Char(c - 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// The byte index of the first `needle` in `s`, if any.
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// The byte index of the first occurrence of `needle`, if any.
+priv fn find_str(s: str, needle: str) -> Option<u64> {
+    let n = needle.len()
+    if n == 0 || s.len() < n {
+        return Option.None
+    }
+    for i in 0..(s.len() - n + 1) {
+        let ok = true
+        for j in 0..n {
+            if s.byte(i + j) != needle.byte(j) {
+                ok = false
+            }
+        }
+        if ok {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// The byte index of the last `needle` in `s`, if any.
+priv fn rfind_byte(s: str, needle: u8) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// `s` without leading comma and space characters.
+priv fn trim_comma_space(s: str) -> str {
+    let i = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b == 44 || b == 32 {
+            i = i + 1
+        } else {
+            break
+        }
+    }
+    s[i..].clone()
+}
+
+/// Non-empty, trimmed lines.
+priv fn lines(text: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    for row in std.text.lines(text) {
+        let t = edm.core.space.trim(row)
+        if !t.is_empty() {
+            out.push(t.clone())
+        }
+    }
+    out
+}
+
+/// The path of `url`, without query or fragment, lowercased.
+priv fn url_path(url: str) -> str {
+    let end = url.len()
+    for i in 0..url.len() {
+        let b = url.byte(i)
+        if b == 63 || b == 35 {
+            end = i
+            break
+        }
+    }
+    ascii_lower(url[0..end].clone())
+}
+
+/// Whether this names a manifest rather than a file.
+pub fn kind_of(url: str, content_type: Option<str>) -> Option<Kind> {
+    let path = url_path(url)
+    let mime = match content_type {
+        .Some(t) => ascii_lower(t)
+        .None => ""
+    }
+    if path.ends_with(".mpd") || mime.contains("dash+xml") {
+        return Option.Some(Kind.Dash)
+    }
+    if path.ends_with(".m3u8")
+        || path.ends_with(".m3u")
+        || mime.contains("mpegurl")
+        || mime.contains("x-mpegurl")
+    {
+        return Option.Some(Kind.Hls)
+    }
+    Option.None
+}
+
+/// Reads `ATTR=VALUE` pairs off an `#EXT-X-` tag, honouring quoted values.
+pub fn attributes(tag: str) -> Vec<(str, str)> {
+    let out: Vec<(str, str)> = Vec.new<(str, str)>()
+    let at = find_byte(tag, 58) ?? return out
+    let body = tag[at + 1..].clone()
+    let rest = body
+    while !rest.is_empty() {
+        let equals = find_byte(rest, 61) ?? break
+        let raw_name = rest[0..equals].clone()
+        let name = ascii_upper(trim_comma_space(edm.core.space.trim(raw_name)))
+        let after = rest[equals + 1..].clone()
+        let value = ""
+        let next = ""
+        if after.starts_with("\"") {
+            let stripped = after[1..].clone()
+            match find_byte(stripped, 34) {
+                .Some(close) => {
+                    value = stripped[0..close].clone()
+                    next = stripped[close + 1..].clone()
+                }
+                .None => {
+                    value = stripped.clone()
+                    next = ""
+                }
+            }
+        } else {
+            match find_byte(after, 44) {
+                .Some(comma) => {
+                    value = after[0..comma].clone()
+                    next = after[comma..].clone()
+                }
+                .None => {
+                    value = after.clone()
+                    next = ""
+                }
+            }
+        }
+        out.push((name, edm.core.space.trim(value).clone()))
+        rest = trim_comma_space(next)
+    }
+    out
+}
+
+/// One attribute of a tag by its name (names are uppercase).
+pub fn attribute(tag: str, name: str) -> Option<str> {
+    for pair in attributes(tag) {
+        let (key, value) = pair
+        if key == name {
+            return Option.Some(value.clone())
+        }
+    }
+    Option.None
+}
+
+/// What a stream's segments are, from the first bytes of one: `ts`, `mp4` or
+/// `aac`. `None` where the bytes say none of these.
+pub fn container_of_head(head: [u8]) -> Option<str> {
+    if head.len() > 0 && head[0] == 0x47 && (head.len() <= 188 || head[188] == 0x47) {
+        return Option.Some("ts")
+    }
+    if head.len() >= 8 {
+        let tag = std.text.from_utf8_slice(head[4..8]) ?? ""
+        if tag == "ftyp" || tag == "styp" || tag == "moof" || tag == "sidx" {
+            return Option.Some("mp4")
+        }
+    }
+    if is_adts(head, 0) {
+        return Option.Some("aac")
+    }
+    if head.len() >= 3 && head[0] == 0x49 && head[1] == 0x44 && head[2] == 0x33 {
+        if head.len() < 10 {
+            return Option.None
+        }
+        let size = (head[6] & 0x7f).to_u64() * 2097152
+            + (head[7] & 0x7f).to_u64() * 16384
+            + (head[8] & 0x7f).to_u64() * 128
+            + (head[9] & 0x7f).to_u64()
+        let footer = if (head[5] & 0x10) != 0 { 10u64 } else { 0u64 }
+        if is_adts(head, 10 + size + footer) {
+            return Option.Some("aac")
+        }
+    }
+    Option.None
+}
+
+/// Whether bytes at `at` begin an ADTS audio frame.
+priv fn is_adts(head: [u8], at: u64) -> bool {
+    if at + 1 >= head.len() {
+        return false
+    }
+    head[at] == 0xff && (head[at + 1] & 0xf6) == 0xf0
+}
+
+/// Whether a media playlist is still being added to: a live stream, with no
+/// end tag and not said to be a finished video.
+pub fn is_live(media: str) -> bool {
+    let upper = ascii_upper(media)
+    !upper.contains("#EXT-X-ENDLIST") && !upper.contains("#EXT-X-PLAYLIST-TYPE:VOD")
+}
+
+/// How long a live playlist's segments last, at most, in seconds: six where
+/// the playlist does not say, or says a value outside 1..60.
+pub fn target_duration(media: str) -> u64 {
+    for row in lines(media) {
+        if row.starts_with("#EXT-X-TARGETDURATION:") {
+            let colon = find_byte(row, 58) ?? 21u64
+            let value = row[colon + 1..].clone()
+            // A line that holds no number is passed over, not taken as the answer.
+            let parsed = std.num.parse_u64(edm.core.space.trim(value)) ?? continue
+            return if parsed >= 1 && parsed <= 60 { parsed } else { 6u64 }
+        }
+    }
+    6u64
+}
+
+/// Whether an HLS key belongs to a rights system rather than to HLS's own
+/// scrambling: any key format but `identity`, or a key address that is not
+/// one EDM can fetch.
+pub fn protected_key(format: str, uri: str) -> bool {
+    let fmt_trim = edm.core.space.trim(format)
+    let uri_lower = ascii_lower(edm.core.space.trim(uri))
+    let bad_format = !fmt_trim.is_empty() && !std.text.eq_ignore_ascii_case(fmt_trim, "identity")
+    let fetchable = uri_lower.starts_with("http://") || uri_lower.starts_with("https://") || !uri_lower.contains(":")
+    bad_format || !fetchable
+}
+
+/// The initialisation vector for one segment: the playlist's own where it
+/// declares one, otherwise the media sequence number as a 128-bit big-endian
+/// integer.
+pub fn iv_for(key: Key, sequence: u64) -> Vec<u8> {
+    let iv: Vec<u8> = Vec.new<u8>()
+    for _ in 0..16 {
+        iv.push(0u8)
+    }
+    match key.iv {
+        .Some(declared) => {
+            let trimmed = edm.core.space.trim(declared).clone()
+            let hex = if trimmed.starts_with("0x") || trimmed.starts_with("0X") {
+                trimmed[2..].clone()
+            } else {
+                trimmed.clone()
+            }
+            for i in 0..16u64 {
+                let at = i * 2
+                let byte = if at + 1 < hex.len() {
+                    match hex_pair(hex, at) {
+                        .Some(b) => b
+                        .None => 0u8
+                    }
+                } else {
+                    0u8
+                }
+                iv[i] = byte
+            }
+        }
+        .None => {
+            for i in 0..8u64 {
+                let shift = (56 - 8 * i)
+                iv[8 + i] = ((sequence >> shift) & 0xff).to_u8()
+            }
+        }
+    }
+    iv
+}
+
+/// Two ASCII hex digits at `at`, as one byte.
+priv fn hex_pair(s: str, at: u64) -> Option<u8> {
+    let hi = hex_digit(s.byte(at)) ?? return Option.None
+    let lo = hex_digit(s.byte(at + 1)) ?? return Option.None
+    Option.Some(hi * 16 + lo)
+}
+
+/// One ASCII hex digit, or None.
+priv fn hex_digit(b: u8) -> Option<u8> {
+    if b >= 48 && b <= 57 {
+        return Option.Some(b - 48)
+    }
+    if b >= 97 && b <= 102 {
+        return Option.Some(b - 97 + 10)
+    }
+    if b >= 65 && b <= 70 {
+        return Option.Some(b - 65 + 10)
+    }
+    Option.None
+}
+
+/// Whether one language tag speaks another: the parts of `want` are the start
+/// of the parts of `tag`, ignoring case and separating `-` or `_`.
+pub fn speaks(tag: str, want: str) -> bool {
+    let t = parts(tag)
+    let w = parts(want)
+    let any = false
+    for i in 0..w.len() {
+        if !w[i].is_empty() {
+            any = true
+        }
+    }
+    if !any || w.len() > t.len() {
+        return false
+    }
+    for i in 0..w.len() {
+        if t[i] != w[i] {
+            return false
+        }
+    }
+    true
+}
+
+/// Lowercased language parts, split on `-` and `_`.
+priv fn parts(text: str) -> Vec<str> {
+    let out: Vec<str> = Vec.new<str>()
+    let trimmed = edm.core.space.trim(text)
+    let start = 0u64
+    for i in 0..trimmed.len() {
+        let b = trimmed.byte(i)
+        if b == 45 || b == 95 {
+            out.push(ascii_lower(trimmed[start..i].clone()))
+            start = i + 1
+        }
+    }
+    out.push(ascii_lower(trimmed[start..].clone()))
+    out
+}
+
+/// Whether a rendition's `CODECS` name a picture and nothing that could be
+/// sound.
+pub fn picture_only(codecs: str) -> bool {
+    let pictures = ["avc1", "avc3", "hvc1", "hev1", "dvh1", "dvhe", "dva1", "dvav", "vp8", "vp08", "vp9", "vp09", "av01", "mp4v"]
+    let texts = ["wvtt", "stpp"]
+    let any_picture = false
+    let all_ok = true
+    let count = 0u32
+    for raw in codecs.split(",") {
+        let c = ascii_lower(edm.core.space.trim(raw).clone())
+        let family = match find_byte(c, 46) {
+            .Some(dot) => c[0..dot].clone()
+            .None => c.clone()
+        }
+        if family.is_empty() {
+            continue
+        }
+        count = count + 1
+        let is_picture = in_list(family, pictures)
+        if is_picture {
+            any_picture = true
+        }
+        if !is_picture && !in_list2(family, texts) {
+            all_ok = false
+        }
+    }
+    count > 0 && any_picture && all_ok
+}
+
+/// Whether `s` equals one of the entries.
+priv fn in_list(s: str, list: [str; 14]) -> bool {
+    for entry in list {
+        if entry == s {
+            return true
+        }
+    }
+    false
+}
+
+/// Whether `s` equals one of the entries.
+priv fn in_list2(s: str, list: [str; 2]) -> bool {
+    for entry in list {
+        if entry == s {
+            return true
+        }
+    }
+    false
+}
+
+/// Whether an `#EXT-X-MEDIA` track describes the picture for those who cannot
+/// see it.
+priv fn describes_video(track: str) -> bool {
+    match attribute(track, "CHARACTERISTICS") {
+        .Some(c) => c.contains("public.accessibility.describes-video")
+        .None => false
+    }
+}
+
+/// Whether a master's line lists a sound rendition: `#EXT-X-MEDIA` of
+/// `TYPE=AUDIO`.
+priv fn sound_track(line: str) -> bool {
+    let u = ascii_upper(line)
+    u.starts_with("#EXT-X-MEDIA") && u.contains("TYPE=AUDIO")
+}
+
+/// Whether a track is marked `DEFAULT=YES`.
+priv fn is_default(track: str) -> bool {
+    match attribute(track, "DEFAULT") {
+        .Some(d) => std.text.eq_ignore_ascii_case(edm.core.space.trim(d), "YES")
+        .None => false
+    }
+}
+
+/// The address of the track to take among a master's sound `tracks`, as
+/// written: with a language `want`ed, the track speaking it, a plain one
+/// before one describing the picture, the default among them before the
+/// rest; else the default track, else the first.
+priv fn chosen_uri(tracks: Vec<str>, want: Option<str>) -> Option<str> {
+    let paid: Option<u32> = Option.None
+    match want {
+        .Some(w) => {
+            for i in 0..tracks.len() {
+                let line = tracks[i].clone()
+                let lang = attribute(line, "LANGUAGE") ?? ""
+                if !speaks(lang, w) {
+                    continue
+                }
+                let plain = if describes_video(line) { 0u32 } else { 1u32 }
+                let def = if is_default(line) { 1u32 } else { 0u32 }
+                let score = plain * 2 + def
+                let better = match paid {
+                    .Some(best) => score > best
+                    .None => true
+                }
+                if better {
+                    paid = Option.Some(score)
+                }
+            }
+        }
+        .None => {}
+    }
+    // Pick the first track with the best score found above.
+    let chosen: Option<str> = Option.None
+    match paid {
+        .Some(best) => {
+            for i in 0..tracks.len() {
+                let line = tracks[i].clone()
+                let lang = attribute(line, "LANGUAGE") ?? ""
+                let speaks_want = match want {
+                    .Some(w) => speaks(lang, w)
+                    .None => false
+                }
+                if !speaks_want {
+                    continue
+                }
+                let plain = if describes_video(line) { 0u32 } else { 1u32 }
+                let def = if is_default(line) { 1u32 } else { 0u32 }
+                if plain * 2 + def == best {
+                    chosen = Option.Some(line)
+                    break
+                }
+            }
+        }
+        .None => {}
+    }
+    let picked = match chosen {
+        .Some(t) => Option.Some(t)
+        .None => {
+            let first_default: Option<str> = Option.None
+            for i in 0..tracks.len() {
+                if is_default(tracks[i].clone()) {
+                    first_default = Option.Some(tracks[i].clone())
+                    break
+                }
+            }
+            match first_default {
+                .Some(t) => Option.Some(t)
+                .None => {
+                    if tracks.len() > 0 {
+                        Option.Some(tracks[0].clone())
+                    } else {
+                        Option<str>.None
+                    }
+                }
+            }
+        }
+    }
+    let line = picked ?? return Option.None
+    attribute(line, "URI")
+}
+
+/// The address a rendition's separate sound is listed under, as written.
+pub fn audio_uri(master: str, group: str, want: Option<str>) -> Option<str> {
+    let tracks: Vec<str> = Vec.new<str>()
+    for row in lines(master) {
+        if sound_track(row) {
+            let gid = attribute(row, "GROUP-ID") ?? ""
+            if gid == group {
+                tracks.push(row.clone())
+            }
+        }
+    }
+    chosen_uri(tracks, want)
+}
+
+/// The address of the master's sound where a rendition names no audio group:
+/// among every sound rendition that has an address.
+pub fn ungrouped_audio_uri(master: str, want: Option<str>) -> Option<str> {
+    let tracks: Vec<str> = Vec.new<str>()
+    for row in lines(master) {
+        if sound_track(row) && attribute(row, "URI").is_some() {
+            tracks.push(row.clone())
+        }
+    }
+    chosen_uri(tracks, want)
+}
+
+/// Why EDM should not assemble this stream itself, where it should not.
+pub fn beyond_dm(master: Option<str>, audio_group: Option<str>, media: str, want: Option<str>) -> Option<str> {
+    let sealing = false
+    for line in lines(media) {
+        let upper = ascii_upper(line)
+        if upper.starts_with("#EXT-X-KEY") {
+            sealing = match attribute(line, "METHOD") {
+                .Some(m) => std.text.eq_ignore_ascii_case(edm.core.space.trim(m), "AES-128")
+                .None => false
+            }
+        } else if upper.starts_with("#EXT-X-MAP") && sealing {
+            return Option.Some("this stream's initialisation segment is encrypted")
+        }
+    }
+    match (master, audio_group) {
+        (.Some(m), .Some(group)) => {
+            if audio_uri(m, group, want).is_some() {
+                return Option.Some("this stream carries its sound separately from its picture")
+            }
+        }
+        _ => {}
+    }
+    Option.None
+}
+
+/// Chooses a rendition. `None` when the playlist offered none.
+pub fn pick(offered: Vec<Variant>, quality: Quality) -> Option<Variant> {
+    if offered.len() == 0 {
+        return Option.None
+    }
+    match quality {
+        .Audio => {
+            let silent = false
+            for i in 0..offered.len() {
+                if offered[i].height == 0 {
+                    silent = true
+                }
+            }
+            let best: Option<u64> = Option.None
+            let index = 0u64
+            for i in 0..offered.len() {
+                if silent && offered[i].height != 0 {
+                    continue
+                }
+                let bw = offered[i].bandwidth
+                let better = match best {
+                    .Some(b) => bw < b
+                    .None => true
+                }
+                if better {
+                    best = Option.Some(bw)
+                    index = i
+                }
+            }
+            Option.Some(offered[index].clone())
+        }
+        .Best => {
+            let best_h = 0u32
+            let best_bw = 0u64
+            let have = false
+            let index = 0u64
+            for i in 0..offered.len() {
+                let h = offered[i].height
+                let bw = offered[i].bandwidth
+                let better = !have || h > best_h || (h == best_h && bw > best_bw)
+                if better {
+                    best_h = h
+                    best_bw = bw
+                    have = true
+                    index = i
+                }
+            }
+            Option.Some(offered[index].clone())
+        }
+        .UpTo(target) => {
+            // Tallest at or below the cap, first of equal heights.
+            let found = false
+            let best_h = 0u32
+            let index = 0u64
+            for i in 0..offered.len() {
+                let h = offered[i].height
+                if h == 0 || h > target {
+                    continue
+                }
+                if !found || h > best_h {
+                    best_h = h
+                    found = true
+                    index = i
+                }
+            }
+            if found {
+                return Option.Some(offered[index].clone())
+            }
+            // Shortest picture, first of equal heights.
+            let short_found = false
+            let short_h = 0u32
+            let short_index = 0u64
+            for i in 0..offered.len() {
+                let h = offered[i].height
+                if h == 0 {
+                    continue
+                }
+                if !short_found || h < short_h {
+                    short_h = h
+                    short_found = true
+                    short_index = i
+                }
+            }
+            if short_found {
+                return Option.Some(offered[short_index].clone())
+            }
+            Option.Some(offered[0].clone())
+        }
+    }
+}

@@ -1,0 +1,33 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.wire_prop_tests
+
+test "a number written is read back, whatever follows it" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let value = t.draw<u64>() >> t.pick(64u64).to_u32()
+        let before = Vec.new<u8>()
+        for _ in 0..t.pick(4u64) { before.push(t.draw<u8>()) }
+        let written = edm.core.wire.put_varint(Vec.new<u8>(), value)
+        let all = edm.core.wire.put_varint(before, value)
+        let used = written.len()
+        let right = all.len() == before.len() + used && used >= 1u64 && used <= 10u64
+        written.push(t.draw<u8>())
+        right && edm.core.wire.varint(written) == Option.Some((value, used))
+    }
+}
+
+test "any bytes at all are handled, ten at most taken" {
+    verify.property(seed: 2, trials: 400) { mut t =>
+        let data = Vec.new<u8>()
+        for _ in 0..t.pick(14u64) { data.push(if t.pick(4u64) == 0u64 { t.draw<u8>() } else { t.draw<u8>() | 128u8 }) }
+        let ends: Option<u64> = .None
+        for i in 0..std.num.min(data.len(), 10u64) { if ends is .None && data[i] < 128u8 { ends = .Some(i + 1u64) } }
+        match edm.core.wire.varint(data) {
+            .Some((_, used)) => ends == Option.Some(used)
+            .None => ends is .None
+        }
+    }
+}

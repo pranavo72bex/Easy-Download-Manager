@@ -1,0 +1,105 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.media_prop_tests
+
+priv fn stream(url: str, kind: edm.core.media.StreamKind, size: Option<u64>, label: str) -> edm.core.media.Stream {
+    edm.core.media.Stream { url: url.clone(), kind, size, label: label.clone(), sound: Option.None, members: Vec.new<str>(), length: Option.None, by_ranges: false }
+}
+
+test "the height is the number before the p, and 0 where it is too large" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let n = t.draw<u32>()
+        let zeros = ""
+        for _ in 0..t.pick(30u64) { zeros.push("0") }
+        edm.core.media.label_height("$zeros${n}p HLS stream") == n && edm.core.media.label_height("99999999999999999999${n}p") == 0u32
+    }
+}
+
+test "a stream signed again is the same, whichever comes first" {
+    verify.property(seed: 2, trials: 400) { mut t =>
+        let letters = ["a", "=", "&", "?", "#", "id", "itag", "1", "é"]
+        let a = ""
+        for _ in 0..t.pick(16) { a.push(letters[t.pick(letters.len())]) }
+        let b = ""
+        for _ in 0..t.pick(16) { b.push(letters[t.pick(letters.len())]) }
+        let one = "https://e.com/$a"
+        let two = "https://e.com/$b"
+        edm.core.media.signed_again(one, one) && edm.core.media.signed_again(one, two) == edm.core.media.signed_again(two, one)
+    }
+}
+
+test "a value with no name counts among the names" {
+    verify.property(seed: 3, trials: 50) { mut t =>
+        let n = t.pick(100u64)
+        !edm.core.media.signed_again("https://e.com/v?a=1&=$n", "https://e.com/v?a=2")
+    }
+}
+
+test "only a social site's own hosts are its CDN" {
+    verify.property(seed: 4, trials: 400) { mut t =>
+        let letters = ["a", "b", "-", "."]
+        let part = ""
+        for _ in 0..t.pick(10) { part.push(letters[t.pick(letters.len())]) }
+        edm.core.media.social_cdn("https://x.$part.fbcdn.net:443/v?a=1") && !edm.core.media.social_cdn("https://$part.fbcdn.net.e.com/") && !edm.core.media.social_cdn("https://e.com/$part.fbcdn.net")
+    }
+}
+
+test "the largest of each half is joined, the last where two are as large" {
+    verify.property(seed: 5, trials: 400) { mut t =>
+        let list = Vec.new<edm.core.media.Stream>()
+        let best: [Option<u64>; 2] = [Option.None; 2]
+        let most: [u64; 2] = [0u64; 2]
+        for ix in 0..2u64 + t.pick(8u64) {
+            let half = if ix < 2u64 { ix } else { t.pick(2u64) }
+            let size = t.pick(3u64)
+            list.push(stream("https://e.com/$ix", if half == 0u64 { .Picture } else { .Sound }, .Some(size), "720p"))
+            if best[half] is .None || size >= most[half] { best[half] = .Some(ix); most[half] = size }
+        }
+        let got = edm.core.media.panel_list(mut list)
+        got.len() == 1u64 && got[0].url == "https://e.com/${best[0] ?? 99u64}" && got[0].sound == Option.Some("https://e.com/${best[1] ?? 99u64}") && got[0].size == Option.Some(most[0] + most[1])
+    }
+}
+
+test "two of one name are told apart by forty letters of their files" {
+    verify.property(seed: 6, trials: 100) { mut t =>
+        let letters = ["a", "é", "€", "b"]
+        let name = ""
+        for _ in 0..50 { name.push(letters[t.pick(letters.len())]) }
+        let list = Vec.new<edm.core.media.Stream>()
+        for ix in 0..2u64 { list.push(stream("https://e.com/$name?$ix", .File, .None, "MP4")) }
+        let got = edm.core.media.panel_list(mut list)
+        let short = ""
+        let kept = 0u64
+        for c in name.chars() { if kept < 40u64 { std.text.push_char(mut short, std.text.Char(c)); kept += 1u64 } }
+        got.len() == 2u64 && got[0].label == "MP4 · $short" && got[1].label == got[0].label
+    }
+}
+
+test "any list at all is handled, manifests before files" {
+    verify.property(seed: 7, trials: 400) { mut t =>
+        let kinds = [edm.core.media.StreamKind.Hls, .Dash, .File, .Picture, .Sound]
+        let labels = ["HLS stream", "HLS sound", "DASH sound", "720p", "video file", "audio file", "é"]
+        let letters = ["a", "/", "?", "#", "=", "&", "é", "://"]
+        let list = Vec.new<edm.core.media.Stream>()
+        for _ in 0..t.pick(8u64) {
+            let url = ""
+            for _ in 0..t.pick(12u64) { url.push(letters[t.pick(letters.len())]) }
+            let size: Option<u64> = if t.pick(3u64) == 0u64 { .None } else { .Some(t.draw<u64>()) }
+            let one = stream(url, kinds[t.pick(kinds.len())], size, labels[t.pick(labels.len())])
+            one.by_ranges = t.pick(4u64) == 0u64
+            list.push(one)
+        }
+        let most = list.len()
+        let got = edm.core.media.panel_list(mut list)
+        let files = false
+        let right = got.len() <= most
+        for s in got {
+            if s.kind == .Picture || s.kind == .Sound || (files && s.kind != .File) { right = false }
+            if s.kind == .File { files = true }
+        }
+        right
+    }
+}

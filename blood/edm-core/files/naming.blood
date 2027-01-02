@@ -1,0 +1,308 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Choosing a file name for a download.
+//!
+//! Phase 2 port of `is_meaningless`, `title_name`, `choose` and
+//! `last_path_segment` from `crates/edm-core/src/naming.rs`.
+
+namespace edm.core.naming
+
+/// Whether a character is an ASCII letter.
+priv fn is_alpha(c: u32) -> bool {
+    (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+}
+
+/// Whether a character is an ASCII digit.
+priv fn is_digit(c: u32) -> bool {
+    c >= 48 && c <= 57
+}
+
+/// Whether a character is an ASCII hex digit.
+priv fn is_hex(c: u32) -> bool {
+    is_digit(c) || (c >= 65 && c <= 70) || (c >= 97 && c <= 102)
+}
+
+/// Whether a character is an ASCII uppercase letter.
+priv fn is_upper(c: u32) -> bool {
+    c >= 65 && c <= 90
+}
+
+/// Whether a character is a space.
+priv fn is_space(c: u32) -> bool {
+    c == 32
+}
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if is_upper(c) {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, c)
+        }
+    }
+    out
+}
+
+/// Byte index of the last `.` in `s`, if any.
+priv fn last_dot(s: str) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == 46 {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// Byte index of the first occurrence of `needle`, if any.
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// Byte index of the last occurrence of `needle`, if any.
+priv fn rfind_byte(s: str, needle: u8) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// The stem of `name`: the part before its last `.`.
+priv fn stem_of(name: str) -> str {
+    match last_dot(name) {
+        .Some(pos) => name[0..pos].clone(),
+        .None => name.clone(),
+    }
+}
+
+/// Whether a file name, as a stem, carries no information.
+pub fn is_meaningless(name: str) -> bool {
+    let stem = stem_of(name)
+    if stem.is_empty() {
+        return true
+    }
+    let lower = ascii_lower(stem)
+    for generic in ["video", "audio", "download", "file", "playback", "media", "index", "stream", "master", "manifest", "segment"] {
+        if lower == generic {
+            return true
+        }
+    }
+    let all_digits = true
+    for c in stem.chars() {
+        if !is_digit(c) {
+            all_digits = false
+        }
+    }
+    if all_digits {
+        return true
+    }
+    if stem.len() >= 16 {
+        if is_uuid(lower) {
+            return true
+        }
+        let all_hex = true
+        for c in lower.chars() {
+            if !is_hex(c) {
+                all_hex = false
+            }
+        }
+        if all_hex {
+            return true
+        }
+    }
+    if stem.len() >= 12 {
+        let no_sep = true
+        let has_letter = false
+        let has_digit = false
+        let letters = 0u64
+        let uppers = 0u64
+        if stem.contains(" ") || stem.contains(".") || stem.contains("-") || stem.contains("_") {
+            no_sep = false
+        }
+        for c in stem.chars() {
+            if c == 32 || c == 46 || c == 45 || c == 95 {
+                no_sep = false
+            }
+            if is_alpha(c) {
+                has_letter = true
+                letters += 1
+                if is_upper(c) {
+                    uppers += 1
+                }
+            }
+            if is_digit(c) {
+                has_digit = true
+            }
+        }
+        if no_sep && has_letter && has_digit {
+            let ratio = uppers.to_f64() / letters.to_f64()
+            if ratio >= 0.25 && ratio <= 0.75 {
+                return true
+            }
+        }
+    }
+    false
+}
+
+/// Whether `s` is a lowercase UUID: 8-4-4-4-12 hex groups.
+priv fn is_uuid(s: str) -> bool {
+    if s.len() != 36 {
+        return false
+    }
+    let expected = [8u64, 4u64, 4u64, 4u64, 12u64]
+    let parts = s.split("-")
+    if parts.len() != 5 {
+        return false
+    }
+    for i in 0..5 {
+        let part = parts[i]
+        if part.len() != expected[i] {
+            return false
+        }
+        for c in part.chars() {
+            if !is_hex(c) {
+                return false
+            }
+        }
+    }
+    true
+}
+
+/// Whether `stem` is a Windows reserved name (case-insensitive).
+priv fn reserved(stem: str) -> bool {
+    let lower = ascii_lower(stem)
+    for r in ["con", "prn", "aux", "nul", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9"] {
+        if lower == r {
+            return true
+        }
+    }
+    false
+}
+
+/// Builds a safe file name from a page title and a file extension.
+pub fn title_name(title: str, extension: str) -> Option<str> {
+    let s = edm.core.space.trim(title).replace(":", " -")
+    let filtered = ""
+    for c in s.chars() {
+        let forbidden = c == 92 || c == 47 || c == 42 || c == 63 || c == 34 || c == 60 || c == 62 || c == 124
+        let control = c < 32 || (c >= 127 && c < 160)
+        if !control && !forbidden {
+            std.text.push_char(mut filtered, std.text.Char(c))
+        }
+    }
+    let out = ""
+    let last_space = false
+    for c in filtered.chars() {
+        if is_space(c) {
+            if !last_space {
+                out.push(" ")
+            }
+            last_space = true
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+            last_space = false
+        }
+    }
+    let trimmed = trim_end_matches_in(out, ". ")
+    let final = if trimmed.len() > 120 {
+        let cut = trimmed[0..trimmed.floor_char_boundary(120)]
+        match rfind_byte(cut, 32) {
+            .Some(pos) => {
+                let head = cut[0..pos].clone()
+                trim_end_matches_in(head, ". ")
+            }
+            .None => cut.clone(),
+        }
+    } else {
+        trimmed
+    }
+    if final.is_empty() {
+        return Option.None
+    }
+    if reserved(stem_of(final)) {
+        return Option.None
+    }
+    Option.Some("${final}.${extension}")
+}
+
+/// Trims trailing characters in `chars` from `s`.
+priv fn trim_end_matches_in(s: str, chars: str) -> str {
+    let end = s.len()
+    for i in 0..s.len() {
+        let at = s.len() - 1 - i
+        let match_found = false
+        for c in chars.chars() {
+            if c < 128 && s.byte(at) == c.to_u8() {
+                match_found = true
+            }
+        }
+        if !match_found {
+            return s[0..end - i].clone()
+        }
+    }
+    ""
+}
+
+/// Chooses a file name for a download, in order of reliability.
+pub fn choose(from_header: Option<str>, from_url: str, title: Option<str>, extension: str) -> str {
+    if from_header is .Some(name) {
+        if !name.is_empty() {
+            return name.clone()
+        }
+    }
+    let url_name = last_path_segment(from_url)
+    if !url_name.is_empty() && !is_meaningless(url_name) {
+        return url_name
+    }
+    if title is .Some(t) {
+        if !t.is_empty() {
+            let ext = if extension.is_empty() {
+                match last_dot(url_name) {
+                    .Some(pos) => url_name[pos + 1..].clone(),
+                    .None => extension.clone(),
+                }
+            } else {
+                extension.clone()
+            }
+            if title_name(t, ext) is .Some(name) {
+                return name.clone()
+            }
+        }
+    }
+    if !url_name.is_empty() {
+        return url_name
+    }
+    "download.${extension}"
+}
+
+/// The last non-empty path segment of a URL.
+pub fn last_path_segment(url: str) -> str {
+    let path = match find_byte(url, 63) {
+        .Some(pos) => url[0..pos].clone(),
+        .None => match find_byte(url, 35) {
+            .Some(pos) => url[0..pos].clone(),
+            .None => url.clone(),
+        },
+    }
+    let parts = path.split("/")
+    for i in 0..parts.len() {
+        let part = parts[parts.len() - 1 - i]
+        if !part.is_empty() {
+            return part.clone()
+        }
+    }
+    ""
+}

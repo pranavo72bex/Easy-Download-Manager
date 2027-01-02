@@ -1,0 +1,148 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for progress and time left, ported from
+//! `crates/edm-core/src/progress/tests.rs`.
+
+namespace edm.core.progress_tests
+
+test "an estimated total is marked and gives a time left" {
+    let m = edm.core.progress.Meter.new(Option<u64>.None, 0)
+    assert edm.core.progress.Meter.sample(mut m, 100, 1.0).eta_secs.is_none()
+    edm.core.progress.Meter.set_total(mut m, Option.Some(1000), true)
+    let p = edm.core.progress.Meter.sample(mut m, 200, 1.0)
+    assert p.estimated
+    assert p.total == Option.Some(1000)
+    assert p.eta_secs.is_some()
+    edm.core.progress.Meter.set_total(mut m, Option<u64>.None, true)
+    assert !edm.core.progress.Meter.sample(mut m, 300, 1.0).estimated
+}
+
+test "the first sample is the rate it measured" {
+    let m = edm.core.progress.Meter.new(Option.Some(1000), 0)
+    let p = edm.core.progress.Meter.sample(mut m, 100, 1.0)
+    assert p.speed == 100.0
+    assert p.downloaded == 100
+}
+
+test "a spike moves the figure without becoming it" {
+    let m = edm.core.progress.Meter.new(Option.Some(10_000), 0)
+    let _ = edm.core.progress.Meter.sample(mut m, 50, 1.0)
+    let _ = edm.core.progress.Meter.sample(mut m, 150, 1.0)
+    let p = edm.core.progress.Meter.sample(mut m, 1150, 1.0)
+    assert p.speed > 100.0
+    assert p.speed < 1000.0
+}
+
+test "the first interval that brought bytes is replaced not averaged" {
+    let m = edm.core.progress.Meter.new(Option.Some(10_000_000), 0)
+    assert edm.core.progress.Meter.sample(mut m, 0, 0.25).speed == 0.0
+    assert edm.core.progress.Meter.sample(mut m, 50_000, 0.25).speed == 200_000.0
+    assert edm.core.progress.Meter.sample(mut m, 175_000, 0.25).speed == 500_000.0
+    let p = edm.core.progress.Meter.sample(mut m, 425_000, 0.25).speed
+    assert p > 500_000.0 && p < 1_000_000.0
+}
+
+test "a quiet interval after the first bytes does not wipe the rate" {
+    let m = edm.core.progress.Meter.new(Option.Some(12_000_000), 0)
+    assert edm.core.progress.Meter.sample(mut m, 3_000_000, 0.25).speed == 12_000_000.0
+    let quiet = edm.core.progress.Meter.sample(mut m, 3_000_000, 0.25).speed
+    assert quiet > 0.0
+    assert edm.core.progress.Meter.sample(mut m, 4_000_000, 0.25).speed == 4_000_000.0
+}
+
+test "a sample over no time does not produce an infinity" {
+    let m = edm.core.progress.Meter.new(Option.Some(1000), 0)
+    let _ = edm.core.progress.Meter.sample(mut m, 100, 1.0)
+    let p = edm.core.progress.Meter.sample(mut m, 200, 0.0)
+    assert p.speed.is_finite()
+    assert p.downloaded == 200
+}
+
+test "eta falls as the file arrives" {
+    let m = edm.core.progress.Meter.new(Option.Some(1000), 0)
+    let early = edm.core.progress.Meter.sample(mut m, 100, 1.0).eta_secs ?? 0.0
+    let later = edm.core.progress.Meter.sample(mut m, 800, 1.0).eta_secs ?? 0.0
+    assert later < early
+}
+
+test "no eta is offered when there is nothing to base one on" {
+    let m = edm.core.progress.Meter.new(Option.Some(1000), 0)
+    assert edm.core.progress.Meter.sample(mut m, 0, 1.0).eta_secs.is_none()
+    let unknown = edm.core.progress.Meter.new(Option<u64>.None, 0)
+    assert edm.core.progress.Meter.sample(mut unknown, 500, 1.0).eta_secs.is_none()
+}
+
+test "a finished download has no time left rather than none at all" {
+    let m = edm.core.progress.Meter.new(Option.Some(1000), 0)
+    assert edm.core.progress.Meter.sample(mut m, 1000, 1.0).eta_secs == Option.Some(0.0)
+}
+
+test "resuming does not count staged bytes as just arrived" {
+    let m = edm.core.progress.Meter.new(Option.Some(1000), 900)
+    assert edm.core.progress.Meter.sample(mut m, 950, 1.0).speed == 50.0
+}
+
+test "fraction is withheld when the total is unknown" {
+    let p = edm.core.progress.Progress {
+        downloaded: 5
+        total: Option<u64>.None
+        speed: 0.0
+        eta_secs: Option<f64>.None
+        estimated: false
+    }
+    assert edm.core.progress.fraction(p).is_none()
+    let known = edm.core.progress.Progress {
+        downloaded: 250
+        total: Option.Some(1000)
+        speed: 0.0
+        eta_secs: Option<f64>.None
+        estimated: false
+    }
+    assert edm.core.progress.fraction(known) == Option.Some(0.25)
+}
+
+test "fraction does not run past the end" {
+    let p = edm.core.progress.Progress {
+        downloaded: 1200
+        total: Option.Some(1000)
+        speed: 0.0
+        eta_secs: Option<f64>.None
+        estimated: false
+    }
+    assert edm.core.progress.fraction(p) == Option.Some(1.0)
+}
+
+test "the time left holds steady through a slow moment" {
+    let mb: u64 = 1_000_000
+    let m = edm.core.progress.Meter.new(Option.Some(1000 * mb), 0)
+    let said: Vec<u64> = Vec.new<u64>()
+    let done: u64 = 0
+    for _ in 0..10 {
+        done += mb
+        let eta = edm.core.progress.Meter.sample(mut m, done, 1.0).eta_secs ?? 0.0
+        said.push(eta.to_u64())
+    }
+    let before = said[said.len() - 1]
+    for _ in 0..3 {
+        done += 1_000
+        let eta = edm.core.progress.Meter.sample(mut m, done, 1.0).eta_secs ?? 0.0
+        said.push(eta.to_u64())
+    }
+    let worst: u64 = 0
+    for i in 10..said.len() {
+        if said[i] > worst {
+            worst = said[i]
+        }
+    }
+    assert worst <= before * 2
+    for _ in 0..30 {
+        done += mb
+        let eta = edm.core.progress.Meter.sample(mut m, done, 1.0).eta_secs ?? 0.0
+        said.push(eta.to_u64())
+    }
+    let last = said[said.len() - 1]
+    assert last < worst
+}

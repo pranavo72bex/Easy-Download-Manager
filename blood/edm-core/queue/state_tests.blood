@@ -1,0 +1,99 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for the download state machine.
+
+namespace edm.core.state_tests
+
+test "settled and clearable match the Rust predicates" {
+    assert edm.core.state.State.Completed.settled()
+    assert edm.core.state.State.Failed("boom").settled()
+    assert edm.core.state.State.Cancelled.settled()
+    assert !edm.core.state.State.Queued.settled()
+    assert !edm.core.state.State.Running.settled()
+    assert !edm.core.state.State.Paused.settled()
+    assert edm.core.state.State.Completed.clearable()
+    assert edm.core.state.State.Cancelled.clearable()
+    assert !edm.core.state.State.Failed("boom").clearable()
+    assert !edm.core.state.State.Queued.clearable()
+    assert !edm.core.state.State.Running.clearable()
+    assert !edm.core.state.State.Paused.clearable()
+}
+
+test "start and resume move a row in line and a paused row back" {
+    assert edm.core.state.start(edm.core.state.State.Queued) == edm.core.state.State.Running
+    assert edm.core.state.start(edm.core.state.State.Paused) == edm.core.state.State.Paused
+    assert edm.core.state.resume(edm.core.state.State.Paused) == edm.core.state.State.Queued
+    assert edm.core.state.resume(edm.core.state.State.Running) == edm.core.state.State.Running
+}
+
+test "start now accepts paused queued and failed rows" {
+    assert edm.core.state.start_now(edm.core.state.State.Paused) == edm.core.state.State.Running
+    assert edm.core.state.start_now(edm.core.state.State.Queued) == edm.core.state.State.Running
+    assert edm.core.state.start_now(edm.core.state.State.Failed("x")) == edm.core.state.State.Running
+    assert edm.core.state.start_now(edm.core.state.State.Completed) == edm.core.state.State.Completed
+    assert edm.core.state.start_now(edm.core.state.State.Cancelled) == edm.core.state.State.Cancelled
+}
+
+test "pause leaves a settled row alone" {
+    assert edm.core.state.pause(edm.core.state.State.Running) == edm.core.state.State.Paused
+    assert edm.core.state.pause(edm.core.state.State.Queued) == edm.core.state.State.Paused
+    assert edm.core.state.pause(edm.core.state.State.Completed) == edm.core.state.State.Completed
+    assert edm.core.state.pause(edm.core.state.State.Failed("x")) == edm.core.state.State.Failed("x")
+    assert edm.core.state.pause(edm.core.state.State.Cancelled) == edm.core.state.State.Cancelled
+}
+
+test "cancel settles any unsettled row and leaves settled rows alone" {
+    assert edm.core.state.cancel(edm.core.state.State.Queued) == edm.core.state.State.Cancelled
+    assert edm.core.state.cancel(edm.core.state.State.Running) == edm.core.state.State.Cancelled
+    assert edm.core.state.cancel(edm.core.state.State.Paused) == edm.core.state.State.Cancelled
+    assert edm.core.state.cancel(edm.core.state.State.Completed) == edm.core.state.State.Completed
+    assert edm.core.state.cancel(edm.core.state.State.Failed("x")) == edm.core.state.State.Failed("x")
+    assert edm.core.state.cancel(edm.core.state.State.Cancelled) == edm.core.state.State.Cancelled
+}
+
+test "retry only moves a failed row" {
+    assert edm.core.state.retry(edm.core.state.State.Failed("x")) == edm.core.state.State.Queued
+    assert edm.core.state.retry(edm.core.state.State.Paused) == edm.core.state.State.Paused
+    assert edm.core.state.retry(edm.core.state.State.Completed) == edm.core.state.State.Completed
+}
+
+test "finish maps errors to paused cancelled or failed" {
+    assert edm.core.state.apply(edm.core.state.State.Running, edm.core.state.Event.FinishOk) == edm.core.state.State.Completed
+    let paused = edm.core.state.Event.FinishFailed(edm.core.state.Failure.Paused)
+    assert edm.core.state.apply(edm.core.state.State.Running, paused) == edm.core.state.State.Paused
+    let cancelled = edm.core.state.Event.FinishFailed(edm.core.state.Failure.Cancelled)
+    assert edm.core.state.apply(edm.core.state.State.Running, cancelled) == edm.core.state.State.Cancelled
+    let other = edm.core.state.Event.FinishFailed(edm.core.state.Failure.Other("disk full"))
+    assert edm.core.state.apply(edm.core.state.State.Running, other) == edm.core.state.State.Failed("disk full")
+}
+
+test "shutdown puts a running row back in line and leaves a paused one" {
+    assert edm.core.state.shutdown(edm.core.state.State.Running) == edm.core.state.State.Queued
+    assert edm.core.state.shutdown(edm.core.state.State.Paused) == edm.core.state.State.Paused
+    assert edm.core.state.shutdown(edm.core.state.State.Completed) == edm.core.state.State.Completed
+    assert edm.core.state.shutdown(edm.core.state.State.Failed("x")) == edm.core.state.State.Failed("x")
+    assert edm.core.state.shutdown(edm.core.state.State.Cancelled) == edm.core.state.State.Cancelled
+}
+
+test "adopt pauses running and queued rows from a saved queue" {
+    assert edm.core.state.adopt(edm.core.state.State.Running) == edm.core.state.State.Paused
+    assert edm.core.state.adopt(edm.core.state.State.Queued) == edm.core.state.State.Paused
+    assert edm.core.state.adopt(edm.core.state.State.Completed) == edm.core.state.State.Completed
+    assert edm.core.state.adopt(edm.core.state.State.Paused) == edm.core.state.State.Paused
+    assert edm.core.state.adopt(edm.core.state.State.Cancelled) == edm.core.state.State.Cancelled
+    assert edm.core.state.adopt(edm.core.state.State.Failed("x")) == edm.core.state.State.Failed("x")
+}
+
+test "apply dispatches every event" {
+    let s = edm.core.state.State.Queued
+    assert edm.core.state.apply(s, edm.core.state.Event.Pause) == edm.core.state.State.Paused
+    assert edm.core.state.apply(edm.core.state.State.Paused, edm.core.state.Event.Resume) == edm.core.state.State.Queued
+    assert edm.core.state.apply(edm.core.state.State.Queued, edm.core.state.Event.Start) == edm.core.state.State.Running
+    assert edm.core.state.apply(edm.core.state.State.Running, edm.core.state.Event.Cancel) == edm.core.state.State.Cancelled
+    assert edm.core.state.apply(edm.core.state.State.Failed("x"), edm.core.state.Event.Retry) == edm.core.state.State.Queued
+    assert edm.core.state.apply(edm.core.state.State.Running, edm.core.state.Event.ShutDown) == edm.core.state.State.Queued
+    assert edm.core.state.apply(edm.core.state.State.Running, edm.core.state.Event.Adopt) == edm.core.state.State.Paused
+}

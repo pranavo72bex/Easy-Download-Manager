@@ -1,0 +1,136 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Pure helpers from `probe.rs`: MIME essence and Windows reserved names.
+
+namespace edm.core.probe
+
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// The bare MIME type, with any `;charset=` parameter removed.
+pub fn mime_essence(content_type: Option<str>) -> str {
+    let raw = content_type ?? ""
+    let parts = raw.split(";")
+    let head = if parts.len() > 0 { parts[0] } else { "" }
+    let head = edm.core.space.trim(head)
+    ascii_lower(head)
+}
+
+/// The last non-empty segment of a URL's path, and nothing else.
+pub fn last_path_segment(url: str) -> str {
+    // Drop the query and fragment first.
+    let cut = url.len()
+    let q = find_byte(url, 63)
+    match q {
+        .Some(i) => { if i < cut { cut = i } }
+        .None => {}
+    }
+    let h = find_byte(url, 35)
+    match h {
+        .Some(i) => { if i < cut { cut = i } }
+        .None => {}
+    }
+    let without_query = url[0..cut].clone()
+    // Path after the scheme's authority.
+    let path = without_query.clone()
+    let scheme = find_substr(without_query, "://")
+    match scheme {
+        .Some(i) => {
+            let rest = without_query[i + 3..].clone()
+            let slash = find_byte(rest, 47)
+            match slash {
+                .Some(j) => { path = rest[j + 1..].clone() }
+                .None => { path = "" }
+            }
+        }
+        .None => {}
+    }
+    // Last non-empty segment.
+    let result = ""
+    let cur = ""
+    for c in path.chars() {
+        if c == 47 {
+            if cur.len() > 0 {
+                result = cur.clone()
+            }
+            cur = ""
+        } else {
+            std.text.push_char(mut cur, std.text.Char(c))
+        }
+    }
+    if cur.len() > 0 {
+        result = cur.clone()
+    }
+    result
+}
+
+/// Finds the first occurrence of `needle` in `s`.
+priv fn find_substr(s: str, needle: str) -> Option<u64> {
+    if needle.len() == 0 {
+        return Option.Some(0)
+    }
+    if s.len() < needle.len() {
+        return Option.None
+    }
+    let i: u64 = 0
+    while i + needle.len() <= s.len() {
+        let j: u64 = 0
+        let ok = true
+        while j < needle.len() {
+            if s.byte(i + j) != needle.byte(j) {
+                ok = false
+                break
+            }
+            j = j + 1
+        }
+        if ok {
+            return Option.Some(i)
+        }
+        i = i + 1
+    }
+    Option.None
+}
+
+/// Whether Windows takes `name` for a device rather than a file.
+pub fn reserved_on_windows(name: str) -> bool {
+    let dotpos: Option<u64> = Option.None
+    for i in 0..name.len() {
+        if name.byte(i) == 46 {
+            dotpos = Option.Some(i)
+            break
+        }
+    }
+    let device = match dotpos {
+        .Some(pos) => name[0..pos].clone(),
+        .None => name.clone(),
+    }
+    let device = edm.core.space.trim_end(device)
+    let device = ascii_lower(device)
+    for r in ["con", "prn", "aux", "nul", "conin$", "conout$", "com0", "com1", "com2", "com3", "com4", "com5", "com6", "com7", "com8", "com9", "com¹", "com²", "com³", "lpt0", "lpt1", "lpt2", "lpt3", "lpt4", "lpt5", "lpt6", "lpt7", "lpt8", "lpt9", "lpt¹", "lpt²", "lpt³"] {
+        if device == r {
+            return true
+        }
+    }
+    false
+}

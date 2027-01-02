@@ -24,7 +24,7 @@ pub use edm_net::transient;
 pub const MAX_ATTEMPTS: u32 = 5;
 
 /// The longest wait before an attempt where the server said how long to wait ([`backoff`]).
-const RETRY_AFTER_MOST: Duration = Duration::from_secs(60);
+pub(crate) const RETRY_AFTER_MOST: Duration = Duration::from_secs(60);
 
 /// How often a wait before another try looks for a pause or a cancel.
 const WAIT_LOOK: Duration = Duration::from_millis(100);
@@ -43,6 +43,14 @@ const WAIT_LOOK: Duration = Duration::from_millis(100);
         })
 )]
 pub fn backoff(attempt: u32, retry_after: Option<Duration>) -> Duration {
+    #[cfg(feature = "blood")]
+    return crate::blood::backoff(attempt, retry_after);
+    #[cfg(not(feature = "blood"))]
+    backoff_in_rust(attempt, retry_after)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn backoff_in_rust(attempt: u32, retry_after: Option<Duration>) -> Duration {
     // A server that said how long to wait is believed, within reason — an
     // hour-long Retry-After is not something to sit in. Believed as the least
     // wait, not the whole of it: Wikimedia's limiter answered every request

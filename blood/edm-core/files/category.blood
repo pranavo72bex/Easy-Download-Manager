@@ -1,0 +1,425 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Sorting finished files into folders by what they are.
+//!
+//! Phase 2 port of `Category`, `classify`, `by_name`, `Custom::takes`,
+//! `one_folder`, `portable_folder`, `host_of`, `Categories::custom_for`,
+//! `Categories::place` and `Categories::destination` from
+//! `crates/edm-core/src/category.rs`.
+
+namespace edm.core.category
+
+/// What kind of thing a download turned out to be.
+@derive(Copy, Eq, Show)
+pub enum Category {
+    Videos
+    Audio
+    Documents
+    Apps
+    Archives
+    Pictures
+    Other
+}
+
+/// Every kind, in the order the lists and the folder names use.
+pub const ALL: [Category; 7] = [
+    Category.Videos,
+    Category.Audio,
+    Category.Documents,
+    Category.Apps,
+    Category.Archives,
+    Category.Pictures,
+    Category.Other,
+]
+
+/// The folder name this category uses unless told otherwise.
+pub fn Category.folder(this: Category) -> str {
+    match this {
+        .Videos => "Videos"
+        .Audio => "Audio"
+        .Documents => "Documents"
+        .Apps => "Apps"
+        .Archives => "Archives"
+        .Pictures => "Pictures"
+        .Other => "Other"
+    }
+}
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Byte index of the last `.` in `s`, if any.
+priv fn last_dot(s: str) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == 46 {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// The extension of a file name, lowercased, without the dot.
+pub fn extension_of(filename: str) -> str {
+    match last_dot(filename) {
+        .Some(pos) => ascii_lower(filename[pos + 1..].clone())
+        .None => ""
+    }
+}
+
+/// The kind a file's name alone decides: an extension EDM knows.
+pub fn by_name(filename: str) -> Option<Category> {
+    let extension = extension_of(filename)
+    match extension {
+        "mp4" => Option.Some(Category.Videos)
+        "mkv" => Option.Some(Category.Videos)
+        "avi" => Option.Some(Category.Videos)
+        "mov" => Option.Some(Category.Videos)
+        "wmv" => Option.Some(Category.Videos)
+        "flv" => Option.Some(Category.Videos)
+        "webm" => Option.Some(Category.Videos)
+        "m4v" => Option.Some(Category.Videos)
+        "mpg" => Option.Some(Category.Videos)
+        "mpeg" => Option.Some(Category.Videos)
+        "3gp" => Option.Some(Category.Videos)
+        "ts" => Option.Some(Category.Videos)
+        "mp3" => Option.Some(Category.Audio)
+        "flac" => Option.Some(Category.Audio)
+        "wav" => Option.Some(Category.Audio)
+        "aac" => Option.Some(Category.Audio)
+        "ogg" => Option.Some(Category.Audio)
+        "m4a" => Option.Some(Category.Audio)
+        "wma" => Option.Some(Category.Audio)
+        "opus" => Option.Some(Category.Audio)
+        "aiff" => Option.Some(Category.Audio)
+        "alac" => Option.Some(Category.Audio)
+        "pdf" => Option.Some(Category.Documents)
+        "doc" => Option.Some(Category.Documents)
+        "docx" => Option.Some(Category.Documents)
+        "xls" => Option.Some(Category.Documents)
+        "xlsx" => Option.Some(Category.Documents)
+        "ppt" => Option.Some(Category.Documents)
+        "pptx" => Option.Some(Category.Documents)
+        "txt" => Option.Some(Category.Documents)
+        "rtf" => Option.Some(Category.Documents)
+        "odt" => Option.Some(Category.Documents)
+        "ods" => Option.Some(Category.Documents)
+        "epub" => Option.Some(Category.Documents)
+        "mobi" => Option.Some(Category.Documents)
+        "csv" => Option.Some(Category.Documents)
+        "md" => Option.Some(Category.Documents)
+        "exe" => Option.Some(Category.Apps)
+        "msi" => Option.Some(Category.Apps)
+        "dmg" => Option.Some(Category.Apps)
+        "pkg" => Option.Some(Category.Apps)
+        "deb" => Option.Some(Category.Apps)
+        "rpm" => Option.Some(Category.Apps)
+        "appimage" => Option.Some(Category.Apps)
+        "apk" => Option.Some(Category.Apps)
+        "run" => Option.Some(Category.Apps)
+        "snap" => Option.Some(Category.Apps)
+        "flatpak" => Option.Some(Category.Apps)
+        "zip" => Option.Some(Category.Archives)
+        "rar" => Option.Some(Category.Archives)
+        "7z" => Option.Some(Category.Archives)
+        "tar" => Option.Some(Category.Archives)
+        "gz" => Option.Some(Category.Archives)
+        "bz2" => Option.Some(Category.Archives)
+        "xz" => Option.Some(Category.Archives)
+        "zst" => Option.Some(Category.Archives)
+        "iso" => Option.Some(Category.Archives)
+        "tgz" => Option.Some(Category.Archives)
+        "cab" => Option.Some(Category.Archives)
+        "jpg" => Option.Some(Category.Pictures)
+        "jpeg" => Option.Some(Category.Pictures)
+        "png" => Option.Some(Category.Pictures)
+        "gif" => Option.Some(Category.Pictures)
+        "bmp" => Option.Some(Category.Pictures)
+        "svg" => Option.Some(Category.Pictures)
+        "webp" => Option.Some(Category.Pictures)
+        "tiff" => Option.Some(Category.Pictures)
+        "heic" => Option.Some(Category.Pictures)
+        "avif" => Option.Some(Category.Pictures)
+        "ico" => Option.Some(Category.Pictures)
+        _ => Option.None
+    }
+}
+
+/// Whether a file name says it installs something, like `setup` or `install`.
+priv fn says_installs(filename: str) -> bool {
+    let word = ""
+    for c in filename.chars() {
+        let alnum = (c >= 48 && c <= 57) || (c >= 65 && c <= 90) || (c >= 97 && c <= 122)
+        if alnum {
+            std.text.push_char(mut word, std.text.Char(c))
+        } else {
+            let w = ascii_lower(word)
+            if w.starts_with("setup") || w.starts_with("install") {
+                return true
+            }
+            word.clear()
+        }
+    }
+    let w = ascii_lower(word)
+    w.starts_with("setup") || w.starts_with("install")
+}
+
+/// Classifies by extension, falling back to the content type's top level.
+pub fn classify(filename: str, content_type: Option<str>) -> Category {
+    match by_name(filename) {
+        .Some(category) => {
+            return category
+        }
+        .None => {}
+    }
+    let mime = edm.core.probe.mime_essence(content_type)
+    let parts = mime.split("/")
+    let top = if parts.len() > 0 { parts[0] } else { "" }
+    if top == "video" {
+        return Category.Videos
+    }
+    if top == "audio" {
+        return Category.Audio
+    }
+    if top == "image" {
+        return Category.Pictures
+    }
+    if extension_of(filename) == "bin" && says_installs(filename) {
+        return Category.Apps
+    }
+    Category.Other
+}
+
+/// A category a person made.
+@derive(Eq, Show)
+pub struct Custom {
+    pub name: str
+    pub extensions: Vec<str>
+    pub sites: Vec<str>
+}
+
+/// Whether a file called `name`, fetched from `host`, belongs in `custom`.
+pub fn Custom.takes(this: Custom, name: str, host: str) -> bool {
+    if this.extensions.len() == 0 && this.sites.len() == 0 {
+        return false
+    }
+    let extension = extension_of(name)
+    let typed = if this.extensions.len() == 0 {
+        true
+    } else {
+        let any = false
+        for i in 0..this.extensions.len() {
+            let e = this.extensions[i].clone()
+            let e = edm.core.space.trim(e)
+            let e = if e.starts_with(".") { e[1..].clone() } else { e.clone() }
+            if ascii_lower(e) == extension {
+                any = true
+            }
+        }
+        any
+    }
+    let host_lower = ascii_lower(host)
+    let sited = if this.sites.len() == 0 {
+        true
+    } else {
+        let any = false
+        for i in 0..this.sites.len() {
+            let site = this.sites[i].clone()
+            let site = edm.core.space.trim(site)
+            let site = if site.starts_with("*.") { site[2..].clone() } else { site.clone() }
+            let site = ascii_lower(site)
+            if !site.is_empty() && (host_lower == site || host_lower.ends_with(".${site}")) {
+                any = true
+            }
+        }
+        any
+    }
+    typed && sited
+}
+
+/// A folder name that stays one folder under the download folder.
+pub fn one_folder(name: str) -> bool {
+    let trimmed = edm.core.space.trim(name)
+    let here = !trimmed.is_empty()
+        && !trimmed.contains("/")
+        && !trimmed.contains("\\")
+        && trimmed != ".."
+        && trimmed != "."
+    here
+}
+
+/// Whether a folder name can be made on every computer EDM runs on: `None`
+/// when it can, or the reason it cannot.
+pub fn portable_folder(name: str) -> Option<str> {
+    let trimmed = edm.core.space.trim(name)
+    if trimmed.is_empty() {
+        return Option.Some("it is empty")
+    }
+    if trimmed.contains("/") || trimmed.contains("\\") || trimmed == ".." || trimmed == "." {
+        return Option.Some("it is not one folder")
+    }
+    for c in trimmed.chars() {
+        let bad = c == 60 || c == 62 || c == 58 || c == 34 || c == 124 || c == 63 || c == 42
+        if bad || c < 32 || (c >= 127 && c < 160) {
+            return Option.Some("it holds a character Windows cannot use in a name: < > : \" | ? *")
+        }
+    }
+    if trimmed.ends_with(".") {
+        return Option.Some("Windows cannot make a name ending in a dot")
+    }
+    if edm.core.probe.reserved_on_windows(trimmed) {
+        return Option.Some("Windows keeps that name for a device")
+    }
+    Option.None
+}
+
+/// The host of a download's address, lowercased; empty when it has none.
+pub fn host_of(url: str) -> str {
+    let sep = find_str(url, "://")
+    let .Some(at) = sep else {
+        return ""
+    }
+    let rest = url[at + 3..].clone()
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 {
+            end = i
+            break
+        }
+    }
+    let authority = rest[0..end].clone()
+    let hostport = match find_str(authority, "@") {
+        .Some(pos) => authority[pos + 1..].clone(),
+        .None => authority.clone(),
+    }
+    // Strip a port, keeping a bracketed IPv6 host whole.
+    let host = if hostport.starts_with("[") {
+        match find_str(hostport, "]") {
+            .Some(pos) => hostport[0..pos + 1].clone(),
+            .None => hostport.clone(),
+        }
+    } else {
+        match find_str(hostport, ":") {
+            .Some(pos) => hostport[0..pos].clone(),
+            .None => hostport.clone(),
+        }
+    }
+    ascii_lower(host)
+}
+
+/// Byte index of the first occurrence of `needle`, if any.
+priv fn find_str(s: str, needle: str) -> Option<u64> {
+    let n = needle.len()
+    if n == 0 || s.len() < n {
+        return Option.None
+    }
+    for i in 0..(s.len() - n + 1) {
+        let ok = true
+        for j in 0..n {
+            if s.byte(i + j) != needle.byte(j) {
+                ok = false
+            }
+        }
+        if ok {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// Whether to sort at all, and what to call each folder.
+@derive(Eq, Show)
+pub struct Categories {
+    pub enabled: bool
+    pub folders: Vec<str>
+    pub custom: Vec<Custom>
+    pub site: str
+}
+
+/// Default settings: off, one folder per built-in kind, no custom kinds.
+pub fn Categories.default() -> Categories {
+    let folders: Vec<str> = Vec.new<str>()
+    for c in ALL {
+        folders.push(c.folder())
+    }
+    Categories {
+        enabled: false
+        folders: folders
+        custom: Vec.new<Custom>()
+        site: ""
+    }
+}
+
+/// The category a person made that a file called `name` from `host` belongs to.
+pub fn Categories.custom_for(this: Categories, name: str, host: str) -> Option<Custom> {
+    for i in 0..this.custom.len() {
+        let c = this.custom[i].clone()
+        if one_folder(c.name) && c.takes(name, host) {
+            return Option.Some(c)
+        }
+    }
+    Option.None
+}
+
+/// Where a finished file called `name`, of kind `category`, goes.
+pub fn Categories.place(this: Categories, root: str, category: Category, name: str) -> str {
+    if !this.enabled {
+        return root.clone()
+    }
+    match this.custom_for(name, this.site) {
+        .Some(custom) => join(root, edm.core.space.trim(custom.name))
+        .None => this.destination(root, category)
+    }
+}
+
+/// Where a file of this kind belongs, under `root`.
+pub fn Categories.destination(this: Categories, root: str, category: Category) -> str {
+    if !this.enabled {
+        return root.clone()
+    }
+    let index: Option<u64> = Option.None
+    for i in 0..ALL.len() {
+        if ALL[i] == category {
+            index = Option.Some(i)
+            break
+        }
+    }
+    match index {
+        .Some(i) => {
+            if i < this.folders.len() {
+                let name = this.folders[i].clone()
+                if one_folder(name) {
+                    return join(root, edm.core.space.trim(name))
+                }
+            }
+            root.clone()
+        }
+        .None => root
+    }
+}
+
+/// Joins two path parts with `/`, avoiding a doubled separator.
+priv fn join(root: str, name: str) -> str {
+    if root.is_empty() {
+        return name.clone()
+    }
+    if root.ends_with("/") {
+        "${root}${name}"
+    } else {
+        "${root}/${name}"
+    }
+}

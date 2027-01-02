@@ -1,0 +1,144 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// Splitting ranges: split the largest range in half. A byte must belong to
+// exactly one range: none shared, none skipped. `covers_once` is the same rule
+// Rust's ledger and plan records are checked against.
+@derive(Copy, Eq, Hash, Show)
+struct Span { lo: u64, hi: u64 } // [lo, hi), lo < hi
+
+@derive(Eq, Hash, Show)
+struct Splits { spans: [Span; 8], len: u64, size: u64 }
+
+@derive(Copy, Eq, Hash, Show)
+enum SplitAct { SplitLargest }
+
+fn spans_of(s: Splits) -> Vec<(u64, u64)> {
+    let out: Vec<(u64, u64)> = Vec.new<(u64, u64)>()
+    let i = 0u64
+    while i < s.len {
+        out.push((s.spans[i].lo, s.spans[i].hi - 1))
+        i = i + 1
+    }
+    out
+}
+
+// Halve the longest range that can still be split (length >= 2), inserting the
+// second half right after the first. Returns None when nothing can be split.
+fn split_largest(s: Splits) -> Option<Splits> {
+    let best: Option<u64> = Option.None
+    let best_len: u64 = 0
+    let i = 0u64
+    while i < s.len {
+        let span = s.spans[i]
+        let span_len = span.hi - span.lo
+        if span_len >= 2 && (best is .None || span_len > best_len) {
+            best = Option.Some(i)
+            best_len = span_len
+        }
+        i = i + 1
+    }
+    let b = best ?? return Option.None
+    if s.len >= 8 { return Option.None }
+    let span = s.spans[b]
+    let mid = span.lo + (span.hi - span.lo) / 2
+    let spans = s.spans
+    let j = s.len
+    while j > b + 1 {
+        spans[j] = spans[j - 1]
+        j = j - 1
+    }
+    spans[b] = Span { lo: span.lo, hi: mid }
+    spans[b + 1] = Span { lo: mid, hi: span.hi }
+    Option.Some(Splits { spans, len: s.len + 1, size: s.size })
+}
+
+@derive(Copy)
+struct SplitM { }
+
+impl verify.Model<Splits, SplitAct> for SplitM {
+    fn init(_m: SplitM, mut out: Vec<Splits>) {
+        out.push(Splits { spans: [Span { lo: 0, hi: 100 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }], len: 1, size: 100 })
+    }
+
+    fn actions(_m: SplitM, s: Splits, mut out: Vec<SplitAct>) {
+        out.push(SplitAct.SplitLargest)
+    }
+
+    fn step(_m: SplitM, s: Splits, a: SplitAct) -> Option<Splits> {
+        split_largest(s)
+    }
+
+    fn check(_m: SplitM, s: Splits, mut broken: Vec<verify.FailureId>) {
+        if !edm.core.plan_record.covers_once(std.Vec.view_of(spans_of(s)), Option.Some(s.size)) {
+            broken.push(verify.FailureId.invariant("covers_once", .Custom("a byte is in two ranges or none")))
+        }
+    }
+}
+
+// The planted bug: the second half starts at the same mid byte the first ends
+// at, so mid belongs to both ranges.
+fn split_largest_buggy(s: Splits) -> Option<Splits> {
+    let best: Option<u64> = Option.None
+    let best_len: u64 = 0
+    let i = 0u64
+    while i < s.len {
+        let span = s.spans[i]
+        let span_len = span.hi - span.lo
+        if span_len >= 2 && (best is .None || span_len > best_len) {
+            best = Option.Some(i)
+            best_len = span_len
+        }
+        i = i + 1
+    }
+    let b = best ?? return Option.None
+    if s.len >= 8 { return Option.None }
+    let span = s.spans[b]
+    let mid = span.lo + (span.hi - span.lo) / 2
+    let spans = s.spans
+    let j = s.len
+    while j > b + 1 {
+        spans[j] = spans[j - 1]
+        j = j - 1
+    }
+    spans[b] = Span { lo: span.lo, hi: mid + 1 }
+    spans[b + 1] = Span { lo: mid, hi: span.hi }
+    Option.Some(Splits { spans, len: s.len + 1, size: s.size })
+}
+
+@derive(Copy)
+struct SplitMBuggy { }
+
+impl verify.Model<Splits, SplitAct> for SplitMBuggy {
+    fn init(_m: SplitMBuggy, mut out: Vec<Splits>) {
+        out.push(Splits { spans: [Span { lo: 0, hi: 100 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }, Span { lo: 0, hi: 0 }], len: 1, size: 100 })
+    }
+
+    fn actions(_m: SplitMBuggy, s: Splits, mut out: Vec<SplitAct>) {
+        out.push(SplitAct.SplitLargest)
+    }
+
+    fn step(_m: SplitMBuggy, s: Splits, a: SplitAct) -> Option<Splits> {
+        split_largest_buggy(s)
+    }
+
+    fn check(_m: SplitMBuggy, s: Splits, mut broken: Vec<verify.FailureId>) {
+        if !edm.core.plan_record.covers_once(std.Vec.view_of(spans_of(s)), Option.Some(s.size)) {
+            broken.push(verify.FailureId.invariant("covers_once", .Custom("a byte is in two ranges or none")))
+        }
+    }
+}
+
+test "splitting keeps every byte in exactly one range" {
+    let model = verify.spec<SplitM, Splits, SplitAct>(SplitM { })
+    let space = model.explore(.{ name: "transfer-split" })
+    assert space.states_len() >= 1
+}
+
+test "an overlapping split is caught" {
+    let model = verify.spec<SplitMBuggy, Splits, SplitAct>(SplitMBuggy { })
+    let found = model.try_explore(.{ name: "transfer-split-buggy" })
+    found.verdict.assert_violated()
+}

@@ -1,0 +1,39 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.disk_prop_tests
+
+test "Governor.new starts at MOST" {
+    let g = edm.core.disk.Governor.new()
+    assert g.limit == edm.core.disk.MOST
+}
+
+test "Governor.step never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let g = edm.core.disk.Governor.new()
+        let sample = edm.core.disk.Sample {
+            in_writes: t.uint_span(0, 5).to_f64()
+            rate: t.uint_span(0, 1000000).to_f64()
+            connections: t.uint_span(1, 100)
+            windows: t.uint_span(1, 10).to_u32()
+        }
+        let _ = edm.core.disk.Governor.step(mut g, sample)
+        true
+    }
+}
+
+test "any values are handled" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let g = edm.core.disk.Governor.new()
+        let sample = edm.core.disk.Sample {
+            in_writes: t.uint_span(0, 10).to_f64()
+            rate: t.uint_span(0, 1000000).to_f64()
+            connections: t.uint_span(0, 1000)
+            windows: t.uint_span(0, 100).to_u32()
+        }
+        let _ = edm.core.disk.Governor.step(mut g, sample)
+        true
+    }
+}

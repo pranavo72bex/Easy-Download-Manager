@@ -1,0 +1,54 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.progress_prop_tests
+
+test "fraction never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let downloaded = t.uint_span(0, 1_000_000)
+        let total = if t.pick(2) == 0 { Option.Some(t.uint_span(0, 1_000_000)) } else { Option.None<u64> }
+        let p = edm.core.progress.Progress {
+            downloaded: downloaded
+            total: total
+            speed: 0.0
+            eta_secs: Option.None
+            estimated: false
+        }
+        let _ = edm.core.progress.fraction(p)
+        true
+    }
+}
+
+test "Meter.new never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let total = if t.pick(2) == 0 { Option.Some(t.uint_span(0, 1_000_000)) } else { Option.None<u64> }
+        let started = t.uint_span(0, 1_000_000)
+        let _ = edm.core.progress.Meter.new(total, started)
+        true
+    }
+}
+
+test "Meter.sample never crashes" {
+    verify.property(seed: 3, trials: 200) { mut t =>
+        let total = if t.pick(2) == 0 { Option.Some(t.uint_span(0, 1_000_000)) } else { Option.None<u64> }
+        let m = edm.core.progress.Meter.new(total, 0)
+        let downloaded = t.uint_span(0, 1_000_000)
+        let elapsed = t.uint_span(0, 100).to_f64()
+        let _ = edm.core.progress.Meter.sample(mut m, downloaded, elapsed)
+        true
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 4, trials: 100) { mut t =>
+        let total = if t.pick(2) == 0 { Option.Some(t.uint_span(0, 1_000_000)) } else { Option.None<u64> }
+        let m = edm.core.progress.Meter.new(total, 0)
+        let downloaded = t.uint_span(0, 1_000_000)
+        let elapsed = t.uint_span(0, 100).to_f64()
+        let _ = edm.core.progress.Meter.sample(mut m, downloaded, elapsed)
+        let _ = edm.core.progress.Meter.steady_eta(mut m, downloaded, elapsed)
+        true
+    }
+}

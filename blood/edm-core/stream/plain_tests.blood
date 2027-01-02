@@ -1,0 +1,26 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.plain_tests
+
+test "tags are dropped and entities are read, ampersand last" {
+    assert edm.core.plain.plain("Hello <i>there</i> &amp;lt; é") == "Hello there &lt; é"
+}
+
+test "a lone greater-than sign stays" {
+    assert edm.core.plain.plain("3 > 2") == "3 > 2"
+}
+
+test "an opened tag that is never closed swallows the rest" {
+    assert edm.core.plain.plain("before <i never closes") == "before "
+}
+
+test "nested-looking tags drop everything between the first < and the first >" {
+    assert edm.core.plain.plain("a <b> c <d> e") == "a  c  e"
+}
+
+test "empty text stays empty" {
+    assert edm.core.plain.plain("") == ""
+}

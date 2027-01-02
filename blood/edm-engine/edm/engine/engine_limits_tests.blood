@@ -1,0 +1,95 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine
+
+// 2026-07-15 is a Wednesday.
+priv fn wed(minute: u32) -> Moment { Moment { today: (2026, 7u8, 15u8), weekday: 3u8, minute, ms: 0u64 } }
+
+priv fn row_as(id: u64, state: str, held: bool, queue: str) -> std.json.Value fails { std.json.Bad } {
+    std.json.Value.parse("{\"id\":$id,\"url\":\"http://a.b/c\",\"path\":\"/x/c\",\"state\":{\"kind\":\"$state\"},\"queue\":\"$queue\",\"paused_by_schedule\":$held}")?
+}
+
+const NIGHTS: str = "{\"schedule\":{\"enabled\":true,\"from\":\"01:00\",\"to\":\"07:00\",\"days\":[]}}"
+
+test "the hours hold what runs or waits, and let go only what they held" {
+    let rows = [row_as(1u64, "running", false, "Main")?, row_as(2u64, "queued", false, "Main")?, row_as(3u64, "paused", false, "Main")?, row_as(4u64, "completed", false, "Main")?].to_vec()
+    let shut = tended(rows, NIGHTS, false, Vec.new<u64>(), wed(600u32))? ?? Vec.new<std.json.Value>()
+    assert shut.len() == 4
+    assert row_state(shut[0]) == "paused" && row_flag(shut[0], "paused_by_schedule")
+    assert row_state(shut[1]) == "paused" && row_flag(shut[1], "paused_by_schedule")
+    assert !row_flag(shut[2], "paused_by_schedule") && row_state(shut[3]) == "completed"
+    assert tended(shut, NIGHTS, false, Vec.new<u64>(), wed(600u32))? is .None
+    let open = tended(shut, NIGHTS, false, Vec.new<u64>(), wed(120u32))? ?? Vec.new<std.json.Value>()
+    assert row_state(open[0]) == "queued" && !row_flag(open[0], "paused_by_schedule")
+    assert row_state(open[2]) == "paused"
+}
+
+test "one started by hand runs on in closed hours, and a spent limit holds the rest" {
+    let rows = [row_as(1u64, "running", false, "Main")?, row_as(2u64, "queued", false, "Main")?].to_vec()
+    let now = tended(rows, "{}", true, [1u64].to_vec(), wed(600u32))? ?? Vec.new<std.json.Value>()
+    assert row_state(now[0]) == "running" && row_state(now[1]) == "paused"
+    assert tended(rows, "{}", false, Vec.new<u64>(), wed(600u32))? is .None
+}
+
+test "a queue keeps its own hours and its own number at once" {
+    let settings = "{\"queue_schedules\":{\"Night\":{\"enabled\":true,\"from\":\"22:00\",\"to\":\"06:00\",\"days\":[]}},\"queue_limits\":[{\"queue\":\"Night\",\"files\":1}]}"
+    assert !open_for(settings, "Night", wed(600u32)) && open_for(settings, "Night", wed(1380u32))
+    assert open_for(settings, "Main", wed(600u32))
+    assert queue_limit(settings, "Night") == Option.Some(1u64) && queue_limit(settings, "Main") is .None
+}
+
+test "a date that is over is put away, one to come is kept" {
+    let past = "{\"schedule\":{\"enabled\":true,\"from\":\"01:00\",\"to\":\"07:00\",\"days\":[],\"once_at\":\"2026-07-14 01:00\"}}"
+    let now = once_put_away(past, wed(600u32))? ?? ""
+    assert !now.is_empty() && !now.contains("2026-07-14")
+    assert once_put_away(past.replace("07-14", "07-16"), wed(600u32))? is .None
+}
+
+test "the slow hours lower the speed limit, never raise it" {
+    let slow = "\"slow_hours\":{\"enabled\":true,\"limit\":256,\"from\":\"08:00\",\"to\":\"18:00\"}"
+    assert ceiling_now("{$slow}", wed(600u32)) == 262144
+    assert ceiling_now("{$slow}", wed(1200u32)) == 0
+    assert ceiling_now("{\"speed_limit\":100,$slow}", wed(600u32)) == 102400
+    assert ceiling_now("{\"speed_limit\":900,$slow}", wed(600u32)) == 262144
+    assert ceiling_now("{\"speed_limit\":900,$slow}", wed(1200u32)) == 921600
+}
+
+test "the pieces take turns under one limit, and a new limit starts afresh" {
+    let t = Throttle {}
+    assert t.turn(1000u64, 5u64) == 5
+    t.limit(1000u64)
+    assert t.turn(500u64, 0u64) == 0
+    assert t.turn(500u64, 0u64) == 500000000
+    assert t.turn(500u64, 0u64) == 1000000000
+    assert t.turn(500u64, 9000000000u64) == 9000000000
+    let before = t.change
+    t.limit(1000u64)
+    assert t.change == before
+    t.limit(2000u64)
+    assert t.change == before + 1 && t.turn(1u64, 7u64) == 7
+}
+
+test "why it waits is said with when it goes on" {
+    assert held_because(NIGHTS, .None, wed(30u32)) == "Held by the schedule; it starts by itself at 01:00."
+    assert held_because(NIGHTS, .None, wed(600u32)) == "Held by the schedule; it starts by itself at Thu 01:00."
+    assert held_because("{}", .Some(42000u64), wed(0u32)) == "Held by the download limit; it goes on by itself in 42s."
+    let ask = outside_asked([row_as(1u64, "paused", true, "Main")?].to_vec(), "")
+    assert ask.contains("Start outside the schedule?") && ask.contains("c waits for the schedule or the download limit.")
+}
+
+priv fn aged(id: u64, state: str, rest: str) -> std.json.Value fails { std.json.Bad } {
+    std.json.Value.parse("{\"id\":$id,\"state\":{\"kind\":\"$state\"}$rest}")?
+}
+
+test "only a finished download older than the days is forgotten" {
+    let day = 86400u64
+    let recheck = edm.core.queue.RECHECK_QUEUE
+    let rows = [aged(1u64, "completed", ",\"finished_at\":${8 * day}")?, aged(2u64, "completed", ",\"finished_at\":${8 * day - 1}")?, aged(3u64, "failed", ",\"finished_at\":1")?, aged(4u64, "completed", ",\"finished_at\":null")?, aged(5u64, "completed", ",\"finished_at\":1,\"queue\":\"$recheck\"")?, aged(6u64, "completed", ",\"finished_at\":1,\"delete_after\":60")?, aged(7u64, "completed", ",\"finished_at\":1")?].to_vec()
+    let gone = Vec.new<u64>()
+    for one in old_ones(rows, 2u64, 10 * day) { gone.push(row_id(one) ?? 0) }
+    assert gone == [2u64, 7u64].to_vec()
+    assert old_ones(rows, 0u64, 10 * day).is_empty()
+}

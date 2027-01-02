@@ -10,6 +10,14 @@ use super::*;
 /// A reply's code, and whether this line ends it (`"230 "`) or more lines
 /// follow (`"230-"`). `None` for a line that is neither.
 pub(super) fn reply_code(line: &str) -> Option<(u16, bool)> {
+    #[cfg(feature = "blood")]
+    return crate::blood::reply_code(line);
+    #[cfg(not(feature = "blood"))]
+    reply_code_in_rust(line)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn reply_code_in_rust(line: &str) -> Option<(u16, bool)> {
     let code = line.get(..3)?.parse::<u16>().ok()?;
     if !(100..600).contains(&code) {
         return None;
@@ -23,6 +31,14 @@ pub(super) fn reply_code(line: &str) -> Option<(u16, bool)> {
 
 /// The port in an `EPSV` reply: `229 Entering Extended Passive Mode (|||6446|)`.
 pub(super) fn epsv_port(reply: &str) -> Option<u16> {
+    #[cfg(feature = "blood")]
+    return crate::blood::epsv_port(reply);
+    #[cfg(not(feature = "blood"))]
+    epsv_port_in_rust(reply)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn epsv_port_in_rust(reply: &str) -> Option<u16> {
     let open = reply.find('(')?;
     let inner = reply.get(open + 1..)?;
     let close = inner.find(')')?;
@@ -38,6 +54,14 @@ pub(super) fn epsv_port(reply: &str) -> Option<u16> {
 /// the control connection reached, as curl does, which is right behind a
 /// NAT that reports its inside address and never somewhere else entirely.
 pub(super) fn pasv_port(reply: &str) -> Option<u16> {
+    #[cfg(feature = "blood")]
+    return crate::blood::pasv_port(reply);
+    #[cfg(not(feature = "blood"))]
+    pasv_port_in_rust(reply)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn pasv_port_in_rust(reply: &str) -> Option<u16> {
     // After the parenthesis where there is one, else after the code.
     let from = reply.find('(').map_or(4, |p| p + 1);
     let numbers: Vec<u16> = reply
@@ -56,6 +80,14 @@ pub(super) fn pasv_port(reply: &str) -> Option<u16> {
 
 /// A number after the code: `213 1048576`.
 pub(super) fn number_in(reply: &str) -> Option<u64> {
+    #[cfg(feature = "blood")]
+    return crate::blood::number_in(reply);
+    #[cfg(not(feature = "blood"))]
+    number_in_in_rust(reply)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn number_in_in_rust(reply: &str) -> Option<u64> {
     reply.get(4..)?.trim().parse().ok()
 }
 

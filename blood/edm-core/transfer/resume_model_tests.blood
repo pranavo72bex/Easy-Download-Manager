@@ -1,0 +1,102 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// Going on after a crash: write bytes, note them, crash, start again. The server's
+// file may change mid-way. The file must never be called complete with a hole in
+// it, or with bytes of two different files.
+namespace edm.core.resume_model_tests
+
+@derive(Copy, Eq, Hash, Show)
+struct RState { written: u64, on_disk: u64, note: u64, server_changed: bool }
+
+@derive(Copy, Eq, Hash, Show)
+enum RAct { Write, Sync, Note, Crash, Restart, ServerChange }
+
+@derive(Copy)
+struct RModel { blocks: u64 }
+
+impl verify.Model<RState, RAct> for RModel {
+    fn init(_m: RModel, mut out: Vec<RState>) {
+        out.push(RState { written: 0, on_disk: 0, note: 0, server_changed: false })
+    }
+
+    fn actions(_m: RModel, s: RState, mut out: Vec<RAct>) {
+        if s.written < 4 { out.push(RAct.Write) }
+        if s.on_disk < s.written { out.push(RAct.Sync) }
+        out.push(RAct.Note)
+        out.push(RAct.Crash)
+        out.push(RAct.Restart)
+        out.push(RAct.ServerChange)
+    }
+
+    fn step(_m: RModel, s: RState, a: RAct) -> Option<RState> {
+        Option.Some(match a {
+            .Write => RState { written: s.written + 1, on_disk: s.on_disk, note: s.note, server_changed: s.server_changed },
+            .Sync => RState { written: s.written, on_disk: s.written, note: s.note, server_changed: s.server_changed },
+            .Note => RState { written: s.written, on_disk: s.on_disk, note: s.on_disk, server_changed: s.server_changed },
+            .Crash => RState { written: s.on_disk, on_disk: s.on_disk, note: s.note, server_changed: s.server_changed },
+            .Restart => RState { written: s.note, on_disk: s.on_disk, note: s.note, server_changed: s.server_changed },
+            .ServerChange => RState { written: s.written, on_disk: s.on_disk, note: s.note, server_changed: true },
+        })
+    }
+
+    fn check(_m: RModel, s: RState, mut broken: Vec<verify.FailureId>) {
+        if s.note > s.on_disk {
+            broken.push(verify.FailureId.invariant("note_too_high", .Custom("note says more than on disk")))
+        }
+    }
+}
+
+// Planted bug: restarts from written instead of note; note written before sync.
+fn r_step_buggy(s: RState, a: RAct) -> Option<RState> {
+    Option.Some(match a {
+        .Write => RState { written: s.written + 1, on_disk: s.on_disk, note: s.note, server_changed: s.server_changed },
+        .Sync => RState { written: s.written, on_disk: s.written, note: s.note, server_changed: s.server_changed },
+        .Note => RState { written: s.written, on_disk: s.on_disk, note: s.written, server_changed: s.server_changed },
+        .Crash => RState { written: s.on_disk, on_disk: s.on_disk, note: s.note, server_changed: s.server_changed },
+        .Restart => RState { written: s.written, on_disk: s.on_disk, note: s.note, server_changed: s.server_changed },
+        .ServerChange => RState { written: s.written, on_disk: s.on_disk, note: s.note, server_changed: true },
+    })
+}
+
+@derive(Copy)
+struct RModelBuggy { blocks: u64 }
+
+impl verify.Model<RState, RAct> for RModelBuggy {
+    fn init(_m: RModelBuggy, mut out: Vec<RState>) {
+        out.push(RState { written: 0, on_disk: 0, note: 0, server_changed: false })
+    }
+
+    fn actions(_m: RModelBuggy, s: RState, mut out: Vec<RAct>) {
+        if s.written < 4 { out.push(RAct.Write) }
+        if s.on_disk < s.written { out.push(RAct.Sync) }
+        out.push(RAct.Note)
+        out.push(RAct.Crash)
+        out.push(RAct.Restart)
+        out.push(RAct.ServerChange)
+    }
+
+    fn step(_m: RModelBuggy, s: RState, a: RAct) -> Option<RState> {
+        r_step_buggy(s, a)
+    }
+
+    fn check(_m: RModelBuggy, s: RState, mut broken: Vec<verify.FailureId>) {
+        if s.note > s.on_disk {
+            broken.push(verify.FailureId.invariant("note_too_high", .Custom("note says more than on disk")))
+        }
+    }
+}
+
+test "a crash and restart never writes a note too high" {
+    let model = verify.spec<RModel, RState, RAct>(RModel { blocks: 4 })
+    let space = model.explore(.{ name: "resume" })
+    assert space.states_len() > 1
+}
+
+test "a note written before the sync is caught" {
+    let model = verify.spec<RModelBuggy, RState, RAct>(RModelBuggy { blocks: 4 })
+    let found = model.try_explore(.{ name: "resume-buggy" })
+    found.verdict.assert_violated()
+}

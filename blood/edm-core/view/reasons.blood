@@ -1,0 +1,133 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! A failure in plain words, from what the engine, the network or a server said.
+//! Pure rules ported from `crates/edm-desktop-base/src/view/format/reasons.rs`.
+
+namespace edm.core.reasons
+
+/// A reason EDM knows in plain words, and in two or three of them.
+struct Known { plain: str, brief: str }
+
+/// What a failure EDM has no plain words for says in a row.
+pub const SHORT_UNKNOWN: str = "Download failed"
+
+/// The first whose sign is in the words wins.
+priv fn known(said: str) -> Option<Known> {
+    if has(said, ["edm is waiting for the browser to hand over a new one"]) { return .Some(Known { plain: "this link has expired", brief: "Link expired" }) }
+    if has(said, ["that downloads go only through"]) { return .Some(Known { plain: "the network downloads go only through is not connected", brief: "Waiting for the network" }) }
+    if has(said, ["error decoding response body", "error reading a body", "unexpected eof", "unexpected end of file", "connection reset", "connection closed before", "broken pipe", "the connection ended after", "incomplete message"]) { return .Some(Known { plain: "the connection dropped before the file was complete", brief: "Connection dropped" }) }
+    if has(said, ["the server sent ", "bytes of a file it said was"]) { return .Some(Known { plain: "the server sent only part of the file", brief: "Incomplete file" }) }
+    if has(said, ["too many redirects"]) { return .Some(Known { plain: "the site keeps redirecting in a loop, so the file can’t be reached", brief: "Redirect loop" }) }
+    if has(said, ["the server's name could not be found"]) { return .Some(Known { plain: "the site couldn’t be found", brief: "Server not found" }) }
+    if has(said, ["the server refused the connection"]) { return .Some(Known { plain: "the server refused the connection", brief: "Connection refused" }) }
+    if has(said, ["the server did not answer in time", "timed out"]) { return .Some(Known { plain: "the server took too long to answer", brief: "No answer" }) }
+    if has(said, ["certificate: expired"]) { return .Some(Known { plain: "the site’s security certificate has expired, so EDM didn’t connect", brief: "Certificate problem" }) }
+    if has(said, ["certificate: notvalidyet"]) { return .Some(Known { plain: "the site’s security certificate isn’t valid yet, so EDM didn’t connect", brief: "Certificate problem" }) }
+    if has(said, ["certificate: notvalidforname"]) { return .Some(Known { plain: "the site’s security certificate is for another site, so EDM didn’t connect", brief: "Certificate problem" }) }
+    if has(said, ["certificate: unknownissuer"]) { return .Some(Known { plain: "the site’s security certificate is from an issuer EDM doesn’t trust, so EDM didn’t connect", brief: "Certificate problem" }) }
+    if has(said, ["certificate"]) { return .Some(Known { plain: "the site’s security certificate couldn’t be checked, so EDM didn’t connect", brief: "Certificate problem" }) }
+    if has(said, ["cannot be reached (was its drive"]) { return .Some(Known { plain: "its folder’s drive isn’t connected", brief: "Drive not connected" }) }
+    if has(said, ["insecure (http)"]) { return .Some(Known { plain: "the secure link led to an insecure one, where the file could be tampered with on the way, so EDM stopped", brief: "Insecure link" }) }
+    if has(said, ["copy-protected", "drm protected"]) { return .Some(Known { plain: "this video is copy-protected (DRM), so only the site’s own player can play it", brief: "Copy-protected" }) }
+    if has(said, ["no space left", "os error 28", "disk full", "not enough space on the disk"]) { return .Some(Known { plain: "the disk is full", brief: "Disk full" }) }
+    if has(said, ["too large for this drive"]) { return .Some(Known { plain: "the file is too big for this drive, which can’t hold files over 4 GB (FAT32)", brief: "Too big for this drive" }) }
+    if has(said, ["disk: permission denied", "disk: access is denied", "os error 13"]) { return .Some(Known { plain: "EDM isn’t allowed to save in that folder", brief: "Can’t save here" }) }
+    if has(said, ["the server answered 404", "the server answered 410"]) { return .Some(Known { plain: "this link no longer works", brief: "Link no longer works" }) }
+    if has(said, ["error decoding torrent", "this file is not a torrent"]) { return .Some(Known { plain: "the file is not a torrent", brief: "Bad torrent file" }) }
+    if has(said, ["could not read the torrent file"]) { return .Some(Known { plain: "the .torrent file couldn’t be read", brief: "Bad torrent file" }) }
+    if has(said, ["the server answered 401"]) { return .Some(Known { plain: "the server wants you to sign in", brief: "Sign-in needed" }) }
+    if has(said, ["socks error", "proxy connect", "error connecting to proxy", "proxy server"]) { return .Some(Known { plain: "the proxy couldn’t be reached", brief: "Proxy unreachable" }) }
+    if has(said, ["it is not there"]) { return .Some(Known { plain: "it is not there", brief: "File missing" }) }
+    if has(said, ["edm is not allowed to use it"]) { return .Some(Known { plain: "EDM is not allowed to use it", brief: "Access denied" }) }
+    if has(said, ["something of that name is already there"]) { return .Some(Known { plain: "something of that name is already there", brief: "Name taken" }) }
+    if has(said, ["the server answered 500", "the server answered 502", "the server answered 503", "the server answered 504"]) { return .Some(Known { plain: "the server had a problem on its end", brief: "Server error" }) }
+    if has(said, ["the server answered 429"]) { return .Some(Known { plain: "the site is busy and turning downloads away", brief: "Too many requests" }) }
+    if has(said, ["the server answered 403"]) { return .Some(Known { plain: "the site wouldn’t give EDM the file", brief: "Access denied" }) }
+    if has(said, ["video helper", "video tools"]) { return .Some(Known { plain: "EDM couldn’t get ready for videos", brief: "Couldn’t get video" }) }
+    if has(said, ["that is a web page", "edm found no video"]) { return .Some(Known { plain: "EDM found no video on this page", brief: "No video found" }) }
+    if has(said, ["confirm you're not a bot", "sign in to confirm"]) { return .Some(Known { plain: "the site wants to check you’re not a bot", brief: "Bot check needed" }) }
+    if has(said, ["video unavailable", "private video", "this video is not available", "has been removed", "not available in your country"]) { return .Some(Known { plain: "this video isn’t available", brief: "Video unavailable" }) }
+    if has(said, ["the player names no stream", "no stream at that quality", "the page names no player script", "the player api answered no json", "a stream with no address", "a cipher with no", "the signature was not solved", "the solver", "no javascript engine"]) { return .Some(Known { plain: "EDM couldn’t get the video from this page", brief: "Couldn’t get video" }) }
+    if has(said, ["an encrypted stream edm cannot record"]) { return .Some(Known { plain: "EDM can’t record this kind of encrypted stream", brief: "Copy-protected" }) }
+    if has(said, ["error sending request"]) { return .Some(Known { plain: "the server couldn’t be reached", brief: "Server unreachable" }) }
+    .None
+}
+
+priv fn has(said: str, signs: Vec<str>) -> bool {
+    for sign in signs { if said.contains(sign) { return true } }
+    false
+}
+
+/// What was said up to its first dash, without paths and addresses, in small letters.
+priv fn heard(raw: str) -> str {
+    let kept = ""
+    for word in std.text.split_whitespace(raw.split(" — ")[0]) {
+        if word.contains("/") || word.contains("\\") { continue }
+        if !kept.is_empty() { kept.push(" ") }
+        kept.push(word)
+    }
+    std.text.lower(kept).replace("’", "'")
+}
+
+/// The plain words for a failure; none for one shown as it was said.
+pub fn reason(raw: str) -> Option<str> { .Some(known(heard(raw))?.plain) }
+
+/// A failure in two or three words.
+pub fn short_reason(raw: str) -> str {
+    match known(heard(raw)) { .Some(k) => k.brief.clone(), .None => SHORT_UNKNOWN.clone() }
+}
+
+/// What a person can do next about a failure, where EDM knows.
+pub fn next_step(raw: str) -> Option<str> {
+    match reason(raw)? {
+        "the disk is full" => .Some("Free some space, or choose a folder on another drive (Options › Folders), then click Retry")
+        "this link no longer works" => .Some("Open the page it came from in your browser and download from there, which gives EDM a new link")
+        "the server refused the connection" => .Some("Check the address, or try again later. If a firewall or security program asks about EDM, allow it, then click Retry")
+        "the site keeps redirecting in a loop, so the file can’t be reached" => .Some("Open the page in your browser and download from there, which hands EDM the real link")
+        "something of that name is already there" => .Some("Choose another name or folder with Move/Rename, or remove the other file")
+        "the site’s security certificate couldn’t be checked, so EDM didn’t connect" => .Some("Check that the computer’s date and time are right, then click Retry")
+        "the site’s security certificate has expired, so EDM didn’t connect" => .Some("The site must renew it. If many sites say this, check the computer’s date and time")
+        "the site’s security certificate isn’t valid yet, so EDM didn’t connect" => .Some("Check that the computer’s date and time are right, then click Retry")
+        "the site’s security certificate is for another site, so EDM didn’t connect" => .Some("Check the address. On a public network someone may be in between: try another network")
+        "the site’s security certificate is from an issuer EDM doesn’t trust, so EDM didn’t connect" => .Some("A network that inspects traffic (at work or school) may be in between: try another network")
+        "this link has expired" => .Some("EDM is waiting for the browser to hand over a new one for the same file")
+        "the network downloads go only through is not connected" => .Some("EDM goes on when it is back")
+        "the connection dropped before the file was complete" => .Some("Try again")
+        "the server sent only part of the file" => .Some("Try again")
+        "the site couldn’t be found" => .Some("Check the address, and that you’re online")
+        "the server took too long to answer" => .Some("Try again in a moment")
+        "its folder’s drive isn’t connected" => .Some("Plug it back in, or choose another folder")
+        "the file is too big for this drive, which can’t hold files over 4 GB (FAT32)" => .Some("Choose a folder on another drive")
+        "EDM isn’t allowed to save in that folder" => .Some("Choose another folder")
+        "the .torrent file couldn’t be read" => .Some("It may be damaged")
+        "the server wants you to sign in" => .Some("Add the login in Properties › User name, or in Options › Sign-ins for the whole site")
+        "the proxy couldn’t be reached" => .Some("Check its address in Options › Advanced")
+        "the server had a problem on its end" => .Some("Try again later")
+        "the site is busy and turning downloads away" => .Some("Try again in a few minutes")
+        "the site wouldn’t give EDM the file" => .Some("It may need you to sign in (Properties › User name)")
+        "EDM couldn’t get ready for videos" => .Some("Check that you’re online, then click Retry")
+        "the site wants to check you’re not a bot" => .Some("Play the video in your browser, then use the Download video button on it")
+        "this video isn’t available" => .Some("It may be private, removed, or not shown in your country")
+        "the server couldn’t be reached" => .Some("Check that you’re online")
+        _ => .None
+    }
+}
+
+/// Why a download is tried again, in two words, where EDM can say it plainly.
+pub fn retry_cause(raw: str) -> Option<str> {
+    let lower = std.text.ascii_lower_str(raw)
+    for code in ["500", "502", "503", "504"] { if lower.starts_with("the server answered $code") { return .Some("Server error") } }
+    if lower.starts_with("the server answered 429") { return .Some("Too many requests") }
+    match reason(raw)? {
+        "the connection dropped before the file was complete" => .Some("Connection dropped")
+        "the site couldn’t be found" => .Some("Server not found")
+        "the server refused the connection" => .Some("Connection refused")
+        "the server took too long to answer" => .Some("No answer")
+        "the server couldn’t be reached" => .Some("Server unreachable")
+        "the network downloads go only through is not connected" => .Some("Waiting for the network")
+        _ => .None
+    }
+}

@@ -1,0 +1,26 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.iso639_2_prop_tests
+
+test "iso639_2 never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let letters = ["a", "b", "c", "e", "n", "s", "p", "f", "r", "-", "_", "é"]
+        let language = ""
+        for _ in 0..t.pick(20) { language.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.iso639_2.iso639_2(language)
+        true
+    }
+}
+
+test "any text at all is handled" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let letters = ["a", "b", "c", "e", "n", "s", "p", "f", "r", "-", "_", "é", "0", "1"]
+        let language = ""
+        for _ in 0..t.pick(20) { language.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.iso639_2.iso639_2(language)
+        true
+    }
+}

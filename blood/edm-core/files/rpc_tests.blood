@@ -1,0 +1,16 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for rpc constants, ported from `crates/edm-connector/src/rpc.rs`.
+
+namespace edm.core.rpc_tests
+
+test "constants" {
+    assert edm.core.rpc.PROTOCOL == 1u32
+    assert edm.core.rpc.FAILED == -32000i64
+    assert edm.core.rpc.NOT_MINE == -32001i64
+    assert edm.core.rpc.TRY_LATER == -32002i64
+    assert edm.core.rpc.NEEDS_SETTING_UP == -32003i64
+}

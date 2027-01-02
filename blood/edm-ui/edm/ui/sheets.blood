@@ -1,0 +1,714 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Options, Scheduler and About, drawn over the main window to match
+//! `docs/settings-dark.png`, `docs/scheduler-dark.png` and `docs/about.png`. What is
+//! chosen is held in memory only, and the controls that take no click are listed in
+//! `docs/blood-migration.md`.
+
+namespace edm.ui
+
+@derive(Copy, Eq) pub enum Sheet { Options, Scheduler, About, Limiter, Properties { id: u64 } }
+
+/// A box whose choices are listed over the sheet.
+@derive(Copy, Eq) pub enum Pick { Menu, More, Speed, Theme, Language, OnClose, Duplicate, Metered, FromHour, FromMinute, ToHour, ToMinute, SlowFromHour, SlowFromMinute, SlowToHour, SlowToMinute, Day, Month, Year, DeleteAfter, ProxyKind, Priority { ix: u64 } }
+
+@derive(Copy, Eq) pub enum Switch { MenuBar, AtSignIn, Hours, Slow, ClickNLoad, FromPhone, CatchEnabled, VideoPanel, SignInEverywhere, FoldersCategorize, ConnectionsAuto, OnlyPresent, ProxyOn, PerSchemeHttp, PerSchemeHttps, IdentifyAsDm, HiddenMenu1, HiddenMenu2, HiddenMenu3, HiddenMenu4, General { ix: u64 } }
+
+@derive(Copy) pub struct Prefs {
+    /// Of `ACCENTS`; 0 is Multicolor.
+    pub accent: u64 = 0u64
+    pub menu_bar: bool = false
+    pub at_sign_in: bool = false
+    pub on_close: u64 = 1u64
+    pub duplicate: u64 = 0u64
+    /// A bit for each of `GENERAL`.
+    pub general: u64 = 132u64
+}
+
+const WATCH_CLIPBOARD: u64 = 3u64
+const START_COPIED: u64 = 4u64
+
+pub fn Prefs.has(p: Prefs, ix: u64) -> bool { (p.general >> ix) & 1u64 == 1u64 }
+
+pub fn Prefs.set(mut p: Prefs, ix: u64, on: bool) { if p.has(ix) != on { p.general = p.general ^ (1u64 << ix) } }
+
+/// The settings' own word for an accent; none for Multicolor.
+pub fn accent_word(ix: u64) -> str { if ix == 0u64 { "" } else { std.text.ascii_lower_str(accent_name(ix)) } }
+
+/// The Scheduler's own copy of its answers, until Save.
+pub struct Hours {
+    pub enabled: bool = false
+    pub from_hour: u64 = 1u64
+    pub from_minute: u64 = 0u64
+    pub to_hour: u64 = 7u64
+    pub to_minute: u64 = 0u64
+    /// A bit a day, Sunday the lowest.
+    pub days: u64 = 127u64
+    pub once: bool = false
+    pub day: u64 = 19u64
+    pub month: u64 = 12u64
+    pub year: u64 = 2026u64
+    /// As `after_name` numbers them.
+    pub after: u64 = 0u64
+    pub retries: str = "0"
+    pub program: str = ""
+    /// What this computer allows EDM of "sleep hibernate shutdown".
+    pub can: str = "sleep shutdown"
+}
+
+/// The speed limiter's own copy of its answers, until Save: numbers as they are typed.
+pub struct Limits {
+    pub speed: str = "0"
+    pub mb: str = "0"
+    pub period: str = "1"
+    pub slow: bool = false
+    pub from_hour: u64 = 9u64
+    pub from_minute: u64 = 0u64
+    pub to_hour: u64 = 17u64
+    pub to_minute: u64 = 0u64
+    pub slow_speed: str = "256"
+}
+
+/// `ACCENTS` of the Rust `edm_shell::settings`.
+const ACCENTS: [u32; 9] = [0x2383e2u32, 0x007affu32, 0x9a4dd0u32, 0xe64a8fu32, 0xe5484du32, 0xf17f2cu32, 0xf5c400u32, 0x3fb950u32, 0x8e8e93u32]
+const FIRST_YEAR: u64 = 2026u64
+
+priv fn accent_name(ix: u64) -> str {
+    match ix { 0 => "Multicolor", 1 => "Blue", 2 => "Purple", 3 => "Pink", 4 => "Red", 5 => "Orange", 6 => "Yellow", 7 => "Green", _ => "Graphite" }
+}
+priv fn day_name(ix: u64) -> str {
+    match ix { 0 => "Sun", 1 => "Mon", 2 => "Tue", 3 => "Wed", 4 => "Thu", 5 => "Fri", _ => "Sat" }
+}
+priv fn month_name(month: u64) -> str {
+    match month { 1 => "Jan", 2 => "Feb", 3 => "Mar", 4 => "Apr", 5 => "May", 6 => "Jun", 7 => "Jul", 8 => "Aug", 9 => "Sep", 10 => "Oct", 11 => "Nov", _ => "Dec" }
+}
+priv fn after_name(ix: u64) -> str {
+    match ix { 0 => "Do nothing", 1 => "Exit EDM", 2 => "Sleep", 3 => "Turn off computer", _ => "Hibernate" }
+}
+/// The settings' own word for it.
+priv fn after_word(ix: u64) -> str {
+    match ix { 0 => "nothing", 1 => "exit", 2 => "sleep", 3 => "shutdown", _ => "hibernate" }
+}
+priv fn hour_name(h: u64) -> str {
+    let twelve = if h % 12u64 == 0u64 { 12u64 } else { h % 12u64 }
+    if h < 12u64 { "$twelve AM" } else { "$twelve PM" }
+}
+
+priv fn days_in(month: u64, year: u64) -> u64 {
+    if month == 2u64 { return if year % 4u64 == 0u64 && (year % 100u64 != 0u64 || year % 400u64 == 0u64) { 29u64 } else { 28u64 } }
+    if month == 4u64 || month == 6u64 || month == 9u64 || month == 11u64 { 30u64 } else { 31u64 }
+}
+
+/// The answers as the schedule EDM's own rules read.
+pub fn Hours.schedule(h: Hours) -> edm.core.schedule.Schedule {
+    let days = Vec.new<u8>()
+    for d in 0..7u64 { if h.has_day(d) { days.push(d.to_u8()) } }
+    let from = "${edm.engine.two(h.from_hour)}:${edm.engine.two(h.from_minute)}"
+    let once_at: Option<str> = if h.once { Option.Some("${h.year}-${edm.engine.two(h.month)}-${edm.engine.two(h.day)} $from") } else { Option.None }
+    edm.core.schedule.Schedule { enabled: h.enabled, from, to: "${edm.engine.two(h.to_hour)}:${edm.engine.two(h.to_minute)}", days, once_at }
+}
+
+/// The hour and minute of "HH:MM".
+priv fn clock(text: str) -> (u64, u64) {
+    let parts = text.split(":")
+    if parts.len() < 2u64 { return (0u64, 0u64) }
+    (std.num.min(std.num.parse_u64(parts[0]) ?? 0u64, 23u64), std.num.min(std.num.parse_u64(parts[1]) ?? 0u64, 59u64))
+}
+
+/// Takes the Scheduler's answers from what `edm_window_hours_read` wrote.
+pub fn State.hear_hours(mut s: State, text: str) {
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        let name = parts[0].clone()
+        let value = parts[1].clone()
+        if name == "hours_on" { s.hours.enabled = value == "1" }
+        if name == "hours_from" {
+            let (hour, minute) = clock(value)
+            s.hours.from_hour = hour
+            s.hours.from_minute = minute
+        }
+        if name == "hours_to" {
+            let (hour, minute) = clock(value)
+            s.hours.to_hour = hour
+            s.hours.to_minute = minute
+        }
+        if name == "hours_days" {
+            s.hours.days = 0u64
+            for d in 0..7u64 { if value.contains("$d") { s.hours.days = s.hours.days | (1u64 << d) } }
+        }
+        if name == "hours_once" { s.hours.once = value == "1" }
+        if name == "hours_date" {
+            let date = value.split("-")
+            if date.len() == 3u64 {
+                s.hours.year = std.num.max(std.num.parse_u64(date[0]) ?? FIRST_YEAR, FIRST_YEAR)
+                s.hours.month = std.num.max(1u64, std.num.min(std.num.parse_u64(date[1]) ?? 1u64, 12u64))
+                s.hours.day = std.num.max(1u64, std.num.min(std.num.parse_u64(date[2]) ?? 1u64, days_in(s.hours.month, s.hours.year)))
+            }
+        }
+        if name == "hours_after" {
+            s.hours.after = 0u64
+            for ix in 0..5u64 { if value == after_word(ix) { s.hours.after = ix } }
+        }
+        if name == "hours_can" { s.hours.can = value.clone() }
+        if name == "hours_retries" { s.hours.retries = value.clone() }
+        if name == "hours_program" { s.hours.program = value.clone() }
+    }
+    s.hours_loaded = true
+}
+
+/// Takes the speed limiter's answers from the same lines.
+pub fn State.hear_limits(mut s: State, text: str) {
+    for line in text.split("\n") {
+        let parts = line.split("\t")
+        if parts.len() < 2u64 { continue }
+        let name = parts[0].clone()
+        let value = parts[1].clone()
+        if name == "speed_limit" { s.limits.speed = value.clone() }
+        if name == "limit_mb" { s.limits.mb = value.clone() }
+        if name == "limit_hours" { s.limits.period = value.clone() }
+        if name == "slow_on" { s.limits.slow = value == "1" }
+        if name == "slow_from" {
+            let (hour, minute) = clock(value)
+            s.limits.from_hour = hour
+            s.limits.from_minute = minute
+        }
+        if name == "slow_to" {
+            let (hour, minute) = clock(value)
+            s.limits.to_hour = hour
+            s.limits.to_minute = minute
+        }
+        if name == "slow_limit" { s.limits.slow_speed = value.clone() }
+    }
+    s.limits_loaded = true
+}
+
+/// The Scheduler's answers as `edm_window_hours_write` reads them.
+pub fn Hours.lines(h: Hours) -> str {
+    let kept = h.schedule()
+    let days = ""
+    for d in kept.days { days = "$days$d" }
+    let on = if h.enabled { "1" } else { "0" }
+    let once = if h.once { "1" } else { "0" }
+    let date = "${h.year}-${edm.engine.two(h.month)}-${edm.engine.two(h.day)}"
+    let when = "hours_on\t$on\nhours_from\t${kept.from}\nhours_to\t${kept.to}\nhours_days\t$days\nhours_once\t$once\nhours_date\t$date\n"
+    "${when}hours_after\t${after_word(h.after)}\nhours_retries\t${edm.engine.one_line(h.retries)}\nhours_program\t${edm.engine.one_line(h.program)}\n"
+}
+
+/// The limiter's answers as `edm_window_hours_write` reads them.
+pub fn Limits.lines(l: Limits) -> str {
+    let slow = if l.slow { "1" } else { "0" }
+    let from = "${edm.engine.two(l.from_hour)}:${edm.engine.two(l.from_minute)}"
+    let to = "${edm.engine.two(l.to_hour)}:${edm.engine.two(l.to_minute)}"
+    let all = "speed_limit\t${edm.engine.one_line(l.speed)}\nlimit_mb\t${edm.engine.one_line(l.mb)}\nlimit_hours\t${edm.engine.one_line(l.period)}\n"
+    "${all}slow_on\t$slow\nslow_from\t$from\nslow_to\t$to\nslow_limit\t${edm.engine.one_line(l.slow_speed)}\n"
+}
+
+/// The bridge's answer to a Save: no words is saved, and the window goes; else they are shown.
+pub fn State.sheet_saved(mut s: State, which: Sheet, why: str) {
+    if which is .Options {
+        s.places.says = why.clone()
+        if !why.is_empty() { if s.options_page != 3u64 { s.options_page = 2u64 } } else if s.places.leaving { s.drop_sheet(which) } else { s.settings_loaded = false }
+        return
+    }
+    if why.is_empty() { s.drop_sheet(which); return }
+    if which is .Limiter { s.limits_says = why.clone() } else { s.hours_says = why.clone() }
+}
+
+pub fn Hours.has_day(h: Hours, d: u64) -> bool { (h.days >> d) & 1u64 == 1u64 }
+
+/// Whether `which` is open, in a window of its own or inside the main one.
+pub fn State.has_sheet(s: State, which: Sheet) -> bool {
+    if s.apart {
+        for w in s.sheets { if w == which { return true } }
+        false
+    } else {
+        s.sheet == Option.Some(which)
+    }
+}
+
+fn State.open_sheet(mut s: State, sheet: Sheet) {
+    s.picking = .None
+    if sheet is .Options && !s.has_sheet(sheet) { s.settings_loaded = false }
+    // One already open keeps what was changed in it.
+    if sheet is .Scheduler && !s.has_sheet(sheet) { s.hours_loaded = false; s.hours_says = "" }
+    if sheet is .Limiter && !s.has_sheet(sheet) { s.limits_loaded = false; s.limits_says = "" }
+    s.pick_in = .None
+    s.anchor = .None
+    if s.apart {
+        // Asked for again while open: the one open stays.
+        if !s.has_sheet(sheet) { s.sheets.push(sheet) }
+    } else {
+        s.sheet = .Some(sheet)
+    }
+}
+
+/// Closes `which`, whether it is a window of its own or the one over the main window.
+pub fn State.drop_sheet(mut s: State, which: Sheet) {
+    if s.apart {
+        let kept = Vec.new<Sheet>()
+        for w in s.sheets { if w != which { kept.push(w) } }
+        s.sheets = kept
+    } else if s.sheet == Option.Some(which) {
+        s.sheet = .None
+    }
+    if s.pick_in == Option.Some(which) {
+        s.picking = .None
+        s.pick_in = .None
+        s.anchor = .None
+    }
+    if which is .Properties { .. } {
+        if s.props.id != 0u64 {
+            let found = false
+            for i in 0..s.prop_states.len() {
+                if s.prop_states[i].id == s.props.id { found = true; s.prop_states[i] = s.props.clone() }
+            }
+            if !found { s.prop_states.push(s.props.clone()) }
+        }
+        s.props = Properties {}
+    }
+}
+
+/// The name of a sheet's own window, as GPUI's title bar has it.
+pub fn sheet_title(which: Sheet) -> str {
+    match which {
+        .Options => "Options"
+        .Scheduler => "Scheduler"
+        .About => "About EDM"
+        .Limiter => "Speed limiter"
+        .Properties { .. } => "File properties"
+    }
+}
+
+/// Options' window size as `crates/edm-gpui/src/widgets/native.rs` has it.
+pub fn options_size() -> (f32, f32) {
+    if std.os.target_os() == 2u8 { (820.0, 520.0) } else { (880.0, 600.0) }
+}
+
+/// A sheet's window size in points (width, height).
+pub fn sheet_size(which: Sheet, move s: State) -> (f32, f32) {
+    if which is .Properties { id } {
+        if s.props.id != id {
+            for i in 0..s.prop_states.len() {
+                if s.prop_states[i].id == id { s.props = s.prop_states[i].clone() }
+            }
+            if s.props.id != id { s.props = Properties { id } }
+        }
+    }
+    match which {
+        .Options => options_size()
+        .Scheduler => (720.0, 618.0)
+        .About => (420.0, 264.5)
+        .Limiter => (560.0, 420.0)
+        .Properties { .. } => (560.0, properties_height(s))
+    }
+}
+
+pub fn sheet_spec(which: Sheet, move s: State) -> ui.app.WindowSpec {
+    let theme = s.chrome()
+    let (w, h) = sheet_size(which, s)
+    let (min_w, min_h): (f32, f32) = match which {
+        .Options => (360.0, 420.0)
+        .Scheduler => (360.0, 420.0)
+        .About => (w, h)
+        .Limiter => (360.0, 420.0)
+        // Properties is 560 wide and as tall as its content; a later growth raises `min`.
+        .Properties { .. } => (560.0, h)
+    }
+    ui.app.WindowSpec { kind: .Standard {
+        initial_size: ui.Size.new(w, h)
+        min: .Some(ui.Size.new(min_w, min_h))
+    }, theme }
+}
+
+/// The message that closes the sheet that a control was drawn in, if it is a window of its own.
+fn close_msg(from: Option<Sheet>) -> Msg {
+    if from is .Some(which) { Msg.CloseSheetIn { which } } else { Msg.CloseSheet }
+}
+
+/// The message that opens a box's choices in the window it was pressed in.
+fn pick_msg(pick: Pick, from: Option<Sheet>) -> Msg {
+    if from is .Some(which) { Msg.OpenPickIn { pick, which } } else { Msg.OpenPick { pick } }
+}
+
+fn pick_at_msg(pick: Pick, at: Place, from: Option<Sheet>) -> Msg {
+    if from is .Some(which) { Msg.OpenPickAtIn { pick, at, which } } else { Msg.OpenPickAt { pick, at } }
+}
+
+fn State.choose(mut s: State, ix: u64) {
+    let .Some(p) = s.picking else { return }
+    s.picking = .None
+    s.pick_in = .None
+    if !s.can_choose(p, ix) { return }
+    match p {
+        .Menu => s.open_sheet(match ix { 0 => Sheet.Options, 1 => Sheet.Scheduler, _ => Sheet.About })
+        .More => if ix == 0u64 { s.run(1u32, 0u32) } else { s.run_queue(ix == 1u64) }
+        .Speed => if ix == 5u64 { s.open_sheet(Sheet.Limiter) } else { s.run(8u32, ix.to_u32()) }
+        .Language => s.language_chosen = s.words.codes.get(ix) ?? ""
+        .Theme => s.set_theme(match ix { 0 => "system", 1 => "light", _ => "dark" })
+        .OnClose => s.prefs.on_close = ix
+        .Duplicate => s.prefs.duplicate = ix
+        .Metered => if ix < 3u64 { s.places.metered = ix }
+        .FromHour => s.hours.from_hour = ix
+        .SlowFromHour => s.limits.from_hour = ix
+        .ToHour => s.hours.to_hour = ix
+        .SlowToHour => s.limits.to_hour = ix
+        .FromMinute => s.hours.from_minute = ix
+        .SlowFromMinute => s.limits.from_minute = ix
+        .ToMinute => s.hours.to_minute = ix
+        .SlowToMinute => s.limits.to_minute = ix
+        .Day => s.hours.day = ix + 1u64
+        .Month => s.hours.month = ix + 1u64
+        .Year => s.hours.year = FIRST_YEAR + ix
+        .DeleteAfter => s.props.delete = .Some(ix)
+        .ProxyKind => if ix < 5u64 {
+            let kinds = ["system", "http", "https", "socks4", "socks5"]
+            let was = s.places.proxy_kind.clone()
+            let now = kinds[ix].clone()
+            let port = std.num.parse_u64(edm.core.space.trim(s.places.proxy_port)) ?? 0u64
+            let usual = if was == "socks4" || was == "socks5" { 1080u64 } else if was == "http" || was == "https" { 8080u64 } else { 0u64 }
+            let next = if now == "socks4" || now == "socks5" { 1080u64 } else if now == "http" || now == "https" { 8080u64 } else { 0u64 }
+            if ((usual > 0u64 && usual == port) || port == 0u64) && next > 0u64 { s.places.proxy_port = "$next" }
+            s.places.proxy_kind = now
+        }
+        .Priority { ix: file } => if file < s.props.priorities.len() { s.props.priorities[file] = ix }
+    }
+    s.hours.day = std.num.min(s.hours.day, days_in(s.hours.month, s.hours.year))
+    s.anchor = .None
+}
+
+fn State.flip(mut s: State, which: Switch) {
+    match which {
+        .MenuBar => s.prefs.menu_bar = !s.prefs.menu_bar
+        .AtSignIn => s.prefs.at_sign_in = !s.prefs.at_sign_in
+        .Hours => s.hours.enabled = !s.hours.enabled
+        .Slow => s.limits.slow = !s.limits.slow
+        .ClickNLoad => s.browser_click_n_load = !s.browser_click_n_load
+        .FromPhone => s.browser_from_phone = !s.browser_from_phone
+        .CatchEnabled => s.browser_catch_enabled = !s.browser_catch_enabled
+        .VideoPanel => s.browser_video_panel = !s.browser_video_panel
+        .SignInEverywhere => s.browser_sign_in_everywhere = !s.browser_sign_in_everywhere
+        .HiddenMenu1 => s.browser_menu_link = !s.browser_menu_link
+        .HiddenMenu2 => s.browser_menu_media = !s.browser_menu_media
+        .HiddenMenu3 => s.browser_menu_all_links = !s.browser_menu_all_links
+        .HiddenMenu4 => s.browser_menu_selected_links = !s.browser_menu_selected_links
+        .FoldersCategorize => s.folders_categorize = !s.folders_categorize
+        .ConnectionsAuto => s.connections_auto = !s.connections_auto
+        .OnlyPresent => s.places.only_present = !s.places.only_present
+        .ProxyOn => s.places.proxy_on = !s.places.proxy_on
+        .PerSchemeHttp => s.places.proxy_http_on = !s.places.proxy_http_on
+        .PerSchemeHttps => s.places.proxy_https_on = !s.places.proxy_https_on
+        .IdentifyAsDm => s.places.identify = !s.places.identify
+        .General { ix } => if ix < edm.engine.GENERAL.len() { s.prefs.set(ix, !s.prefs.has(ix)) }
+    }
+}
+
+/// The colours in force: the theme's, with the accent chosen in Options.
+fn State.palette(s: State) -> edm.ui.palette.Palette {
+    if s.prefs.accent == 0u64 { edm.ui.palette.of(s.light) } else { edm.ui.palette.tinted(s.light, ACCENTS[s.prefs.accent]) }
+}
+
+priv fn switch(mut v: ui.View<Msg>, key: str, name: str, on: bool, p: edm.ui.palette.Palette, which: Switch) {
+    let track = v.style(ui.Style { bg: .Some(if on { p.action } else { p.line }), border: .Some(p.muted), border_w: 1.0, radius: 9.0, pad: ui.Insets.xy(2.0, 0.0) })
+    let knob = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)), radius: 7.0 })
+    v.row(key, ui.Box { w: .Fixed(32.0), h: .Fixed(18.0), style: track, align: .Center, justify: if on { .End } else { .Start } }) { mut v =>
+        v.rect("knob", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: knob })
+    }
+    v.on_click(Msg.Flip { which })
+    v.describe_switch(on)
+    v.describe_click_label(name)
+}
+
+/// The box that shows one choice and lists the rest when pressed.
+priv fn select(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, w: f32, on: bool = true, from: Option<Sheet> = Option.None) {
+    let st = v.style(ui.Style { bg: .Some(p.field), hover_bg: if on { Option.Some(p.hover) } else { Option.None }, border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 5.0 })
+    let words = ink(mut v, if on { p.text } else { p.off })
+    let now = pick.name(s, pick.now(s) ?? 0u64)
+    v.row(key, ui.Box { w: .Fixed(w), h: .Fixed(24.0), style: st, align: .Center, pad: ui.Insets { left: 10.0, right: 5.0 } }) { mut v =>
+        v.row("room", ui.Box {}) { mut v => v.text("words", now, words) }
+        edm.ui.icon.draw(mut v, "picture", edm.ui.icon.CHEVRON_UP_DOWN, 13.0, if on { p.muted } else { p.off })
+    }
+    if on {
+        v.on_click(pick_msg(pick, from))
+        v.describe_click_label("$name: $now")
+        v.on_input({ move e => match e.kind {
+            .Down { button, clicks: _ } => if button is .Left { ui.Reply.Send(pick_at_msg(pick, Place { x: e.rect.x, y: e.rect.y, w: e.rect.w, h: e.rect.h }, from)) } else { .Pass }
+            _ => .Pass
+        } })
+    }
+}
+
+/// A round mark for one of several, or a square tick.
+priv fn mark(mut v: ui.View<Msg>, key: str, name: str, round: bool, chosen: bool, on: bool, p: edm.ui.palette.Palette, move msg: Option<Msg>) {
+    let dim = if on { 1.0 } else { 0.55 }
+    let st = v.style(ui.Style {
+        bg: if chosen { Option.Some(p.action.with_alpha(dim)) } else { Option.None }
+        border: .Some(if chosen { p.action.with_alpha(dim) } else { p.off }), border_w: 1.0, radius: if round { 7.0 } else { 3.0 }
+    })
+    let inside = p.on_action.with_alpha(dim)
+    let dot = v.style(ui.Style { bg: .Some(inside), radius: 3.0 })
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    v.row(key, ui.Box { w: .Hug, h: .Fixed(24.0), gap: 6.0, align: .Center }) { mut v =>
+        v.row("mark", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: st, align: .Center, justify: .Center }) { mut v =>
+            if chosen && round { v.rect("dot", ui.Box { w: .Fixed(6.0), h: .Fixed(6.0), style: dot }) }
+            if chosen && !round { edm.ui.icon.draw(mut v, "tick", edm.ui.icon.CHECK, 10.0, inside, 2.4) }
+        }
+        v.text("words", name, words)
+    }
+    if on && move msg is .Some(m) {
+        v.on_click(move m)
+        if round { v.describe_radio(chosen) } else { v.describe_switch(chosen) }
+        v.describe_click_label(name)
+    }
+}
+
+/// One of a sheet's pages or queues, down its left side.
+priv fn side_row(mut v: ui.View<Msg>, key: str, name: str, path: str, chosen: bool, p: edm.ui.palette.Palette, move msg: Option<Msg>) {
+    let st = v.style(ui.Style { bg: if chosen { Option.Some(p.chosen_place) } else { Option.None }, radius: 5.0 })
+    let edge = v.style(ui.Style { bg: if chosen { Option.Some(p.accent) } else { Option.None }, radius: 1.5 })
+    let words = ink(mut v, p.text)
+    v.row(key, ui.Box { h: .Fixed(28.0), style: st, align: .Center, gap: 8.0 }) { mut v =>
+        v.rect("edge", ui.Box { w: .Fixed(3.0), h: .Fixed(18.0), style: edge })
+        edm.ui.icon.draw(mut v, "picture", path, 14.0, p.accent)
+        v.text("words", name, words)
+    }
+    if move msg is .Some(m) {
+        v.on_click(move m)
+    }
+}
+
+/// The "?" of every sheet. No click yet: docs/blood-migration.md.
+priv fn help(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
+    let st = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+    let words = ink(mut v, p.muted)
+    v.row("help", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: st, align: .Center, justify: .Center }) { mut v => v.text("words", "?", words) }
+}
+
+/// A line of text to type in, which Enter saves; greyed, it only shows its text.
+priv fn typed(mut v: ui.View<Msg>, key: str, name: str, text: str, w: ui.Sizing, on: bool, p: edm.ui.palette.Palette, ix: u64, save: Msg) {
+    let st = v.style(ui.Style { bg: .Some(p.field), border: .Some(if on { p.line } else { p.off_line }), border_w: 1.0, radius: 5.0, color: .Some(p.text), caret_ink: .Some(p.text), pad: ui.Insets.xy(7.0, 0.0) })
+    let words = ink(mut v, p.off)
+    v.row(key, ui.Box { w, h: .Fixed(24.0) }) { mut v =>
+        if on {
+            v.field("typed", "", text, ui.FieldSpec { h: .Fixed(24.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style: st }) { move text => Msg.TypeSheet { ix, text } }
+            v.on_key(.Enter, ui.Mods {}, save.clone())
+            v.describe_click_label(name)
+        } else {
+            v.row("greyed", ui.Box { h: .Fixed(24.0), style: st, align: .Center }) { mut v => v.text("words", text, words) }
+        }
+    }
+}
+
+/// The room between a foot's help and its buttons: why a Save was refused, always in sight.
+priv fn says(mut v: ui.View<Msg>, why: str, p: edm.ui.palette.Palette) {
+    let wrong = ink(mut v, p.failed)
+    v.col("says", ui.Box { justify: .Center }) { mut v => if !why.is_empty() { v.text("words", why, wrong) } }
+}
+
+/// One setting: its name at the left, its control at the right.
+priv fn setting(mut v: ui.View<Msg>, key: str, name: str, p: edm.ui.palette.Palette, h: f32, control: (mut ui.View<Msg>) -> ()) {
+    let words = ink(mut v, p.text)
+    v.row(key, ui.Box { h: .Fixed(h), align: .Center }) { mut v =>
+        v.row("name", ui.Box {}) { mut v => v.text("words", name, words) }
+        control(mut v)
+    }
+}
+
+/// A number setting: its name, a 90-wide box and minus and plus steppers in one row, as
+/// GPUI draws a number field. The steppers change the number by one through the same door as
+/// typing it.
+priv fn count_setting(mut v: ui.View<Msg>, key: str, name: str, text: str, on: bool, p: edm.ui.palette.Palette, ix: u64) {
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    let st = v.style(ui.Style { bg: .Some(p.body), hover_bg: .Some(p.hover), border: .Some(p.line), border_w: 1.0, radius: 5.0, color: .Some(p.text), font: ui.Font.aligned(TEXT, ui.FACE_REGULAR, .Center) })
+    let now = std.num.parse_u64(edm.core.space.trim(text)) ?? 0u64
+    v.row(key, ui.Box { h: .Fixed(24.0), gap: 6.0, align: .Center }) { mut v =>
+        v.row("name", ui.Box { w: .Fill, h: .Fixed(24.0), align: .Center }) { mut v => v.text("words", name, words) }
+        v.spacer("gap", .Fixed(6.0), .Fixed(1.0))
+        typed(mut v, "box", name, text, .Fixed(90.0), on, p, ix, Msg.SavePlaces { done: false })
+        v.row("minus", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: st, align: .Center, justify: .Center }) { mut v => v.text("glyph", "−", words) }
+        v.on_click(Msg.TypeSheet { ix, text: if now > 0u64 { "${now - 1u64}" } else { "0" } })
+        v.describe_click_label("Decrease")
+        v.row("plus", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: st, align: .Center, justify: .Center }) { mut v => v.text("glyph", "+", words) }
+        v.on_click(Msg.TypeSheet { ix, text: "${now + 1u64}" })
+        v.describe_click_label("Increase")
+    }
+}
+
+/// A named box of text on the Folders page.
+priv fn place_box(mut v: ui.View<Msg>, key: str, name: str, text: str, on: bool, p: edm.ui.palette.Palette, ix: u64, slim: bool) {
+    let words = ink(mut v, if on { p.text } else { p.muted })
+    v.row(key, ui.Box { h: .Fixed(36.0), gap: 8.0, align: .Center }) { mut v =>
+        v.row("name", ui.Box { w: .Fixed(if slim { 90.0 } else { 220.0 }) }) { mut v => v.text("words", name, words) }
+        typed(mut v, "box", name, text, .Fill, on, p, ix, Msg.SavePlaces { done: false })
+    }
+}
+
+/// A card of General's switches, each with its sentence under it.
+priv fn general_card(mut v: ui.View<Msg>, key: str, name: str, first: u64, end: u64, s: State, p: edm.ui.palette.Palette) {
+    let card = v.style(ui.Style { bg: .Some(p.field), border: .Some(p.line), border_w: 1.0, radius: 6.0 })
+    let head = ink(mut v, p.text, TEXT, ui.FACE_SEMIBOLD)
+    v.col(key, ui.Box { style: card, pad: ui.Insets { left: 16.0, right: 16.0, top: 14.0 } }) { mut v =>
+        v.text("head", name, head)
+        for ix in first..end {
+            if ix > first { across(mut v, "line-$ix", p) }
+            general_switch(mut v, ix, s, p)
+        }
+    }
+}
+
+priv fn general_switch(mut v: ui.View<Msg>, ix: u64, s: State, p: edm.ui.palette.Palette) {
+    let one = edm.engine.GENERAL[ix]
+    let small = ink(mut v, p.muted, 11.0)
+    // A copied link can be taken at once only while EDM looks at what is copied.
+    let able = ix != START_COPIED || s.prefs.has(WATCH_CLIPBOARD)
+    setting(mut v, one.key, one.words, p, 40.0) { mut v =>
+        if able { switch(mut v, "switch", one.words, s.prefs.has(ix), p, .General { ix }) } else { mark(mut v, "switch", "", false, s.prefs.has(ix), false, p, .None) }
+    }
+    if !one.hint.is_empty() {
+        v.col("${one.key}-hint", ui.Box { pad: ui.Insets { bottom: 10.0 } }) { mut v => v.text("words", one.hint, small) }
+    }
+}
+
+priv fn text_size(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let full = v.style(ui.Style { bg: .Some(p.action), radius: 3.0 })
+    let rest = v.style(ui.Style { bg: .Some(p.action.mix_srgb(p.body, 0.75)), radius: 3.0 })
+    let knob = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0xffffffu32, 1.0)), border: .Some(p.line), border_w: 1.0, radius: 7.0 })
+    let words = ink(mut v, p.text)
+    let steps = ["60%", "80%", "100%", "120%", "150%", "200%"]
+    let now = edm.engine.TEXT_SIZE.index(s.text_size)
+    v.col("size", ui.Box { w: .Fixed(280.0), h: .Fixed(42.5), gap: 2.0 }) { mut v =>
+        v.row("line", ui.Box { h: .Fixed(24.0), align: .Center, pad: ui.Insets { left: 20.0 } }) { mut v =>
+            v.rect("before", ui.Box { w: .Fixed(73.0), h: .Fixed(6.0), style: full })
+            v.rect("knob", ui.Box { w: .Fixed(14.0), h: .Fixed(14.0), style: knob })
+            v.rect("after", ui.Box { w: .Fixed(113.0), h: .Fixed(6.0), style: rest })
+            v.row("now", ui.Box { justify: .Start, pad: ui.Insets { left: 20.0 } }) { mut v => v.text("words", steps[now], words) }
+        }
+        v.row("steps", ui.Box { h: .Fixed(16.5), align: .Center }) { mut v =>
+            for at in 0..steps.len() {
+                let chosen = at == now
+                let st = v.style(ui.Style { bg: .Some(if chosen { p.action } else { p.body }), border: .Some(p.line), border_w: 1.0, radius: 5.0 })
+                v.row("step-$at", ui.Box { w: .Fixed(40.0), h: .Fixed(16.5), style: st, align: .Center, justify: .Center }) { mut v => v.text("words", steps[at], words) }
+                v.on_click(Msg.PickTextSize { ix: at })
+                v.describe_radio(chosen)
+                v.describe_click_label(steps[at])
+            }
+        }
+    }
+}
+
+priv fn accents(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let small = ink(mut v, p.muted, 11.0)
+    v.col("accents", ui.Box { w: .Fixed(268.0), h: .Fixed(48.0), gap: 2.0 }) { mut v =>
+        v.row("colours", ui.Box {}) { mut v =>
+            for ix in 0..9u64 {
+                let chosen = s.prefs.accent == ix
+                let ring = v.style(ui.Style { border: .Some(if chosen { p.action } else { p.field }), border_w: 2.0, radius: 14.0 })
+                v.row("colour-$ix", ui.Box { w: .Fixed(28.0), h: .Fixed(28.0), style: ring, align: .Center, justify: .Center }) { mut v =>
+                    if ix == 0u64 { quarters(mut v) } else {
+                        let dot = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(ACCENTS[ix], 1.0)), radius: 10.0 })
+                        v.rect("dot", ui.Box { w: .Fixed(20.0), h: .Fixed(20.0), style: dot })
+                    }
+                }
+                v.on_click(Msg.PickAccent { ix })
+                v.describe_radio(chosen)
+                v.describe_click_label(accent_name(ix))
+                if ix < 8u64 { v.spacer("gap-$ix", .Fixed(2.0), .Fixed(1.0)) }
+            }
+        }
+        v.row("name", ui.Box { justify: .End }) { mut v => v.text("words", accent_name(s.prefs.accent), small) }
+    }
+}
+
+priv fn quarters(mut v: ui.View<Msg>) {
+    v.canvas_static("quarters", ui.Size { w: 20.0, h: 20.0 }) { mut c =>
+        let centre = ui.canvas.Pt.new(10.0, 10.0)
+        // Clockwise from the right, below.
+        let rgbs = [0x62b45cu32, 0x3478f6u32, 0xd3524fu32, 0xecc644u32]
+        for ix in 0..4u64 {
+            let colour = ui.Color.from_rgb(rgbs[ix], 1.0)
+            for step in 0..8 {
+                let a = (ix.to_f32() * 8.0 + step.to_f32()) * 0.19634954
+                let b = a + 0.19634954
+                c.tri_solid(centre, ui.canvas.Pt.new(10.0 + 10.0 * std.f32.cos(a), 10.0 + 10.0 * std.f32.sin(a)), ui.canvas.Pt.new(10.0 + 10.0 * std.f32.cos(b), 10.0 + 10.0 * std.f32.sin(b)), colour, 0u32)
+            }
+        }
+    }
+    v.decorative()
+}
+
+priv fn about_sheet(mut v: ui.View<Msg>, p: edm.ui.palette.Palette) {
+    let name = ink(mut v, p.text, 20.0, ui.FACE_SEMIBOLD)
+    let words = ink(mut v, p.text)
+    let small = ink(mut v, p.muted, 11.0)
+    let link = ink(mut v, p.accent)
+    let outline = v.style(ui.Style { border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+    // GPUI's body has 20-point margins, 8-point rows and a line with 4 points either side:
+    // 420 by 264.5 in all, as `docs/behaviour-baseline/layout/macos/about.txt` has it.
+    v.col("about-body", ui.Box { h: .Fill, gap: 0.0, align: .Center, pad: ui.Insets { left: 20.0, right: 20.0, top: 20.0, bottom: 20.0 } }) { mut v =>
+        v.row("name", ui.Box { h: .Fixed(32.5), justify: .Center, align: .Center }) { mut v => v.text("words", "EDM", name) }
+        v.rect("after-name", ui.Box { h: .Fixed(8.0) })
+        v.row("version", ui.Box { h: .Fixed(18.0), justify: .Center, align: .Center }) { mut v => v.text("words", "Version $VERSION", small) }
+        v.rect("before-what", ui.Box { h: .Fixed(8.0) })
+        v.row("what", ui.Box { h: .Fixed(21.0), justify: .Center, align: .Center }) { mut v => v.text("words", "A free download manager, written in Rust.", words) }
+        v.rect("before-links", ui.Box { h: .Fixed(10.0) })
+        v.row("links", ui.Box { h: .Fixed(21.0), justify: .Center, align: .Center, gap: 17.0 }) { mut v =>
+            v.row("source", ui.Box { w: .Hug }) { mut v => v.text("words", "Source code", link) }
+            v.row("licence", ui.Box { w: .Hug }) { mut v => v.text("words", "Licence (GPL v3)", link) }
+            v.on_click(Msg.AboutSource)
+            v.describe_click_label("Source code")
+        }
+        v.rect("before-more-links", ui.Box { h: .Fixed(8.0) })
+        v.row("more-links", ui.Box { h: .Fixed(21.0), justify: .Center, align: .Center, gap: 17.0 }) { mut v =>
+            v.row("privacy", ui.Box { w: .Hug }) { mut v => v.text("words", "Privacy", link) }
+            v.row("signing", ui.Box { w: .Hug }) { mut v => v.text("words", "Code signing policy", link) }
+            v.on_click(Msg.AboutPrivacy)
+            v.describe_click_label("Privacy policy")
+        }
+        v.rect("before-about-line", ui.Box { h: .Fixed(12.0) })
+        across(mut v, "about-line", p)
+        v.rect("before-check", ui.Box { h: .Fixed(12.0) })
+        v.row("check", ui.Box { w: .Fixed(142.0), h: .Fixed(24.0), style: outline, align: .Center, justify: .Center }) { mut v => v.text("words", "Check for updates", words) }
+        v.on_click(Msg.AboutCheck)
+        v.describe_click_label("Check for updates")
+        v.rect("before-checked", ui.Box { h: .Fixed(10.0) })
+        v.row("checked", ui.Box { h: .Fixed(18.0), justify: .Center, align: .Center }) { mut v => v.text("words", "Not checked yet.", small) }
+    }
+}
+
+priv fn sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, which: Sheet) {
+    let vp = v.vp()
+    let (name, w, h): (str, f32, f32) = match which {
+        .Options => ("Options", 880.0, 632.0)
+        .Scheduler => ("Scheduler", 720.0, 582.0)
+        .About => ("About EDM", 420.0, 297.0)
+        .Limiter => ("Speed limiter", 560.0, 362.0)
+        .Properties { .. } => ("File properties", 560.0, 453.0)
+    }
+    let slim = vp.w < edm.core.layout.NARROW_BELOW
+    let dim = v.style(ui.Style { bg: .Some(ui.Color.from_rgb(0u32, 0.4)), overlay: true })
+    let card = v.style(ui.Style { bg: .Some(p.body), border: .Some(p.line), border_w: 1.0, radius: 12.0 })
+    let title = ink(mut v, p.text, TEXT, ui.FACE_BOLD)
+    // A card over the whole window, the title bar behind it, as GPUI's `overlay` draws it.
+    v.col("sheet-dim", ui.Box { h: .Fill, style: dim, align: .Center, justify: .Center }) { mut v =>
+        v.key(.Escape, ui.Mods {}, Msg.CloseSheet)
+        v.col("sheet-card", ui.Box { w: .Fixed(std.num.min(w, vp.w - 16.0)), h: .Fixed(std.num.min(h, vp.h - 8.0)), style: card }) { mut v =>
+            v.row("sheet-head", ui.Box { h: .Fixed(48.0), align: .Center, pad: ui.Insets { left: 20.0, right: 20.0 } }) { mut v =>
+                v.row("sheet-title", ui.Box {}) { mut v => v.text("words", name, title) }
+                let st = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 6.0 })
+                picture_button(mut v, "sheet-close", "Close", edm.ui.icon.CLOSE, 24.0, 16.0, st, p.muted, .Some(Msg.CloseSheet))
+            }
+            across(mut v, "sheet-line", p)
+            match which {
+                .Options => options_sheet(mut v, s, p, slim, Option.None)
+                .Scheduler => scheduler_sheet(mut v, s, p, slim, Option.None)
+                .About => about_sheet(mut v, p)
+                .Limiter => limiter_sheet(mut v, s, p, slim, Option.None)
+                .Properties { .. } => properties_sheet(mut v, s, p, Option.None)
+            }
+        }
+    }
+    v.describe_dialog()
+}

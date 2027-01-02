@@ -42,6 +42,14 @@ fn plain(address: &str) -> Option<String> {
 /// The attribute's value: downloaded (flag 0083), when in hex seconds, and
 /// by whom.
 pub fn quarantine_text(seconds: u64) -> String {
+    #[cfg(feature = "blood")]
+    return crate::blood::quarantine_text(seconds);
+    #[cfg(not(feature = "blood"))]
+    quarantine_text_in_rust(seconds)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn quarantine_text_in_rust(seconds: u64) -> String {
     format!("0083;{seconds:x};EDM;")
 }
 

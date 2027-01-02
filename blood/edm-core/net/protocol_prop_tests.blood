@@ -1,0 +1,40 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.protocol_prop_tests
+
+test "the time left keeps the answer's margin and never passes the longest" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let now = t.draw<u64>()
+        let by = if t.pick(4u64) == 0u64 { t.draw<u64>() } else { now.saturating_add(t.pick(30000u64)) }
+        match edm.core.protocol.time_left(now, .Some(by)) {
+            .Some(left) => left > 0u64 && left <= 16000u64 && by - now >= left + 2000u64 && (left == 16000u64 || by - now == left + 2000u64)
+            .None => by < now || by - now <= 2000u64
+        }
+    }
+}
+
+test "only a page served for something else stands in for a file" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let pages = ["html", "PHP", "aspx", "cgi"]
+        let files = ["pdf", "ZIP", "mp4", "7z"]
+        let page = pages[t.pick(pages.len())]
+        let file = files[t.pick(files.len())]
+        let q = t.pick(100u64)
+        edm.core.protocol.page_instead_of_file("", "https://e.com/a.$file?$q", "Text/HTML; q=$q") && !edm.core.protocol.page_instead_of_file("", "https://e.com/a.$page?a.$file", "text/html") && !edm.core.protocol.page_instead_of_file("", "https://e.com/a.$file", "application/$file") && !edm.core.protocol.page_instead_of_file("text/html", "https://e.com/a.$file", "text/html") && edm.core.protocol.page_instead_of_file("application/$file", "https://e.com/a.$page", "application/xhtml+xml")
+    }
+}
+
+test "any text at all is handled" {
+    verify.property(seed: 3, trials: 400) { mut t =>
+        let letters = ["a", "/", "\\", ":", "://", ".", "?", "#", ";", " ", "text/html", "é"]
+        let a = ""
+        for _ in 0..t.pick(20) { a.push(letters[t.pick(letters.len())]) }
+        let b = ""
+        for _ in 0..t.pick(20) { b.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.protocol.page_instead_of_file(a, b, "text/html")
+        !edm.core.protocol.page_instead_of_file(a, b, "é$a")
+    }
+}

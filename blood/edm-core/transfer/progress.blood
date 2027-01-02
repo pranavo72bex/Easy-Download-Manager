@@ -1,0 +1,139 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! How fast a download is going, and how long is left.
+//!
+//! Phase 2 port of `Progress` and `Meter` from
+//! `crates/edm-core/src/progress.rs`. Pure arithmetic over samples.
+
+namespace edm.core.progress
+
+/// How much of the new sample to believe.
+pub const WEIGHT: f64 = 0.3
+
+/// What a caller needs to draw a row.
+@derive(Copy, Eq, Show)
+pub struct Progress {
+    /// Bytes on disk so far.
+    pub downloaded: u64
+    /// `None` where the server never said how big the file is.
+    pub total: Option<u64>
+    /// Bytes per second, smoothed.
+    pub speed: f64
+    /// Seconds left, or `None` when there is nothing to base one on.
+    pub eta_secs: Option<f64>
+    /// `total` is an estimate, not the server's word.
+    pub estimated: bool
+}
+
+/// How far along, from zero to one, where that is knowable.
+pub fn fraction(p: Progress) -> Option<f64> {
+    match p.total {
+        .Some(total) if total > 0 => {
+            let raw = p.downloaded.to_f64() / total.to_f64()
+            Option.Some(std.num.min(raw, 1.0))
+        }
+        _ => Option.None,
+    }
+}
+
+/// Turns a running byte count into a rate.
+@derive(Copy, Eq, Show)
+pub struct Meter {
+    pub last_bytes: u64
+    pub speed: f64
+    pub total: Option<u64>
+    pub estimated: bool
+    /// How far the figure has come from its start: 0 before any byte moved,
+    /// 1 after the first interval that brought some, 2 from then on.
+    pub warm: u8
+    /// The time left last said, in seconds.
+    pub eta: Option<f64>
+}
+
+/// A meter for a file of `total` bytes (unknown where `None`), started at `started_at` bytes.
+pub fn Meter.new(total: Option<u64>, started_at: u64) -> Meter {
+    Meter {
+        last_bytes: started_at
+        speed: 0.0
+        total: total
+        estimated: false
+        warm: 0
+        eta: Option.None
+    }
+}
+
+/// The total from now on, and whether it is an estimate.
+pub fn Meter.set_total(mut m: Meter, total: Option<u64>, estimated: bool) {
+    m.total = total
+    m.estimated = estimated && total.is_some()
+}
+
+/// Records where the count has reached, `elapsed_secs` since the last sample.
+pub fn Meter.sample(mut m: Meter, downloaded: u64, elapsed_secs: f64) -> Progress {
+    let seconds = elapsed_secs
+    if seconds > 0.0 {
+        let moved = downloaded.saturating_sub(m.last_bytes).to_f64()
+        let instant = moved / seconds
+        m.speed = if m.speed == 0.0 || (m.warm == 1 && moved > 0.0) {
+            instant
+        } else {
+            m.speed * (1.0 - WEIGHT) + instant * WEIGHT
+        }
+        if moved > 0.0 && m.warm < 2 {
+            m.warm += 1
+        }
+    }
+    m.last_bytes = downloaded
+    let eta = m.steady_eta(downloaded, seconds)
+    Progress {
+        downloaded: downloaded
+        total: m.total
+        speed: m.speed
+        eta_secs: eta
+        estimated: m.estimated
+    }
+}
+
+/// The time left as said: the last one counted down by `seconds`, moved a
+/// fifth of the way to the estimate, never more than doubled in one look.
+pub fn Meter.steady_eta(mut m: Meter, downloaded: u64, seconds: f64) -> Option<f64> {
+    let raw = m.eta(downloaded)
+    let said = if raw.is_none() {
+        Option.None
+    } else if (raw ?? 1.0) == 0.0 {
+        Option.Some(0.0)
+    } else if m.eta is .None {
+        raw
+    } else {
+        let .Some(last) = m.eta else {
+            return raw
+        }
+        let counted = std.num.max(last - seconds, 0.0)
+        let toward = counted + ((raw ?? 0.0) - counted) * 0.2
+        let cap = std.num.max(counted, 1.0) * 2.0
+        Option.Some(std.num.min(toward, cap))
+    }
+    m.eta = said
+    said
+}
+
+/// Time left at the current rate.
+pub fn Meter.eta(m: Meter, downloaded: u64) -> Option<f64> {
+    let .Some(total) = m.total else {
+        return Option.None
+    }
+    if downloaded > total {
+        return Option.None
+    }
+    let left = total - downloaded
+    if left == 0 {
+        return Option.Some(0.0)
+    }
+    if m.speed <= 1.0 {
+        return Option.None
+    }
+    Option.Some(left.to_f64() / m.speed)
+}

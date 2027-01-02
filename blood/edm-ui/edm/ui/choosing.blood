@@ -1,0 +1,235 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Which rows of the list are chosen: by clicks with and without Shift or Command, and by the
+//! keyboard. The Rust window's rules are in `crates/edm-desktop-base/src/view/selection.rs`.
+
+namespace edm.ui
+
+@derive(Copy, Eq) pub enum Step { Up, Down, First, Last, PageUp, PageDown }
+
+priv fn on_macos() -> bool { std.os.target_os() == 1u8 }
+
+/// The key that adds to a choice: Command on macOS, Control elsewhere.
+priv fn adds(m: ui.Mods) -> bool { if on_macos() { m.cmd } else { m.ctrl } }
+
+/// Control and a click open the menu on macOS.
+priv fn asks_menu(m: ui.Mods) -> bool { on_macos() && m.ctrl }
+
+priv fn place_in(rows: Vec<u64>, id: Option<u64>) -> Option<u64> {
+    let .Some(want) = id else { return .None }
+    for ix in 0..rows.len() { if rows[ix] == want { return .Some(ix) } }
+    .None
+}
+
+priv fn less(a: u64, b: u64) -> u64 { if a > b { a - b } else { 0u64 } }
+
+pub fn State.is_chosen(s: State, id: u64) -> bool { place_in(s.chosen, .Some(id)) is .Some(_) }
+
+/// Works out the rows shown again from every download and keeps the answer.
+pub fn State.reshow(mut s: State) {
+    s.shown.clear()
+    s.at = Map.new<u64, u64>()
+    let ix = 0u64
+    for e in s.downloads {
+        s.at.insert(e.id, ix)
+        if s.shows(e) { s.shown.push(e.id) }
+        ix += 1u64
+    }
+    s.shown_made = true
+}
+
+/// The download with `id`; none when no download has it.
+pub fn State.entry_of(s: State, id: u64) -> Option<Entry> {
+    let at: Option<u64> = s.at.lookup(id)
+    if at is .Some(ix) { if ix < s.downloads.len() { return .Some(s.downloads[ix].clone()) } }
+    for e in s.downloads { if e.id == id { return .Some(e.clone()) } }
+    .None
+}
+
+/// The rows shown, in the list's order. The answer is kept in `shown` and made again only
+/// when the rows, the chosen place or the search text change.
+fn State.shown_rows(s: State) -> Vec<u64> {
+    if !s.shown_made {
+        let out = Vec.new<u64>()
+        for e in s.downloads { if s.shows(e) { out.push(e.id) } }
+        return out
+    }
+    s.shown.clone()
+}
+
+/// The chosen rows that are shown, in the list's order: what a command acts on.
+pub fn State.chosen_rows(s: State) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for id in s.shown_rows() { if s.is_chosen(id) { out.push(id) } }
+    out
+}
+
+/// How many downloads are chosen, shown or not.
+fn State.chosen_count(s: State) -> u64 {
+    let n = 0u64
+    for e in s.downloads { if s.is_chosen(e.id) { n += 1u64 } }
+    n
+}
+
+pub fn State.choose_one(mut s: State, id: u64) {
+    s.chosen = [id]
+    s.pivot = .Some(id)
+    s.cursor = .Some(id)
+}
+
+/// Adds a row to the choice, or takes it out.
+fn State.choose_also(mut s: State, id: u64) {
+    let had = s.is_chosen(id)
+    let kept = Vec.new<u64>()
+    for e in s.downloads { if e.id != id && s.is_chosen(e.id) { kept.push(e.id) } }
+    if !had { kept.push(id) }
+    s.chosen = kept
+    s.pivot = .Some(id)
+    s.cursor = .Some(id)
+}
+
+/// Chooses every row from the one the choice began at to this one.
+fn State.choose_to(mut s: State, id: u64) {
+    let rows = s.shown_rows()
+    let .Some(to) = place_in(rows, .Some(id)) else { return }
+    let start = place_in(rows, s.pivot) ?? to
+    s.choose_run(rows, start, to)
+}
+
+fn State.choose_run(mut s: State, rows: Vec<u64>, start: u64, to: u64) {
+    let run = Vec.new<u64>()
+    for ix in std.num.min(start, to)..std.num.max(start, to) + 1u64 { run.push(rows[ix]) }
+    s.chosen = run
+    s.pivot = .Some(rows[start])
+    s.cursor = .Some(rows[to])
+}
+
+fn State.choose_all(mut s: State) {
+    let rows = s.shown_rows()
+    if rows.is_empty() { return }
+    s.choose_run(rows, 0u64, rows.len() - 1u64)
+}
+
+/// Moves the choice by a key, `page` rows at a time for Page Up and Page Down.
+pub fn State.step_choice(mut s: State, step: Step, page: u64, extend: bool) {
+    let rows = s.shown_rows()
+    if rows.is_empty() { return }
+    let last = rows.len() - 1u64
+    let at: Option<u64> = .None
+    for mark in [s.cursor, s.pivot] {
+        if at is .None && mark is .Some(id) { if s.is_chosen(id) { at = place_in(rows, mark) } }
+    }
+    if at is .None {
+        let held = s.chosen_rows()
+        if !held.is_empty() { at = place_in(rows, .Some(held[0])) }
+    }
+    let far = std.num.max(page, 1u64)
+    let to = match step {
+        .First => 0u64
+        .Last => last
+        .Up => if at is .Some(ix) { less(ix, 1u64) } else { last }
+        .PageUp => if at is .Some(ix) { less(ix, far) } else { last }
+        .Down => if at is .Some(ix) { std.num.min(ix + 1u64, last) } else { 0u64 }
+        .PageDown => if at is .Some(ix) { std.num.min(ix + far, last) } else { 0u64 }
+    }
+    if extend { s.choose_run(rows, place_in(rows, s.pivot) ?? (at ?? to), to) } else { s.choose_one(rows[to]) }
+}
+
+/// Takes the list as the engine has it now. Where every chosen row is gone, the row after them
+/// is chosen, or the one before. A row just added has a guessed id and no queue yet: one that
+/// goes missing was only named otherwise.
+pub fn State.take_rows(mut s: State, move rows: Vec<Entry>) {
+    let was = s.shown_rows()
+    let left = Vec.new<u64>()
+    let lost: Option<u64> = .None
+    for e in s.downloads {
+        if !s.is_chosen(e.id) { continue }
+        let here = false
+        for r in rows { if r.id == e.id { here = true } }
+        if here || e.queue.is_empty() { left.push(e.id) } else if place_in(was, .Some(e.id)) is .Some(ix) { lost = .Some(ix) }
+    }
+    s.downloads = rows
+    s.reshow()
+    if left.is_empty() && lost is .Some(from) {
+        s.chosen = left
+        let now = s.shown_rows()
+        for ix in from + 1u64..was.len() {
+            if place_in(now, .Some(was[ix])) is .Some(_) { s.choose_one(was[ix]); return }
+        }
+        for back in 0u64..from {
+            let id = was[from - 1u64 - back]
+            if place_in(now, .Some(id)) is .Some(_) { s.choose_one(id); return }
+        }
+        return
+    }
+    if lost is .Some(_) { s.chosen = left }
+}
+
+/// Whether something is open over the list, which then keeps the keys.
+fn State.covered(s: State) -> bool {
+    s.adding || s.picking is .Some(_) || s.row_menu is .Some(_) || s.asking is .Some(_) || (!s.apart && s.sheet is .Some(_))
+}
+
+/// The height of one row of the list, with the gap or line under it.
+fn row_height(w: f32) -> f32 {
+    if w < edm.core.layout.NARROW_BELOW { edm.core.layout.card_height(false) } else { ROW }
+}
+
+/// The height the list has in a window of `w` by `h`.
+fn State.list_view(s: State, w: f32, h: f32) -> f32 {
+    // The narrow window's head, filters and tabs are 243 high here; fonts elsewhere differ a little.
+    if w < edm.core.layout.NARROW_BELOW { return std.num.max(h - 248.0, 0.0) }
+    let notice = if s.failed() > 0u64 && !s.notice_hidden { NOTICE } else { 0.0 }
+    std.num.max(h - TITLE_BAR - TOOLBAR - notice - edm.core.layout.HEADER_HEIGHT - STATUS_BAR, 0.0)
+}
+
+fn State.scroll_to(mut s: State, y: f32, view: f32, row: f32) {
+    let most = std.num.max(s.shown_rows().len().to_f32() * row - view, 0.0)
+    s.scrolled = std.num.min(std.num.max(y, 0.0), most)
+}
+
+/// How far down the list is, once rows that left it or a taller window are counted in.
+fn State.scroll_at(s: State, view: f32, row: f32) -> f32 {
+    let most = std.num.max(s.shown_rows().len().to_f32() * row - view, 0.0)
+    std.num.min(s.scrolled, most)
+}
+
+/// Scrolls just far enough to show the row the keys are on.
+fn State.show_cursor(mut s: State, view: f32, row: f32) {
+    let .Some(ix) = place_in(s.shown_rows(), s.cursor) else { return }
+    let top = ix.to_f32() * row
+    let now = s.scroll_at(view, row)
+    s.scroll_to(if top < now { top } else { std.num.max(now, top + row - view) }, view, row)
+}
+
+/// The rows on screen, the only ones drawn.
+fn State.rows_drawn(s: State, view: f32, row: f32) -> ui.ListAt {
+    let y = s.scroll_at(view, row)
+    let first = (y / row).to_u64()
+    let count = s.shown_rows().len()
+    // One row more than fits, as the narrow window's height is a near guess.
+    let end = std.num.min(((y + view) / row).to_u64() + 2u64, count)
+    ui.ListAt { first, end, anchor: first, top: first.to_f32() * row - y, sticky: .None, count }
+}
+
+/// Lets the wheel move the list just drawn.
+priv fn wheel_scrolls(mut v: ui.View<Msg>, s: State, view: f32, row: f32) {
+    if s.covered() { return }
+    v.on_input({ move e => match e.kind {
+        .Wheel { dy, .. } => ui.Reply.Send(Msg.ScrollRows { by: dy, view, row })
+        _ => .Pass
+    } })
+}
+
+/// The keys that choose rows, in a list `view` high with rows of `row`.
+priv fn choosing_keys(mut v: ui.View<Msg>, view: f32, row: f32) {
+    let keys: Vec<(ui.KeyIn, Step)> = [(.Up, .Up), (.Down, .Down), (.Home, .First), (.End, .Last), (.PageUp, .PageUp), (.PageDown, .PageDown)]
+    for (key, step) in keys {
+        v.key(key, ui.Mods {}, Msg.StepRows { step, view, row, extend: false })
+        v.key(key, ui.Mods { shift: true }, Msg.StepRows { step, view, row, extend: true })
+    }
+    v.key(.Char { ch: 97u32 }, if on_macos() { ui.Mods { cmd: true } } else { ui.Mods { ctrl: true } }, Msg.ChooseAll)
+}

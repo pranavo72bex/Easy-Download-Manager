@@ -1,0 +1,28 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.session_prop_tests
+
+test "from any state that holds, any event keeps the Rust's promise" {
+    verify.property(seed: 1, trials: 2000) { mut t =>
+        let phases = [edm.core.session.Phase.Unstarted, .Handshaking, .Ready, .Busy, .Failed, .Stopped]
+        let events = [edm.core.session.Event.Start, .HelloOk, .HelloBad, .Send, .Ended, .Exited, .Stop]
+        let phase = phases[t.pick(phases.len())]
+        let most = if t.pick(4u64) == 0u64 { std.u32.MAX } else { 1u32 + t.pick(4u64).to_u32() }
+        let out = if phase != .Busy { 0u32 } else if t.pick(3u64) == 0u64 { most } else { 1u32 + t.pick(std.num.min(most.to_u64(), 4u64)).to_u32() }
+        let s = edm.core.session.ConnectorSession { phase, inflight: out, max_inflight: most }
+        let (next, act) = edm.core.session.step(s, events[t.pick(events.len())])
+        let ended = phase == .Failed || phase == .Stopped
+        edm.core.session.holds(s) && edm.core.session.holds(next) && next.max_inflight == most && (act != .SendRequest || ((phase == .Ready || phase == .Busy) && next.inflight == out + 1u32)) && (!ended || next.phase == .Failed || next.phase == .Stopped)
+    }
+}
+
+test "a new one holds, and takes at least one request" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let most = t.draw<u32>()
+        let s = edm.core.session.new(if t.pick(4u64) == 0u64 { 0u32 } else { most })
+        edm.core.session.holds(s) && s.max_inflight >= 1u32
+    }
+}

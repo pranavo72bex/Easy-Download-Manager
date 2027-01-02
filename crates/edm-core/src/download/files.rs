@@ -166,20 +166,41 @@ pub(crate) fn ledger_path(parts_dir: &Path, index: usize) -> PathBuf {
 pub(super) async fn put(ledger: &mut fs::File, done: u64) -> Result<(), Error> {
     use tokio::io::AsyncWriteExt;
     ledger.seek(std::io::SeekFrom::Start(0)).await?;
-    ledger.write_all(format!("{done:020}").as_bytes()).await?;
+    ledger.write_all(ledger_text(done).as_bytes()).await?;
     ledger.flush().await?;
     Ok(())
+}
+
+/// How a ledger and a sync note write a count: twenty digits, so each write covers the last.
+fn ledger_text(done: u64) -> String {
+    #[cfg(feature = "blood")]
+    return crate::blood::ledger_text(done);
+    #[cfg(not(feature = "blood"))]
+    ledger_text_in_rust(done)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn ledger_text_in_rust(done: u64) -> String {
+    format!("{done:020}")
+}
+
+fn ledger_done(text: &str) -> Option<u64> {
+    #[cfg(feature = "blood")]
+    return crate::blood::ledger_done(text);
+    #[cfg(not(feature = "blood"))]
+    ledger_done_in_rust(text)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn ledger_done_in_rust(text: &str) -> Option<u64> {
+    text.trim().parse().ok()
 }
 
 /// What range `index`'s ledger says, if it has one that reads. One cut
 /// short by a crash reads as nothing, which is safe: a ledger behind the
 /// bytes costs a fetch, never a wrong file.
 pub(crate) fn read_ledger(parts_dir: &Path, index: usize) -> Option<u64> {
-    std::fs::read_to_string(ledger_path(parts_dir, index))
-        .ok()?
-        .trim()
-        .parse()
-        .ok()
+    ledger_done(&std::fs::read_to_string(ledger_path(parts_dir, index)).ok()?)
 }
 
 /// Where a range's last stop wrote down how much of it is on the disk itself, not only handed to
@@ -193,17 +214,13 @@ pub(crate) fn synced_path(parts_dir: &Path, index: usize) -> PathBuf {
 /// (`RESUME_CHECK`): the stop synced them before it wrote this, so a power cut since cannot have
 /// lost them. A note cut short by a crash reads as less, or as nothing: never as more.
 pub(crate) fn read_synced(parts_dir: &Path, index: usize) -> Option<u64> {
-    std::fs::read_to_string(synced_path(parts_dir, index))
-        .ok()?
-        .trim()
-        .parse()
-        .ok()
+    ledger_done(&std::fs::read_to_string(synced_path(parts_dir, index)).ok()?)
 }
 
 /// Writes down that `done` bytes of range `index` are on the disk itself. Called only once they
 /// are synced.
 fn mark_synced(parts_dir: &Path, index: usize, done: u64) {
-    let _ = std::fs::write(synced_path(parts_dir, index), format!("{done:020}"));
+    let _ = std::fs::write(synced_path(parts_dir, index), ledger_text(done));
 }
 
 /// The syncs a stop began (`sync_and_mark`), counted until each has written its mark or given up.
@@ -307,7 +324,7 @@ pub(super) fn adopt_part(
     staged.seek(SeekFrom::Start(start))?;
     let copied = std::io::copy(&mut (&mut source).take(span), &mut staged)?;
     staged.flush()?;
-    std::fs::write(ledger_path(parts_dir, index), format!("{copied:020}"))?;
+    std::fs::write(ledger_path(parts_dir, index), ledger_text(copied))?;
     drop(source);
     std::fs::remove_file(&part)?;
     Ok(copied)

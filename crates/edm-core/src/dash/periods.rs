@@ -106,6 +106,14 @@ pub(super) fn unix_seconds(text: &str) -> Option<f64> {
 /// and how many, kept to the `depth` seconds the server keeps (the last three
 /// where it does not say), and to [`MOST_PIECES`].
 pub(super) fn live_window(elapsed: f64, piece: f64, depth: Option<f64>) -> (u64, u64) {
+    #[cfg(feature = "blood")]
+    return crate::blood::live_window(elapsed, piece, depth);
+    #[cfg(not(feature = "blood"))]
+    live_window_in_rust(elapsed, piece, depth)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn live_window_in_rust(elapsed: f64, piece: f64, depth: Option<f64>) -> (u64, u64) {
     if !(elapsed.is_finite() && piece.is_finite() && piece > 0.0 && elapsed > 0.0) {
         return (0, 0);
     }

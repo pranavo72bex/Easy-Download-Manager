@@ -1,0 +1,153 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Two small readers of text the extension and the app both need, written once:
+//! an address's percent escapes, and a page's character references.
+
+namespace edm.core.text
+
+priv fn hex_value(c: u8) -> Option<u64> {
+    if c >= 48 && c <= 57 { Option.Some((c - 48).to_u64()) }
+    else if c >= 97 && c <= 102 { Option.Some((c - 97 + 10).to_u64()) }
+    else if c >= 65 && c <= 70 { Option.Some((c - 65 + 10).to_u64()) }
+    else { Option.None }
+}
+
+priv fn find_char(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// `text` with its `%XX` escapes read, the bytes taken as UTF-8 where they make it (anything else
+/// becomes U+FFFD). A `%` not followed by two hex digits stays as written, and `+` stays a plus:
+/// this is an address's reading, not a form's.
+pub fn percent_decoded(text: str) -> str {
+    let bytes = std.bytes.of_str(text)
+    let out: Vec<u8> = Vec.new<u8>()
+    let at = 0u64
+    while at < bytes.len() {
+        let byte = bytes[at]
+        if byte == 37 && at + 3 <= bytes.len() {
+            let h = hex_value(bytes[at + 1])
+            let lo = hex_value(bytes[at + 2])
+            match (h, lo) {
+                (.Some(hv), .Some(lv)) => {
+                    out.push(((hv * 16 + lv).to_u8()))
+                    at += 3u64
+                }
+                _ => {
+                    out.push(byte)
+                    at += 1u64
+                }
+            }
+        } else {
+            out.push(byte)
+            at += 1u64
+        }
+    }
+    std.text.from_utf8_lossy(out)
+}
+
+/// Parse a number from text (hex if hex_mode true) into u32 code point, or None.
+priv fn parse_code(text: str, hex_mode: bool) -> Option<u32> {
+    // One plus before the digits is read, as Rust's number reader does.
+    let digits = if text.starts_with("+") { text[1..] } else { text }
+    let bytes = std.bytes.of_str(digits)
+    if bytes.is_empty() { return Option.None }
+    let value: u64 = 0u64
+    for i in 0..bytes.len() {
+        let c = bytes[i]
+        let digit = if hex_mode {
+            hex_value(c)
+        } else {
+            if c >= 48 && c <= 57 { Option.Some((c - 48).to_u64()) } else { Option.None<u64> }
+        }
+        match digit {
+            .Some(d) => {
+                let base = if hex_mode { 16u64 } else { 10u64 }
+                value = value * base + d
+                if value > 0x10FFFFu64 { return Option.None }
+            }
+            .None => { return Option.None }
+        }
+    }
+    if value >= 0xD800u64 && value <= 0xDFFFu64 { return Option.None }
+    Option.Some(value.to_u32())
+}
+
+/// `raw` with its character references read, in one pass.
+pub fn html_unescaped(raw: str) -> str {
+    let out: str = ""
+    let cursor: u64 = 0u64
+    let raw_len = raw.len()
+    while cursor < raw_len {
+        let amp_pos = find_char(raw[cursor..], 38)
+        // SAFETY: we slice only within bounds; raw[cursor..] always valid.
+        let absolute_amp = cursor + match amp_pos {
+            .Some(p) => p
+            .None => {
+                out = "${out}${raw[cursor..]}"
+                break
+            }
+        }
+        // Append everything before &
+        out = "${out}${raw[cursor..absolute_amp]}"
+        let after_start = absolute_amp + 1u64
+        if after_start >= raw_len {
+            out = "${out}&"
+            break
+        }
+        let after = raw[after_start..].clone()
+        let end_pos = find_char(after, 59)
+        let consumed: u64 = 0u64
+        let found: Option<u32> = Option.None
+        match end_pos {
+            .Some(e) => {
+                if e <= 10u64 {
+                    let name = after[0..e]
+                    match name {
+                        "amp" => { found = Option.Some(38u32); consumed = e + 1u64 }
+                        "lt" => { found = Option.Some(60u32); consumed = e + 1u64 }
+                        "gt" => { found = Option.Some(62u32); consumed = e + 1u64 }
+                        "quot" => { found = Option.Some(34u32); consumed = e + 1u64 }
+                        "apos" => { found = Option.Some(39u32); consumed = e + 1u64 }
+                        _ => {
+                            if name.starts_with("#") {
+                                let number = name[1..]
+                                if number.starts_with("x") || number.starts_with("X") {
+                                    let hex = number[1..]
+                                    let code = parse_code(hex, true)
+                                    if code.is_some() { found = code; consumed = e + 1u64 }
+                                } else {
+                                    let code = parse_code(number, false)
+                                    if code.is_some() { found = code; consumed = e + 1u64 }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+            .None => {}
+        }
+        match found {
+            .Some(code) => {
+                // Append decoded character
+                let ch = ""
+                std.text.push_char(mut ch, std.text.Char(code))
+                out = "${out}${ch}"
+                cursor = after_start + consumed
+            }
+            .None => {
+                out = "${out}&"
+                cursor = absolute_amp + 1u64
+            }
+        }
+    }
+    out
+}

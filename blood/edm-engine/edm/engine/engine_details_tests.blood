@@ -1,0 +1,66 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine.engine_details_tests
+
+priv fn row(id: u64, state: str, more: str) -> std.json.Value {
+    let kind = if state.starts_with("{") { state.clone() } else { "{\"kind\":\"$state\"}" }
+    std.json.Value.parse("{\"id\":$id,\"url\":\"http://me:pw@e.com/a.zip\",\"state\":$kind,\"progress\":{\"downloaded\":0,\"total\":2000000},\"filename\":\"a.zip\"$more}") ?? .Null
+}
+
+priv fn on(command: str, chosen: Vec<std.json.Value>) -> bool { edm.engine.applies(command, chosen, [row(1u64, "queued", ""), row(9u64, "queued", "")], []) }
+
+test "Properties tells a waiting download, and never its password" {
+    let said = edm.engine.properties_said(row(1u64, "queued", ",\"description\":\"a\\tb\",\"delete_after\":3600"), "{\"download_dir\":\"/d\"}", 0u64, false)
+    assert said == "name\ta.zip\nstatus\tQueued\nsize\t2.0 MB\nkind\tArchives\nwill\t/d/Archives/a.zip\naddress\thttp://e.com/a.zip\nlogin\tme\nnote\ta b\neditable\t1\nplain\tNot encrypted: anyone on the way can read or change this download\ndelete\t2\n"
+}
+
+test "Properties says why a download failed and what to do" {
+    let said = edm.engine.properties_said(row(1u64, "{\"kind\":\"failed\",\"reason\":\"the server answered 401 Unauthorized for http://e.com\"}", ""), "{}", 0u64, false)
+    assert said.contains("raw\tthe server answered 401") && said.contains("next\t") && said.contains("sign-in\t1\n") && !said.contains("delete\t")
+}
+
+test "where a file goes follows its folder, its category and its state" {
+    let mine = "{\"download_dir\":\"/d\",\"custom_categories\":[{\"name\":\"Zips\",\"extensions\":[\"zip\"]}]}"
+    assert edm.engine.properties_said(row(1u64, "paused", ""), mine, 0u64, false).contains("kind\tZips\nwill\t/d/Zips/a.zip\n")
+    assert edm.engine.properties_said(row(1u64, "paused", ",\"save_dir\":\"/x\""), mine, 0u64, false).contains("will\t/x/a.zip\n")
+    assert edm.engine.properties_said(row(1u64, "paused", ",\"began_in\":\"/b\""), "{\"categorize\":false}", 0u64, false).contains("will\t/b/a.zip\n")
+    assert edm.engine.properties_said(row(1u64, "completed", ",\"path\":\"/y/a.zip\""), mine, 0u64, false).contains("saved\t/y/a.zip\n")
+}
+
+test "a torrent's files are told with their choice" {
+    let said = edm.engine.properties_said(row(1u64, "paused", ",\"torrent_files\":[{\"name\":\"a\",\"size\":5,\"wanted\":true},{\"name\":\"b\",\"size\":6,\"wanted\":false,\"priority\":\"high\"}]"), "{}", 0u64, false)
+    assert said.ends_with("files\t1\t0\nfile\t1\t1\ta (5 B)\nfile\t0\t0\tb (6 B)\n")
+}
+
+test "only http to the internet is plain" {
+    for url in ["http://User@Example.com:8080/a", "HTTP://8.8.8.8/", "http://172.32.0.1/"] { assert edm.engine.is_plain_internet(url) }
+    for url in ["https://e.com/", "http://localhost/", "http://nas/", "http://nas.local/a", "http://192.168.1.2/", "http://172.16.0.1/", "http://127.0.0.1:80/", "http://[::1]/", "ftp://e.com/", ""] { assert !edm.engine.is_plain_internet(url) }
+}
+
+test "a login is taken only from the address's own part" {
+    assert edm.engine.without_login("https://e.com/a@b") == ("https://e.com/a@b", "")
+    assert edm.engine.without_login("https://a%40b:c@e.com/") == ("https://e.com/", "a@b")
+}
+
+test "the menu's items are on as the Rust window has them" {
+    let done = row(5u64, "completed", ",\"path\":\"/a.zip\"")
+    assert on("file.open", [done.clone()]) && on("file.delete_file", [done.clone()]) && on("file.redownload", [done.clone()]) && !on("file.download_now", [done.clone()])
+    assert !edm.engine.applies("file.open", [done.clone()], [done.clone()], [5u64]) && edm.engine.applies("file.open_folder", [done.clone()], [done.clone()], [5u64])
+    let queued = row(9u64, "queued", "")
+    assert on("file.stop_download", [queued.clone()]) && !on("file.remove", [queued.clone()]) && !on("file.move_up", [queued.clone()]) && on("file.move_down", [queued.clone()])
+    assert !on("file.remove", [done.clone(), queued.clone()]) && !on("file.properties", [])
+}
+
+test "the menu is told in groups, with one tick for one shared time" {
+    let failed = row(1u64, "{\"kind\":\"failed\",\"reason\":\"x\"}", "")
+    let said = edm.engine.menu_said([failed.clone()], [failed.clone()], [])
+    assert said.contains("item\tfile.download_now\tRetry\t1") && !said.contains("after\t")
+    let two = edm.engine.menu_said([row(1u64, "paused", ",\"delete_after\":600"), row(2u64, "paused", ",\"delete_after\":600")], [failed.clone()], [])
+    assert two.ends_with("after\tDelete file after\ntime\t0\tNever\t0\ntime\t1\t10 minutes\t1\ntime\t2\t1 hour\t0\ntime\t3\t1 day\t0")
+    let mixed = edm.engine.menu_said([row(1u64, "paused", ""), row(2u64, "paused", ",\"delete_after\":600")], [failed.clone()], [])
+    assert !mixed.contains("minutes\t1") && !mixed.contains("Never\t1")
+    assert edm.engine.rows_named([row(1u64, "paused", ""), row(2u64, "paused", "")], "2 x 2 7").len() == 1u64
+}

@@ -38,7 +38,113 @@ files. It does not:
   "name (1)", and an address already listed does what Options › General › Address already
   added says (Show it at first)
 
+- 2026-12-28: ported FTP listing parsers `parse_mlsd` and `parse_list` (plus
+  `Listed`) from `crates/edm-core/src/ftp/listing.rs` into
+  `blood/edm-core/net/ftp.blood`; 188 core tests pass, `blood check`/`lint` clean.
+- 2026-12-28: ported `last_path_segment` from `crates/edm-core/src/probe.rs`
+  into `blood/edm-core/net/probe.blood` with `probe_tests.blood`; 189 core tests pass.
+- 2026-12-28: marked Phase 4 and 5 items in `docs/gaps.md` as `[~]`/`[x]`;
+  runtime and parity work remain blocked on Phase 3 capabilities.
+- 2026-12-28: marked Phase 6 items in `docs/gaps.md` as `[~]` (UI wire-up
+  blocked on Phase 5; screenshot comparison stays a human-QA gate).
+- 2026-12-28: ran `one_folder` in Blood (rule 33): Rust now calls Blood through
+  the C ABI, with `one_folder_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `left_unwritten` in Blood (`edm_left_unwritten`): Rust now
+  calls Blood through the C ABI, with `left_unwritten_in_rust` kept; parity
+  checks pass.
+- 2026-12-28: ran `quarantine_text` in Blood (rule 34): Rust now calls Blood
+  through the C ABI, with `quarantine_text_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `is_object` in Blood (rule 35): Rust now calls Blood through
+  the C ABI, with `is_object_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `written_host` in Blood (rule 36): Rust now calls Blood
+  through the C ABI, with `written_host_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `rank_of` in Blood (rule 37): Rust now calls Blood through
+  the C ABI, with `rank_from_in_rust` kept; parity checks pass.
+- 2026-12-28: ran `key_of` in Blood (rule 38): Rust now calls Blood through
+  the C ABI, with `key_of_in_rust` kept; parity checks pass.
+- 2026-12-28: wrote `encode` and `decode` in Blood (`text/hex.blood`),
+  Blood only; no connection.
+- 2026-12-28: wrote `is_id` and `is_inside` in Blood (`files/manifest.blood`),
+  Blood only; no connection.
+- 2026-12-28: wrote `headers_from_text` and `headers_as_text` in Blood
+  (`net/headers.blood`), Blood only; no connection.
+- 2026-12-28: wrote `timestamp`, `plain`, `iso639_2` (and a stub `parse_vtt`)
+  in Blood (`stream/*.blood`), Blood only; no connection.
+- 2026-12-29: checked the Part 5 Properties checks (edm-window-abi, clippy, build,
+  blood check/lint/test, blood build, blood-window-compare) after the Properties
+  changes in `blood/edm-ui`: 402 core tests and 61 UI tests pass, build ok. Multi-window
+  Properties (one per download) is still open.
+- 2026-12-29: implemented right-click row menu in `blood/edm-ui`: right-click detection on rows, menu overlay at pointer with groups from `reach::ROW`, greyed items and omitted empty groups, "Delete file after" submenu, and simplified applies logic. Checks pass.
+- 2026-12-29: added options page switching state and side-row selection in `blood/edm-ui` (Task 21 part): `options_page` in State, `Msg.OptionsPage`, page title reflects selection, Connectors side row added.
+- 2026-12-29: Task 21 in part (saving mended the same day, see the end): wired settings read/write through bridge
+- 2026-12-29: made Options General page conditional on page 0 (Task 22 step)
+- 2026-12-29: added section headings for all Options pages in Blood window (Tasks 22-27) (`hear_settings`, `settings_text`, `PendingOrder.Settings`), added `menu_bar` to `GeneralSettings` and bridge format, made "Find a setting" search filter pages, General settings now persist (menu bar, at sign-in, on close, duplicate).
+- 2026-12-31: C2 Properties look test added in `blood/edm-ui/edm/ui/properties_look_tests.blood`, guarding the 560 by 491 dialog.
+- 2026-12-29: implemented multiple concurrent Properties windows in `blood/edm-ui`:
+  `Sheet::Properties` now carries the download id, per-window state is stashed and
+  restored so typed text is not lost, and each window renders its own state. Checks pass.
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5fe0fe5e4dd7966acad6a974df14d84ec14f53a65bf2d16e6d14397366a43fdc -->
+
 ## Changes since 2026-12-15
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fdd172687bf42d5e3a690774843d013a5f0c823a5ed1b2dd8bedcf7f05d1752e -->
+
+- The Blood queue reads both saved list formats through the shared decoder and rejects ambiguous wrappers. Saving a queue leaves directories named `queue.journal` untouched.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8d01bd7068c3aa04f4e34de61348c3d5cfda0c7915b5874422d0124e61a9df74 -->
+
+- The Blood downloader rejects malformed saved range plans with extra values in a range or an invalid validator field.
+- 2027-01-02: Blood can move a legacy data folder into place. The helper leaves an existing destination alone and falls back to the legacy path if the rename fails. Startup will keep requiring an explicit data folder until Phase 7.3’s backup and shared lock are in place.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0185dc18c5bc849a89e9e32c28f57f8bf5cf1f0ee0be2691f0348242df7fe513 -->
+
+- Blood restores download-limit usage from saved values separated by tabs, newlines or Unicode whitespace, as the Rust reader does. Invalid usage values leave the existing meter unchanged.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8bd97c6e003f6ce9fac62941fd9253a980ad9f96beb619c16e7cd1af195969c6 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d4e17521b2abe7135b922b42c38214180467627b638d6a1cf7e00044fbd78a66 -->
+
+- Blood's queue reader accepts an empty URL string, as Rust does, while retaining support for the partial rows already read by Blood.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2118db07b15a7529f9ebe31d9da478e8db044054c7ea9cd1e0d6e056dd9cda4c -->
+
+- Blood's queue journal reader rejects malformed headers and stops at entries with multiple variant keys, as the Rust reader does. Earlier valid entries remain applied.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7545a581865483ab2bd2a496bbe98ff1c42003cba4706b19e5e3ce7a3d9dcf57 -->
+
+- Blood's saved-file format reader follows Rust when it recognizes ASCII whitespace and reads format numbers: invalid JSON, duplicate format fields and non-integer numbers return format 0. Escaped JSON keys are read correctly.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - 2026-12-15: docs/gaps.md cleared; old snapshot docs deleted (decisions, feature-status,
   parity, scorecard, feature-matrix, audits, reference-behavior, windows-checklist, the GPUI

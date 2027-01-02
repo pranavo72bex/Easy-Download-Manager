@@ -1,0 +1,18 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for reading, ported from `crates/edm-connector/src/reading.rs`.
+
+namespace edm.core.reading_tests
+
+test "playlist entry url own page" {
+    let e = edm.core.reading.PlaylistEntry { id: "abc", title: "", seconds: Option.None, page: Option.Some("https://example.com/p") }
+    assert edm.core.reading.playlist_entry_url(e) == "https://example.com/p"
+}
+
+test "playlist entry url youtube" {
+    let e = edm.core.reading.PlaylistEntry { id: "abc", title: "", seconds: Option.None, page: Option.None }
+    assert edm.core.reading.playlist_entry_url(e) == "https://www.youtube.com/watch?v=abc"
+}

@@ -1,0 +1,18 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.sound_language_tests
+
+test "empty and original give none" {
+    assert edm.core.sound_language.normalize("").is_none()
+    assert edm.core.sound_language.normalize("   ").is_none()
+    assert edm.core.sound_language.normalize("original").is_none()
+    assert edm.core.sound_language.normalize("ORIGINAL").is_none()
+}
+
+test "underscore becomes dash" {
+    assert (edm.core.sound_language.normalize("pt_BR") ?? "") == "pt-BR"
+    assert (edm.core.sound_language.normalize("es") ?? "") == "es"
+}

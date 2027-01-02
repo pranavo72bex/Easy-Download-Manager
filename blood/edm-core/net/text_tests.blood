@@ -1,0 +1,38 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.text_tests
+
+test "percent escapes are read as every old copy read them" {
+    assert edm.core.text.percent_decoded("") == ""
+    assert edm.core.text.percent_decoded("plain") == "plain"
+    assert edm.core.text.percent_decoded("a%20b") == "a b"
+    assert edm.core.text.percent_decoded("%3D%3d") == "=="
+    assert edm.core.text.percent_decoded("a+b") == "a+b"
+    assert edm.core.text.percent_decoded("%E2%82%AC") == "€"
+    assert edm.core.text.percent_decoded("100%") == "100%"
+    assert edm.core.text.percent_decoded("%zz") == "%zz"
+    assert edm.core.text.percent_decoded("%4") == "%4"
+    assert edm.core.text.percent_decoded("%%41") == "%A"
+    assert edm.core.text.percent_decoded("a%2") == "a%2"
+    assert edm.core.text.percent_decoded("x%26y") == "x&y"
+}
+
+test "character references are read once" {
+    assert edm.core.text.html_unescaped("") == ""
+    assert edm.core.text.html_unescaped("a &amp; b") == "a & b"
+    assert edm.core.text.html_unescaped("&lt;b&gt;") == "<b>"
+    assert edm.core.text.html_unescaped("&quot;x&quot; &apos;y&apos;") == "\"x\" 'y'"
+    assert edm.core.text.html_unescaped("it&#39;s &#x27;ok&#X27;") == "it's 'ok'"
+    assert edm.core.text.html_unescaped("&amp;lt;") == "&lt;"
+    assert edm.core.text.html_unescaped("&amp;amp;") == "&amp;"
+    assert edm.core.text.html_unescaped("a & b") == "a & b"
+    assert edm.core.text.html_unescaped("&amp") == "&amp"
+    assert edm.core.text.html_unescaped("https://e.com/?a=1&amp;b=2") == "https://e.com/?a=1&b=2"
+}
+test "a reference's number may have one plus" {
+    assert edm.core.text.html_unescaped("&#+39;&#x+27;") == "''"
+    assert edm.core.text.html_unescaped("&#+;&#++39;&#-39;") == "&#+;&#++39;&#-39;"
+}

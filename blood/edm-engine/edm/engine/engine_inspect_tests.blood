@@ -1,0 +1,39 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine.engine_inspect_tests
+
+test "inspect makes one line per range" {
+    let ranges = Vec.new<edm.net.parts.Range>()
+    ranges.push(edm.net.parts.Range { start: 0, end: 100, have: 50, taken: false })
+    ranges.push(edm.net.parts.Range { start: 100, end: 200, have: 100, taken: false })
+    ranges.push(edm.net.parts.Range { start: 200, end: 300, have: 0, taken: false })
+    let said = edm.engine.inspect_said(ranges)
+    assert said.contains("0\t99\t50")
+    assert said.contains("100\t199\t100")
+    assert said.contains("200\t299\t0")
+}
+
+test "the last list covers the file from 0 to its end, with no gap and no byte twice, in three ranges" {
+    let ranges = Vec.new<edm.net.parts.Range>()
+    ranges.push(edm.net.parts.Range { start: 0, end: 100, have: 50, taken: false })
+    ranges.push(edm.net.parts.Range { start: 100, end: 200, have: 100, taken: false })
+    ranges.push(edm.net.parts.Range { start: 200, end: 300, have: 0, taken: false })
+    let said = edm.engine.inspect_said(ranges)
+    // Parse the lines and check coverage.
+    let cursor: u64 = 0u64
+    let ok: bool = true
+    for line in std.text.lines(said) {
+        if line.is_empty() { continue }
+        let parts = line.split("\t")
+        if parts.len() != 3u64 { ok = false; break }
+        let first = std.num.parse_u64(parts[0]) ?? { ok = false; break }
+        let last = std.num.parse_u64(parts[1]) ?? { ok = false; break }
+        if first != cursor { ok = false; break }
+        cursor = last + 1u64
+    }
+    assert ok
+    assert cursor == 300u64
+}

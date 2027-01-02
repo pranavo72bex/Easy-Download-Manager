@@ -1,0 +1,60 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.saved_name_tests
+
+priv fn named(disposition: Option<str>, url: str, content_type: Option<str>) -> str { edm.core.saved_name.filename_for(disposition, url, content_type) }
+
+/// The cases of `shared/naming-cases.json`, which the Rust engine is tested on too.
+test "names are chosen by the shared cases" {
+    assert named(.None, "https://e.com/a/b/report.pdf?x=1", .None) == "report.pdf"
+    assert named(.Some("attachment; filename=\"real name.zip\""), "https://e.com/x.bin", .None) == "real name.zip"
+    assert named(.Some("attachment; filename=\"plain.txt\"; filename*=UTF-8''caf%C3%A9.txt"), "https://e.com/x", .None) == "café.txt"
+    assert named(.None, "https://e.com/my%20file%20(1).zip", .None) == "my file (1).zip"
+    assert named(.Some("attachment; filename=\"../../etc/passwd\""), "https://e.com/y", .None) == "passwd"
+    assert named(.Some("attachment; filename=\"C:\\\\Windows\\\\evil.exe\""), "https://e.com/y", .None) == "evil.exe"
+    assert named(.None, "https://e.com/a%3Ab%3Fc%2Ad.txt", .None) == "a_b_c_d.txt"
+    assert named(.Some("attachment; filename=\"con.txt\""), "https://e.com/y", .None) == "_con.txt"
+    assert named(.Some("attachment; filename=\"LPT1.log\""), "https://e.com/y", .None) == "_LPT1.log"
+    assert named(.Some("attachment; filename=\"console.log\""), "https://e.com/y", .None) == "console.log"
+    assert named(.Some("attachment; filename=\"report.pdf. . \""), "https://e.com/y", .None) == "report.pdf"
+    assert named(.Some("attachment; filename=\".bashrc\""), "https://e.com/y", .None) == "bashrc"
+    assert named(.None, "https://e.com/", .Some("application/pdf")) == "download.pdf"
+    assert named(.None, "https://e.com", .None) == "download"
+    assert named(.None, "https://files.example.com/", .Some("application/zip")) == "download.zip"
+    assert named(.None, "https://e.com/files/", .None) == "files"
+    assert named(.None, "https://e.com/", .Some("video/mp4; codecs=\"avc1\"")) == "download.mp4"
+    assert named(.None, "https://e.com/", .None) == "download"
+    assert named(.None, "https://e.com/file.tar.gz?token=abc&x=1", .None) == "file.tar.gz"
+    assert named(.None, "https://e.com/file.iso#top", .None) == "file.iso"
+    assert named(.Some("attachment; filename=\"CON.tar.gz\""), "https://e.com/y", .None) == "_CON.tar.gz"
+    assert named(.Some("attachment; filename=\". A.txt\""), "https://e.com/y", .None) == "A.txt"
+    assert named(.None, "https://e.com/files/get?id=7", .Some("application/pdf")) == "get.pdf"
+}
+
+test "a long name is cut in characters and bytes, and keeps its ending" {
+    let long = ""
+    for _ in 0..300 { long.push("a") }
+    let cut = edm.core.saved_name.sanitize("$long.mkv")
+    assert cut.ends_with("a.mkv") && cut.len() == 200u64
+    assert edm.core.saved_name.sanitize("$long.tar.gz").ends_with("a.tar.gz")
+    let wide = ""
+    for _ in 0..200 { wide.push("中") }
+    let cut = edm.core.saved_name.sanitize("$wide.mkv")
+    assert cut.ends_with("中.mkv") && cut.len() <= 240u64
+    assert edm.core.saved_name.sanitize(long).len() == 200u64
+}
+
+test "a name taken gets a number before its ending" {
+    assert edm.core.saved_name.candidate("a.tar.gz", 0u64) == "a.tar.gz" && edm.core.saved_name.candidate("a.tar.gz", 2u64) == "a.tar (2).gz"
+    assert edm.core.saved_name.candidate("a", 1u64) == "a (1)" && edm.core.saved_name.candidate(".a", 1u64) == ".a (1)"
+}
+
+test "a page is told from a file" {
+    assert edm.core.saved_name.names_a_file("https://e.com/files/report.zip") && edm.core.saved_name.names_a_file("https://e.com/a/b/Setup.EXE?x=1")
+    for page in ["https://video.example/@some.handle", "https://e.com/view.php?id=4", "https://e.com/watch"] { assert !edm.core.saved_name.names_a_file(page) && !(edm.core.saved_name.names_a_document(page) && page.contains("view")) }
+    assert edm.core.saved_name.names_a_document("https://e.com/a.html") && !edm.core.saved_name.names_a_document("https://e.com/")
+    assert edm.core.saved_name.looks_like_html(std.bytes.of_str("\u{feff}\n <!DOCTYPE HTML>")) && !edm.core.saved_name.looks_like_html(std.bytes.of_str("PK"))
+}

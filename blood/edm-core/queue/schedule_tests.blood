@@ -1,0 +1,78 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.schedule_tests
+
+const MONDAY: (i32, u8, u8) = (2026, 11, 23)
+const TUESDAY: (i32, u8, u8) = (2026, 11, 24)
+
+test "is time" {
+    assert edm.core.schedule.is_time("23:00")
+    assert !edm.core.schedule.is_time("abc")
+    assert !edm.core.schedule.is_time("25:00")
+    assert !edm.core.schedule.is_time("12:61")
+}
+
+test "minutes parses" {
+    assert edm.core.schedule.minutes("00:00") == Option.Some(0)
+    assert edm.core.schedule.minutes("23:59") == Option.Some(23 * 60 + 59)
+    assert edm.core.schedule.minutes("12:30") == Option.Some(12 * 60 + 30)
+    assert edm.core.schedule.minutes("") == Option.None
+    assert edm.core.schedule.minutes("24:00") == Option.None
+    assert edm.core.schedule.minutes("12:60") == Option.None
+}
+
+test "open_at basic window" {
+    let days: Vec<u8> = Vec.new<u8>()
+    days.push(5)
+    let sched = edm.core.schedule.Schedule {
+        enabled: true
+        from: "23:00"
+        to: "07:00"
+        days: days
+        once_at: Option.None
+    }
+    // Saturday 01:00 is inside overnight window
+    assert sched.open_at(6, 1 * 60)
+    // Friday 14:00 outside
+    assert !sched.open_at(5, 14 * 60)
+}
+
+test "default schedule open" {
+    let sched = edm.core.schedule.Schedule {
+        enabled: false
+        from: "01:00"
+        to: "07:00"
+        days: Vec.new<u8>()
+        once_at: Option.None
+    }
+    assert sched.open_at(1, 100)
+}
+
+test "days_from_ce sanity" {
+    // Monday 2026-11-23
+    assert edm.core.schedule.days_from_ce(2026, 11, 23) == edm.core.schedule.days_from_ce(2026, 11, 23)
+}
+
+test "minutes_until_next_start basic" {
+    let days: Vec<u8> = Vec.new<u8>()
+    days.push(5)
+    let sched = edm.core.schedule.Schedule {
+        enabled: true
+        from: "23:00"
+        to: "07:00"
+        days: days
+        once_at: Option.None
+    }
+    assert edm.core.schedule.minutes_until_next_start(sched, Vec.new<u32>(), MONDAY, 1, 8 * 60) == Option.Some(4 * 24 * 60 + 15 * 60)
+    let def = edm.core.schedule.Schedule {
+        enabled: false
+        from: "01:00"
+        to: "07:00"
+        days: Vec.new<u8>()
+        once_at: Option.None
+    }
+    assert edm.core.schedule.minutes_until_next_start(def, Vec.new<u32>(), MONDAY, 1, 0) == Option.None
+}

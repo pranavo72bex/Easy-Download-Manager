@@ -1,0 +1,14 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.rules_prop_tests
+
+test "the found rules win only when they are newer" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let shipped = t.draw<u64>()
+        let found = if t.pick(4u64) == 0u64 { shipped } else { t.draw<u64>() }
+        edm.core.rules.newest(shipped, .Some(found)) == (found > shipped) && !edm.core.rules.newest(shipped, .None)
+    }
+}

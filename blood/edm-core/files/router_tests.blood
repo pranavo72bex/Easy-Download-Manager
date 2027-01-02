@@ -1,0 +1,45 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for router, ported from `crates/edm-connector/src/router.rs`.
+
+namespace edm.core.router_tests
+
+test "pick tie goes to earlier" {
+    let c1 = edm.core.router.Candidate { matches: true, enabled: true, priority: 100 }
+    let c2 = edm.core.router.Candidate { matches: true, enabled: true, priority: 100 }
+    let v = Vec.new<edm.core.router.Candidate>()
+    v.push(c1)
+    v.push(c2)
+    assert edm.core.router.pick(v) == Option.Some(0u64)
+}
+
+test "pick skips off" {
+    let c1 = edm.core.router.Candidate { matches: true, enabled: false, priority: 100 }
+    let c2 = edm.core.router.Candidate { matches: false, enabled: true, priority: 100 }
+    let c3 = edm.core.router.Candidate { matches: true, enabled: true, priority: 1 }
+    let v = Vec.new<edm.core.router.Candidate>()
+    v.push(c1)
+    v.push(c2)
+    v.push(c3)
+    assert edm.core.router.pick(v) == Option.Some(2u64)
+}
+
+test "is under" {
+    assert edm.core.router.is_under("www.example.com", "example.com")
+    assert !edm.core.router.is_under("badexample.com", "example.com")
+    assert !edm.core.router.is_under("example.com.evil.org", "example.com")
+}
+
+test "matches scheme" {
+    let m = edm.core.router.Matchers { schemes: Vec.new<str>(), extensions: Vec.new<str>(), domains: Vec.new<str>(), priority: 50 }
+    // empty matchers match nothing
+    assert !edm.core.router.matches("magnet:?x", m)
+}
+
+test "a host as long as the domain's own part is not under it" {
+    assert !edm.core.router.is_under("a.bbbbbbbbbbb", "example.com")
+    assert edm.core.router.is_under("Example.COM", "example.com")
+}

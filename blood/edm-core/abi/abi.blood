@@ -1,0 +1,580 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! C ABI exports for the Blood core, so the Rust shell can call it.
+//!
+//! These wrap the pure Blood rules behind C types. The Rust GPUI renderer
+//! reads the layout rules through these exports instead of its own copy.
+
+namespace edm.core.abi
+
+/// Maps a Blood state to the ABI's state kind.
+fn state_to_kind(s: edm.core.state.State) -> u32 {
+    match s {
+        edm.core.state.State.Queued => 0u32,
+        edm.core.state.State.Running => 1u32,
+        edm.core.state.State.Paused => 2u32,
+        edm.core.state.State.Completed => 3u32,
+        edm.core.state.State.Failed(_) => 4u32,
+        edm.core.state.State.Cancelled => 5u32,
+    }
+}
+
+/// Maps an ABI state kind to a Blood state.
+fn state_from_kind(k: u32) -> edm.core.state.State {
+    match k {
+        0u32 => edm.core.state.State.Queued,
+        1u32 => edm.core.state.State.Running,
+        2u32 => edm.core.state.State.Paused,
+        3u32 => edm.core.state.State.Completed,
+        4u32 => edm.core.state.State.Failed(""),
+        5u32 => edm.core.state.State.Cancelled,
+        _ => edm.core.state.State.Queued,
+    }
+}
+
+/// Maps an ABI event kind to a Blood event, using `reason` for a failed run.
+fn event_from_kind(k: u32, reason: [u8]) -> edm.core.state.Event {
+    let text = std.text.from_utf8_slice(reason) ?? ""
+    match k {
+        0u32 => edm.core.state.Event.Start,
+        1u32 => edm.core.state.Event.StartNow,
+        2u32 => edm.core.state.Event.Pause,
+        3u32 => edm.core.state.Event.Resume,
+        4u32 => edm.core.state.Event.Retry,
+        5u32 => edm.core.state.Event.Cancel,
+        6u32 => edm.core.state.Event.FinishOk,
+        7u32 => {
+            let failure = if text == "paused" {
+                edm.core.state.Failure.Paused
+            } else if text == "cancelled" {
+                edm.core.state.Failure.Cancelled
+            } else {
+                edm.core.state.Failure.Other(text.clone())
+            }
+            edm.core.state.Event.FinishFailed(failure)
+        },
+        8u32 => edm.core.state.Event.ShutDown,
+        9u32 => edm.core.state.Event.Adopt,
+        _ => edm.core.state.Event.Start,
+    }
+}
+
+/// The highest state and event numbers the ABI knows.
+const LAST_STATE: u32 = 5
+const LAST_EVENT: u32 = 9
+
+/// Applies one event to a state. A number this version does not know changes
+/// nothing: read as "queued" or "start", it would restart a finished row.
+@export("edm_state_apply")
+pub fn state_apply(state: u32, event: u32, reason: [u8]) -> u32 {
+    if state > LAST_STATE || event > LAST_EVENT {
+        return state
+    }
+    let s = state_from_kind(state)
+    let e = event_from_kind(event, reason)
+    state_to_kind(edm.core.state.apply(s, e))
+}
+
+/// Whether a state is settled.
+@export("edm_state_settled")
+pub fn state_settled(state: u32) -> u32 {
+    if edm.core.state.State.settled(state_from_kind(state)) { 1u32 } else { 0u32 }
+}
+
+/// Whether a state is clearable.
+@export("edm_state_clearable")
+pub fn state_clearable(state: u32) -> u32 {
+    if edm.core.state.State.clearable(state_from_kind(state)) { 1u32 } else { 0u32 }
+}
+
+/// Exposes the sidebar's default width.
+@export("edm_layout_sidebar_default")
+pub fn layout_sidebar_default() -> f32 {
+    edm.core.layout.SIDEBAR_WIDTH.default_width
+}
+
+/// Exposes the table header height.
+@export("edm_layout_header_height")
+pub fn layout_header_height() -> f32 {
+    edm.core.layout.HEADER_HEIGHT
+}
+
+/// Exposes the narrow threshold.
+@export("edm_layout_narrow_below")
+pub fn layout_narrow_below() -> f32 {
+    edm.core.layout.NARROW_BELOW
+}
+
+/// Exposes the least window width.
+@export("edm_layout_least_width")
+pub fn layout_least_width() -> f32 {
+    edm.core.layout.LEAST_WIDTH
+}
+
+/// Exposes the ledger width.
+@export("edm_ledger_width")
+pub fn ledger_width() -> u64 {
+    edm.core.ledger.WIDTH
+}
+
+// ---------------------------------------------------------------------------
+// Phase 3 — plan / pieces exports and the error contract.
+// ---------------------------------------------------------------------------
+//
+// The Rust GPUI shell calls these to cut a file into ranges without crossing
+// into the Blood core's I/O. Every buffer is caller-owned: the shell provides
+// `segments`/`err_msg` storage and reads `out_count`/`out_len`. Nothing is
+// allocated across the boundary, so there is no leak and nothing for
+// `edm_string_free` to release yet — the export is kept so the ownership
+// contract is stable when the core does hand out an owned string later.
+
+/// ABI status codes, mirroring `EdmStatus` in the C header. `0` is success,
+/// positive is an error (variants are numbered in declaration order).
+@repr(C, u32) @derive(Copy, Eq)
+pub enum EdmStatus {
+    EDM_OK
+    EDM_ERR_INVALID_ARGUMENT
+    EDM_ERR_NO_MEMORY
+    EDM_ERR_NOT_FOUND
+    EDM_ERR_IO
+    EDM_ERR_NETWORK
+    EDM_ERR_PAUSED
+    EDM_ERR_CANCELLED
+    EDM_ERR_INCOMPLETE
+    EDM_ERR_CHECKSUM
+    EDM_ERR_INTERNAL
+}
+
+/// One byte range, inclusive of both ends. `done` is bytes already on disk.
+@repr(C) @derive(Copy, Eq)
+pub struct EdmSegment {
+    pub struct_size: u32
+    /// Inclusive first byte.
+    pub start: u64
+    /// Inclusive last byte.
+    pub end: u64
+    /// Bytes of `[start, end]` already on disk.
+    pub done: u64
+}
+
+/// Request to `edm_plan` / `edm_pieces`. `flags` bit 0 = resumable, bit 1 =
+/// size known. When the size is not known, `size` is ignored and one range
+/// `[0, u64::MAX]` is planned.
+@repr(C) @derive(Copy)
+pub struct EdmPlanRequest {
+    pub struct_size: u32
+    pub flags: u32
+    pub size: u64
+    pub connections: u64
+}
+
+/// Result of a plan/pieces call: the return `EdmStatus` is the code, and on
+/// failure the caller's `err_msg` buffer holds a NUL-terminated explanation
+/// (byte length in `out_len`). This is the ABI's error message contract.
+///
+/// `flags` bit 0: the download may be resumed.
+pub const FLAG_RESUMABLE: u32 = 1
+/// `flags` bit 1: the content length is known.
+pub const FLAG_SIZE_KNOWN: u32 = 2
+
+/// The size a request names, or `None` where it is not known.
+fn size_of_request(req: EdmPlanRequest) -> Option<u64> {
+    if (req.flags & FLAG_SIZE_KNOWN) != 0 { .Some(req.size) } else { .None }
+}
+
+/// Whether a request's download may be resumed.
+fn is_resumable(req: EdmPlanRequest) -> bool {
+    (req.flags & FLAG_RESUMABLE) != 0
+}
+
+/// Copies `text` into the caller's `err_msg` buffer, NUL-terminated, and
+/// writes its byte length (excluding the NUL) into `out_len`. Returns
+/// `EDM_ERR_NO_MEMORY` if the text (plus NUL) does not fit.
+fn set_error(
+    text: str,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    let bytes = std.bytes.of_str(text)
+    let need = bytes.len() + 1
+    if need > err_msg.len() {
+        return EdmStatus.EDM_ERR_NO_MEMORY
+    }
+    let i = 0u64
+    while i < bytes.len() {
+        err_msg[i] = bytes[i]
+        i = i + 1
+    }
+    err_msg[bytes.len()] = 0
+    out_len = bytes.len()
+    EdmStatus.EDM_OK
+}
+
+/// Checks the request and the buffer, before anything is planned.
+fn check_request(
+    req: EdmPlanRequest,
+    slots: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    if req.struct_size.to_u64() < std.mem.size_of<EdmPlanRequest>() {
+        let _ = set_error("plan request struct_size is too small", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    }
+    if slots == 0 {
+        let _ = set_error("segment buffer is empty", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_INVALID_ARGUMENT
+    }
+    EdmStatus.EDM_OK
+}
+
+/// Writes `segs` into the caller's `segments`. `out_count` receives how many
+/// slots the plan needs, also when the buffer is too small for them.
+fn write_segments(
+    segs: Vec<edm.core.plan.Segment>,
+    mut segments: [EdmSegment],
+    mut out_count: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    out_count = segs.len()
+    if segs.len() > segments.len() {
+        let _ = set_error("segment buffer is too small", mut err_msg, mut out_len)
+        return EdmStatus.EDM_ERR_NO_MEMORY
+    }
+    for i in 0..segs.len() {
+        segments[i] = EdmSegment {
+            struct_size: std.mem.size_of<EdmSegment>().to_u32()
+            start: segs[i].start
+            end: segs[i].end
+            done: segs[i].done
+        }
+    }
+    EdmStatus.EDM_OK
+}
+
+/// Cuts a file into ranges. `segments` is caller-owned storage;
+/// `MAX_CONNECTIONS` slots always suffice. On failure `err_msg` receives a
+/// NUL-terminated message.
+@export("edm_plan")
+pub fn edm_plan(
+    req: EdmPlanRequest,
+    mut segments: [EdmSegment],
+    mut out_count: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    let status = check_request(req, segments.len(), mut err_msg, mut out_len)
+    if status != EdmStatus.EDM_OK {
+        return status
+    }
+    let segs = edm.core.plan.plan(size_of_request(req), req.connections, is_resumable(req))
+    write_segments(segs, mut segments, mut out_count, mut err_msg, mut out_len)
+}
+
+/// Cuts a file into pieces (finer ranges for work-stealing). Same shape as
+/// [`edm_plan`]; `MAX_PIECES` slots always suffice.
+@export("edm_pieces")
+pub fn edm_pieces(
+    req: EdmPlanRequest,
+    mut segments: [EdmSegment],
+    mut out_count: u64,
+    mut err_msg: [u8],
+    mut out_len: u64,
+) -> EdmStatus {
+    let status = check_request(req, segments.len(), mut err_msg, mut out_len)
+    if status != EdmStatus.EDM_OK {
+        return status
+    }
+    let segs = edm.core.plan.pieces(size_of_request(req), req.connections, is_resumable(req))
+    write_segments(segs, mut segments, mut out_count, mut err_msg, mut out_len)
+}
+
+/// Frees a plan previously handed out by the core. In this release every
+/// buffer is caller-owned, so this is a no-op; it is kept so the ownership
+/// contract is stable when the core allocates plans itself.
+@export("edm_plan_free")
+pub fn edm_plan_free() {
+    // Caller-owned buffers: nothing to release.
+}
+
+/// Frees a NUL-terminated message buffer previously handed out by the core.
+/// In this release messages are written into caller-owned `err_msg` buffers,
+/// so this is a no-op; it is kept so the `edm_string_free(char *)` contract
+/// is stable when the core allocates messages itself.
+@export("edm_string_free")
+pub fn edm_string_free(move text: std.ffi.MutPtr<u8>) {
+    // Caller-owned buffer: nothing to release. `text` is intentionally
+    // consumed so the caller signals it no longer needs the pointer.
+}
+
+// ---------------------------------------------------------------------------
+// WebDAV exports: is_webdav, as_web (string-only pure rules).
+// ---------------------------------------------------------------------------
+
+/// Whether `url` (UTF-8 bytes) is a WebDAV address.
+@export("edm_webdav_is_webdav")
+pub fn webdav_is_webdav(url: [u8]) -> u32 {
+    let s = std.text.from_utf8_slice(url) ?? return 0u32
+    if edm.core.webdav.is_webdav(s) { 1u32 } else { 0u32 }
+}
+
+/// Rewrites a WebDAV address to its web form. Writes the result (NUL-terminated)
+/// into `out` and its byte length (excluding NUL) into `out_len`. Returns 0 on
+/// success, 1 if `url` is not UTF-8, 2 if the output buffer is too small.
+@export("edm_webdav_as_web")
+pub fn webdav_as_web(url: [u8], mut out: [u8], mut out_len: u64) -> u32 {
+    let s = std.text.from_utf8_slice(url) ?? return 1u32
+    write_text(edm.core.webdav.as_web(s), mut out, mut out_len)
+}
+
+/// Writes `text`, NUL-terminated, into `out` and its length (excluding NUL) into
+/// `out_len`. Returns 0, or 2 where `out` is too small.
+fn write_text(text: str, mut out: [u8], mut out_len: u64) -> u32 {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() + 1 > out.len() {
+        return 2u32
+    }
+    for i in 0..bytes.len() {
+        out[i] = bytes[i]
+    }
+    out[bytes.len()] = 0
+    out_len = bytes.len()
+    0u32
+}
+
+// ---------------------------------------------------------------------------
+// The text rules, through one export.
+// ---------------------------------------------------------------------------
+
+/// A yes or no as an answer: empty text, or none.
+fn yes(answer: bool) -> Option<str> {
+    if answer { Option.Some("") } else { Option.None }
+}
+
+/// A digest as an answer: `sha256 <hex>`.
+fn digest(found: Option<edm.core.checksum.Checksum>) -> Option<str> {
+    let sum = found ?? return Option.None
+    Option.Some("${sum.algorithm.name()} ${sum.expected}")
+}
+
+/// A folder's listing as an answer: a line each, `d` or `f` before the name.
+fn listing(entries: Vec<edm.core.ftp.Listed>) -> Option<str> {
+    let out = ""
+    for entry in entries {
+        out.push(if entry.folder { "d" } else { "f" })
+        out.push(entry.name)
+        out.push("\n")
+    }
+    Option.Some(out)
+}
+
+/// The FTP rules, 1 to 7.
+fn ftp_answer(rule: u32, a: str) -> Option<str> {
+    match rule {
+        1u32 => yes(edm.core.ftp.is_ftp(a))
+        2u32 => {
+            let (code, last) = edm.core.ftp.reply_code(a) ?? return Option.None
+            Option.Some(if last { "${code} " } else { "${code}-" })
+        }
+        3u32 => {
+            let port = edm.core.ftp.epsv_port(a) ?? return Option.None
+            Option.Some("${port}")
+        }
+        4u32 => {
+            let port = edm.core.ftp.pasv_port(a) ?? return Option.None
+            Option.Some("${port}")
+        }
+        5u32 => {
+            let number = edm.core.ftp.number_in(a) ?? return Option.None
+            Option.Some("${number}")
+        }
+        6u32 => listing(edm.core.ftp.parse_mlsd(a))
+        7u32 => listing(edm.core.ftp.parse_list(a))
+        _ => Option.None
+    }
+}
+
+/// The rules on names, types, digests and times, 8 to 19.
+fn name_answer(rule: u32, a: str, b: str) -> Option<str> {
+    match rule {
+        8u32 => Option.Some(edm.core.probe.mime_essence(Option.Some(a.clone())))
+        9u32 => yes(edm.core.probe.reserved_on_windows(a))
+        10u32 => yes(edm.core.metalink.is_metalink(a, Option.Some(b.clone())))
+        11u32 => Option.Some(edm.core.metalink.local_name(a))
+        12u32 => yes(edm.core.naming.is_meaningless(a))
+        13u32 => edm.core.naming.title_name(a, b)
+        14u32 => Option.Some(edm.core.category.classify(a, Option.Some(b.clone())).folder())
+        15u32 => {
+            let kind = edm.core.category.by_name(a) ?? return Option.None
+            Option.Some(kind.folder())
+        }
+        16u32 => edm.core.category.portable_folder(a)
+        17u32 => digest(edm.core.checksum.parse(a))
+        18u32 => digest(edm.core.checksum.header_digest(a, b))
+        19u32 => {
+            let minutes = edm.core.schedule.minutes(a) ?? return Option.None
+            Option.Some("${minutes}")
+        }
+        _ => Option.None
+    }
+}
+
+/// Answers text rule `rule` (numbered in `crates/edm-core/src/blood.rs`) for `a` and `b`.
+/// Writes the answer as [`webdav_as_web`] does. Returns 0 on success, 1 if either is not
+/// UTF-8, 2 if `out` is too small, 3 where the rule's answer is none.
+fn bytes_answer(rule: u32, a: [u8]) -> Option<str> {
+    if rule == 35u32 { return yes(edm.core.saved.is_object(a)) }
+    let name = edm.core.stream.container_of_head(a) ?? return Option.None
+    Option.Some(name)
+}
+
+/// `b` as an optional wish: "=fr" asks for fr, "" for nothing.
+fn wanted(b: str) -> Option<str> {
+    if b.starts_with("=") { Option.Some(b[1..].clone()) } else { Option.None }
+}
+
+fn bit(flag: bool) -> str {
+    if flag { "1" } else { "0" }
+}
+
+fn stream_answer(rule: u32, a: str, b: str) -> Option<str> {
+    match rule {
+        20u32 => {
+            let kind = edm.core.stream.kind_of(a, Option.Some(b.clone())) ?? return Option.None
+            match kind {
+                edm.core.stream.Kind.Hls => Option.Some("h")
+                edm.core.stream.Kind.Dash => Option.Some("d")
+            }
+        }
+        22u32 => yes(edm.core.stream.is_live(a))
+        23u32 => Option.Some("${edm.core.stream.target_duration(a)}")
+        24u32 => yes(edm.core.stream.protected_key(a, b))
+        25u32 => yes(edm.core.stream.picture_only(a))
+        26u32 => {
+            // `b` is the group, then a line break and the wish where there is one.
+            let parts = b.split("\n")
+            let want: Option<str> = if parts.len() > 1 { wanted(parts[1].clone()) } else { Option.None }
+            edm.core.stream.audio_uri(a, parts[0].clone(), want)
+        }
+        27u32 => edm.core.stream.ungrouped_audio_uri(a, wanted(b))
+        28u32 => {
+            let range = edm.core.dash.byte_range(a) ?? return Option.None
+            let (first, last) = range
+            Option.Some("${first} ${last}")
+        }
+        29u32 => {
+            // `b` is "bandwidth number time id": the id comes last, as it may hold spaces.
+            let parts = b.split(" ")
+            let id = ""
+            for i in 3..parts.len() {
+                if i > 3 {
+                    id.push(" ")
+                }
+                id.push(parts[i])
+            }
+            let bandwidth = std.num.parse_u64(parts[0]) ?? return Option.None
+            let number = std.num.parse_u64(parts[1]) ?? return Option.None
+            let time = std.num.parse_u64(parts[2]) ?? return Option.None
+            edm.core.dash.fill(a, id, bandwidth, number, time)
+        }
+        30u32 => {
+            let fits = edm.core.dash.fits(a, b == "w")
+            Option.Some("${bit(fits.mp4)}${bit(fits.matroska)}")
+        }
+        31u32 => {
+            let done = std.num.parse_u64(a) ?? return Option.None
+            Option.Some(edm.core.ledger.encode(done))
+        }
+        32u32 => {
+            let done = edm.core.ledger.decode(a) ?? return Option.None
+            Option.Some("${done}")
+        }
+        _ => Option.None
+    }
+}
+
+/// The rules on saved names, 33 and up.
+fn saved_answer(rule: u32, a: str, b: str) -> Option<str> {
+    match rule {
+        33u32 => yes(edm.core.category.one_folder(a))
+        34u32 => {
+            let seconds = std.num.parse_u64(a) ?? return Option.None
+            Option.Some(edm.core.motw.quarantine_text(seconds))
+        }
+        36u32 => edm.core.lookalike.written_host(a)
+        37u32 => Option.Some("${edm.core.metalink.rank_of(Option.Some(a.clone()), Option.Some(b.clone()))}")
+        38u32 => Option.Some(edm.core.clicknload.key_of(a))
+        _ => Option.None
+    }
+}
+
+/// An ISO 8601 duration in seconds; not a number where the text is none.
+@export("edm_iso_seconds")
+pub fn iso_seconds(text: [u8]) -> f64 {
+    let unread = 0.0 / 0.0
+    let said = std.text.from_utf8_slice(text) ?? return unread
+    edm.core.dash.iso_seconds(said) ?? unread
+}
+
+/// The first live piece and how many there are; a `depth` of 0 or less is none.
+@export("edm_live_window")
+pub fn live_window(elapsed: f64, piece: f64, depth: f64, mut first: u64, mut count: u64) {
+    let kept: Option<f64> = if depth > 0.0 { Option.Some(depth) } else { Option.None }
+    let (from, many) = edm.core.dash.live_window(elapsed, piece, kept)
+    first = from
+    count = many
+}
+
+@export("edm_text")
+pub fn text_rule(rule: u32, a: [u8], b: [u8], mut out: [u8], mut out_len: u64) -> u32 {
+    let answer = if rule == 21u32 || rule == 35u32 {
+        bytes_answer(rule, a)
+    } else {
+        let first = std.text.from_utf8_slice(a) ?? return 1u32
+        let second = std.text.from_utf8_slice(b) ?? return 1u32
+        if rule <= 7 {
+            ftp_answer(rule, first)
+        } else if rule < 20 {
+            name_answer(rule, first, second)
+        } else if rule <= 32 {
+            stream_answer(rule, first, second)
+        } else {
+            saved_answer(rule, first, second)
+        }
+    }
+    let text = answer ?? return 3u32
+    write_text(text, mut out, mut out_len)
+}
+
+/// The wait before attempt `attempt`, in milliseconds. `asked_ms` is what the server
+/// asked for, where `asked` is not 0.
+@export("edm_retry_backoff")
+pub fn retry_backoff(attempt: u32, asked: u32, asked_ms: u64) -> u64 {
+    edm.core.retry.backoff(attempt, if asked == 0 { Option.None } else { Option.Some(asked_ms) })
+}
+
+/// What kind of program the file named `name` that begins with `head` is, where its name
+/// says otherwise: 1 Windows, 2 Linux, 3 macOS, 4 Android, 5 a script; 0 where nothing is
+/// disguised.
+@export("edm_disguised")
+pub fn disguised(name: [u8], head: [u8]) -> u32 {
+    let text = std.text.from_utf8_slice(name) ?? return 0u32
+    let what = edm.core.disguise.disguised(text, head) ?? return 0u32
+    match what {
+        "a Windows program" => 1u32
+        "a Linux program" => 2u32
+        "a macOS program" => 3u32
+        "an Android app’s code" => 4u32
+        _ => 5u32
+    }
+}
+
+/// The bytes an attempt read and did not write.
+@export("edm_left_unwritten")
+pub fn left_unwritten(received: u64, written: u64, handed_on: u64) -> u64 {
+    edm.core.unwritten.left_unwritten(received, written, handed_on)
+}

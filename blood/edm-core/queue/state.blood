@@ -1,0 +1,172 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Where a download has got to, and the pure transitions between states.
+//!
+//! Phase 1 port of `queue::State` and the state changes in
+//! `crates/edm-core/src/queue/` (`actions.rs`, `runner.rs`, `adopt.rs`).
+//! Side effects (files, tasks, sockets, saves) stay outside: this module
+//! answers only "what state is this row in now?".
+
+namespace edm.core.state
+
+/// Where a download has got to.
+@derive(Eq, Show)
+pub enum State {
+    /// Waiting for its turn.
+    Queued
+    /// Being downloaded now.
+    Running
+    /// Stopped by the person, to be resumed.
+    Paused
+    /// Finished and in its place.
+    Completed
+    /// Carries the reason, because a row saying only "failed" sends people
+    /// looking in the wrong place.
+    Failed(str)
+    /// Stopped by the person for good.
+    Cancelled
+}
+
+/// Whether this download still wants the queue's attention.
+pub fn State.settled(s: State) -> bool {
+    match s {
+        .Completed => true,
+        .Failed(_) => true,
+        .Cancelled => true,
+        .Queued => false,
+        .Running => false,
+        .Paused => false,
+    }
+}
+
+/// Whether "Clear finished" takes this row. A failed row is not finished: its
+/// staged parts are what Retry resumes from, so it stays, parts and all, until
+/// a person removes it on purpose.
+pub fn State.clearable(s: State) -> bool {
+    match s {
+        .Completed => true,
+        .Cancelled => true,
+        .Queued => false,
+        .Running => false,
+        .Paused => false,
+        .Failed(_) => false,
+    }
+}
+
+/// Why a run ended in failure, from the engine's error kinds that the state
+/// machine distinguishes.
+@derive(Eq, Show)
+pub enum Failure {
+    /// Stopped by the person, to be resumed: `Error::Paused`.
+    Paused
+    /// Stopped by the person for good: `Error::Cancelled`.
+    Cancelled
+    /// Any other error, with its words.
+    Other(str)
+}
+
+/// An event that asks the state to move. These are the transitions the
+/// queue code performs on a row.
+@derive(Eq, Show)
+pub enum Event {
+    /// The runner picked a queued row to start.
+    Start
+    /// `start_outside_schedule` started a paused, queued or failed row.
+    StartNow
+    /// The person paused the row.
+    Pause
+    /// `resume` put a paused row back in line.
+    Resume
+    /// `retry` put a failed row back in line.
+    Retry
+    /// The person cancelled the row.
+    Cancel
+    /// The download finished and was placed.
+    FinishOk
+    /// The download ended with an error.
+    FinishFailed(Failure)
+    /// EDM is closing: a running row goes back in line.
+    ShutDown
+    /// A saved queue was read at start: a running or queued row is paused.
+    Adopt
+}
+
+/// The state after a pause request. A settled row is left alone.
+pub fn pause(state: State) -> State {
+    if state.settled() { state } else { State.Paused }
+}
+
+/// The state after a resume: only a paused row changes.
+pub fn resume(state: State) -> State {
+    if state is .Paused { State.Queued } else { state }
+}
+
+/// The state after a retry: only a failed row changes.
+pub fn retry(state: State) -> State {
+    if state is .Failed(_) { State.Queued } else { state }
+}
+
+/// The state after a cancel. A settled row is left alone.
+pub fn cancel(state: State) -> State {
+    if state.settled() { state } else { State.Cancelled }
+}
+
+/// The state after the runner starts a queued row.
+pub fn start(state: State) -> State {
+    if state is .Queued { State.Running } else { state }
+}
+
+/// The state after a row is started outside the schedule: paused, queued or
+/// failed rows become running.
+pub fn start_now(state: State) -> State {
+    match state {
+        .Paused => State.Running,
+        .Queued => State.Running,
+        .Failed(_) => State.Running,
+        _ => state,
+    }
+}
+
+/// The state after a run failed: paused and cancelled stay distinct, every
+/// other error becomes a failed row with its words.
+pub fn finish_failed(failure: Failure) -> State {
+    match failure {
+        .Paused => State.Paused,
+        .Cancelled => State.Cancelled,
+        .Other(why) => State.Failed(why.clone()),
+    }
+}
+
+/// The state after EDM closes: a running row goes back in line. A paused row
+/// stays paused, or the next start would undo the person's pause.
+pub fn shutdown(state: State) -> State {
+    if state is .Running { State.Queued } else { state }
+}
+
+/// The state after a saved queue is adopted: running and queued rows pause.
+pub fn adopt(state: State) -> State {
+    match state {
+        .Running => State.Paused,
+        .Queued => State.Paused,
+        _ => state,
+    }
+}
+
+/// Applies one event to a state.
+pub fn apply(state: State, event: Event) -> State {
+    match event {
+        .Start => start(state),
+        .StartNow => start_now(state),
+        .Pause => pause(state),
+        .Resume => resume(state),
+        .Retry => retry(state),
+        .Cancel => cancel(state),
+        .FinishOk => State.Completed,
+        .FinishFailed(failure) => finish_failed(failure),
+        .ShutDown => shutdown(state),
+        .Adopt => adopt(state),
+    }
+}

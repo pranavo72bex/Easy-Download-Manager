@@ -1,0 +1,45 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.space_prop_tests
+
+test "trim is idempotent" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let letters = ["a", "b", " ", "\t", "\n", "é", "X", "0"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let once = edm.core.space.trim(text)
+        let twice = edm.core.space.trim(once)
+        once == twice
+    }
+}
+
+test "trim removes leading and trailing space" {
+    verify.property(seed: 2, trials: 400) { mut t =>
+        let letters = ["a", "b", " ", "\t", "\n", "é", "X", "0"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let trimmed = edm.core.space.trim(text)
+        if trimmed.len() == 0 {
+            true
+        } else {
+            let first = trimmed.byte(0)
+            let last = trimmed.byte(trimmed.len() - 1)
+            !edm.core.space.is_space(first.to_u64()) && !edm.core.space.is_space(last.to_u64())
+        }
+    }
+}
+
+test "any text at all is trimmed without crash" {
+    verify.property(seed: 3, trials: 100) { mut t =>
+        let letters = ["a", "b", " ", "\t", "\n", "é", "X", "0", "\r"]
+        let text = ""
+        for _ in 0..t.pick(30) { text.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.space.trim(text)
+        let _ = edm.core.space.trim_start(text)
+        let _ = edm.core.space.trim_end(text)
+        true
+    }
+}

@@ -1,0 +1,65 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The kept rows shown (`shown`) against making the answer again from every row.
+
+namespace edm.ui.choosing_tests
+
+priv fn send(mut s: edm.ui.State, move msg: edm.ui.Msg) {
+    let cmds = ui.Cmds<edm.ui.Msg>.new()
+    edm.ui.on(mut s, move msg, mut cmds)
+}
+
+/// The answer made again from every row, the way `shown_rows` makes it first.
+priv fn made_again(s: edm.ui.State) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for e in s.downloads { if s.shows(e) { out.push(e.id) } }
+    out
+}
+
+/// The kept answer is the same as a new one.
+priv fn kept_is_the_same(s: edm.ui.State) -> bool {
+    s.shown == made_again(s)
+}
+
+priv fn row(id: u64, name: str, kind: edm.ui.Kind, state: edm.core.state.State) -> edm.ui.Entry {
+    edm.ui.Entry { id, name: name.clone(), kind, state: state.clone(), size: "1 KB", done: 1000, queue: "main" }
+}
+
+test "the kept answer of the shown rows is the same as a new one" {
+    let s = edm.ui.State {}
+    let one = row(1u64, "file-1.zip", .Archive, .Completed)
+    let two = row(2u64, "film.mp4", .Video, .Running)
+    let three = row(3u64, "report.pdf", .Document, .Completed)
+    let four = row(4u64, "song.mp3", .Audio, .Paused)
+    s.take_rows([one.clone(), two.clone(), three.clone(), four.clone()])
+    assert kept_is_the_same(s)
+    // Search.
+    send(mut s, .SearchChanged { text: "REPORT" })
+    assert s.shown_rows() == [3u64]
+    assert kept_is_the_same(s)
+    send(mut s, .SearchChanged { text: "" })
+    assert kept_is_the_same(s)
+    // Change the place.
+    send(mut s, .PickPlace { ix: edm.ui.FINISHED })
+    assert s.shown_rows() == [1u64, 3u64]
+    assert kept_is_the_same(s)
+    send(mut s, .PickPlace { ix: edm.ui.ALL })
+    assert kept_is_the_same(s)
+    // Sort: the engine sends the rows in their new order.
+    send(mut s, .SortBy { column: 1u64 })
+    s.take_rows([four.clone(), three.clone(), two.clone(), one.clone()])
+    assert s.shown_rows() == [4u64, 3u64, 2u64, 1u64]
+    assert kept_is_the_same(s)
+    // Add a row, as Add URL does before the engine sends the rows again.
+    s.address = "https://e.com/extra.bin"
+    send(mut s, .AddDownload)
+    assert s.downloads.len() == 5u64 && s.downloads[4].id == 5u64
+    assert s.shown_rows() == [4u64, 3u64, 2u64, 1u64, 5u64]
+    assert kept_is_the_same(s)
+    // Remove a row.
+    s.take_rows([four.clone(), two.clone(), one.clone()])
+    assert kept_is_the_same(s)
+}

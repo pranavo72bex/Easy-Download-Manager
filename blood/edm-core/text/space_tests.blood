@@ -1,0 +1,15 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.space_tests
+
+test "white space of any kind goes from the ends only" {
+    assert edm.core.space.trim("\u{a0} a\u{3000}b \u{2003}") == "a\u{3000}b"
+    assert edm.core.space.trim_start("\u{3000}é ") == "é "
+    assert edm.core.space.trim_end(" é\u{a0}") == " é"
+    assert edm.core.space.trim("\u{a0}\t") == ""
+    assert edm.core.space.trim_start(" ") == ""
+    assert edm.core.space.trim("") == ""
+}

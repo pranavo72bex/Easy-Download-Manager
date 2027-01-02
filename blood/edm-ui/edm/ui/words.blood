@@ -1,0 +1,148 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The window's own words in the language in force. English is the key, as in the Rust
+//! `i18n.rs`: `s.t("Resume")`, `s.tf("Connections: {}", [n])` and `s.tn` for a count. Names a
+//! person gave (files, queues, categories) never go through these.
+
+namespace edm.ui
+
+/// The language in force, as `edm_window_words` writes it; empty is English.
+pub struct Words {
+    pub code: str = ""
+    /// It reads from the right.
+    pub right: bool = false
+    /// The plural form of each count from 0 to 199, a digit each.
+    priv forms: str = ""
+    /// The languages on offer: codes, and their own names.
+    pub codes: Vec<str> = Vec.new<str>()
+    pub names: Vec<str> = Vec.new<str>()
+    /// "English<tab>translation" lines in the order of the English's bytes, and where each starts.
+    /// One text, not a map: the state is copied for each sheet drawn.
+    priv text: str = ""
+    priv starts: Vec<u32> = Vec.new<u32>()
+}
+
+/// Takes the language in force, as `edm_window_words` writes it.
+pub fn State.hear_words(mut s: State, text: str) {
+    let w = Words {}
+    let row = 0u64
+    let from = 0u64
+    let n = text.len()
+    while from < n {
+        let end = from
+        while end < n && text.byte(end) != 10u8 { end += 1u64 }
+        if row == 0u64 {
+            let line = text[from..end].clone()
+            let parts = line.split("\t")
+            if parts.len() > 2u64 {
+                w.code = parts[0].clone()
+                w.right = parts[1] == "1"
+                w.forms = parts[2].clone()
+            }
+        } else if row == 1u64 {
+            let line = text[from..end].clone()
+            let parts = line.split("\t")
+            for ix in 0..parts.len() / 2u64 {
+                w.codes.push(parts[ix * 2u64].clone())
+                w.names.push(parts[ix * 2u64 + 1u64].clone())
+            }
+        } else { w.starts.push(from.to_u32()) }
+        row += 1u64
+        from = end + 1u64
+    }
+    w.text = text.clone()
+    s.words = w
+}
+
+/// How `key` stands to the English that starts at `from`: -1 before it, 0 the same, 1 after.
+priv fn Words.order(w: Words, key: str, from: u64) -> i32 {
+    let n = key.len()
+    for i in 0..n {
+        let at = from + i
+        if at >= w.text.len() { return 1i32 }
+        let there = w.text.byte(at)
+        if there == 9u8 { return 1i32 }
+        let here = key.byte(i)
+        if here != there { return if here < there { -1i32 } else { 1i32 } }
+    }
+    if from + n < w.text.len() && w.text.byte(from + n) == 9u8 { 0i32 } else { -1i32 }
+}
+
+priv fn Words.find(w: Words, english: str) -> Option<str> {
+    let low = 0u64
+    let high = w.starts.len()
+    while low < high {
+        let mid = (low + high) / 2u64
+        let from = w.starts[mid].to_u64()
+        let order = w.order(english, from)
+        if order == 0i32 {
+            let start = from + english.len() + 1u64
+            let end = start
+            while end < w.text.len() && w.text.byte(end) != 10u8 { end += 1u64 }
+            return .Some(w.text[start..end].clone())
+        }
+        if order < 0i32 { high = mid } else { low = mid + 1u64 }
+    }
+    .None
+}
+
+/// `english` in the language in force; itself where the language lacks it.
+pub fn State.t(s: State, english: str) -> str { s.words.find(english) ?? english.clone() }
+
+/// A sentence with values in it: `{}` takes the next, `{0}` the first, `{1}` the second.
+pub fn State.tf(s: State, english: str, values: [str]) -> str { filled(s.t(english), values) }
+
+/// A sentence about a count, its forms divided by `||`: "{} file||{} files".
+pub fn State.tn(s: State, english: str, n: u64, values: [str]) -> str {
+    let form = if n == 1u64 { 0u64 } else { 1u64 }
+    let said = english.clone()
+    if s.words.find(english) is .Some(own) {
+        said = own.clone()
+        let at = if n < 200u64 { n } else { 100u64 + n % 100u64 }
+        if at < s.words.forms.len() { form = (s.words.forms.byte(at) - 48u8).to_u64() }
+    }
+    let forms = said.split("||")
+    filled(forms[std.num.min(form, forms.len() - 1u64)], values)
+}
+
+/// `template` with its placeholders filled; one with no value stays as written, and a value
+/// is never read for placeholders of its own.
+priv fn filled(template: str, values: [str]) -> str {
+    let out = ""
+    let next = 0u64
+    let kept = 0u64
+    let n = template.len()
+    let at = 0u64
+    while at < n {
+        if template.byte(at) != 123u8 { at += 1u64; continue }
+        let end = at + 1u64
+        let ix = 0u64
+        while end < n && end < at + 4u64 && template.byte(end) >= 48u8 && template.byte(end) <= 57u8 {
+            ix = ix * 10u64 + (template.byte(end) - 48u8).to_u64()
+            end += 1u64
+        }
+        if end >= n || template.byte(end) != 125u8 { at += 1u64; continue }
+        if end == at + 1u64 { ix = next; next += 1u64 }
+        if ix < values.len() {
+            out.push(template[kept..at])
+            out.push(values[ix])
+            kept = end + 1u64
+        }
+        at = end + 1u64
+    }
+    out.push(template[kept..n])
+    out
+}
+
+/// The way the window is laid out, for the style of each window's root.
+pub fn State.way(s: State) -> ui.Direction { if s.words.right { .RightToLeft } else { .LeftToRight } }
+
+/// How far from the side the language starts on a box `w` wide opens, so that it stands at
+/// `at` (measured from the left, as the pointer is) and inside the window.
+pub fn State.beside(s: State, at: Place, w: f32, window: f32) -> f32 {
+    let from = if s.words.right { window - at.x - at.w } else { at.x }
+    std.num.max(8.0, std.num.min(from, window - w - 8.0))
+}

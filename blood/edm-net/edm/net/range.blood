@@ -1,0 +1,180 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+// One range of a file, put on the disk piece by piece, in the layout the Rust
+// engine uses with EDM_STAGE_BY_RANGE=1: `range-0000` and its ledger `done-0000`.
+namespace edm.net.range
+
+@derive(Copy)
+pub struct Refused { status: u16, after_secs: Option<u64> = .None }
+@derive(Copy)
+pub struct Short { wanted: u64, got: u64 }
+
+pub fn range_header(start: u64, end: u64) -> str {
+    "bytes=${start}-${end - 1}"
+}
+
+pub fn range_path(parts_dir: str, index: u64) -> str {
+    std.path.join(parts_dir, "range-${edm.core.ledger.index_text(index)}")
+}
+
+// The file on the server is not the one that was begun: another version, or another length.
+@derive(Copy)
+pub struct Changed {}
+// The server answered a range with another one than was asked for.
+@derive(Copy)
+pub struct Dishonest {}
+
+// What a `Content-Range` says: where the bytes begin and how long the file is, each where given.
+pub fn content_range(said: Option<str>) -> (Option<u64>, Option<u64>) {
+    let text = (said ?? "").trim().clone()
+    if !text.starts_with("bytes ") { return (.None, .None) }
+    let parts = text[6..].clone().split("/")
+    let total: Option<u64> = if parts.len() == 2u64 { try std.num.parse_u64(parts[1].trim()) } else { .None }
+    let begins = parts[0].split("-")
+    let from: Option<u64> = try std.num.parse_u64(begins[0].trim())
+    (from, total)
+}
+
+// The version a server gives its file, the one an answer or a saved part is compared by.
+pub fn version_of(headers: http.ClientHeaders) -> str { headers.get("ETag") ?? headers.get("Last-Modified") ?? "" }
+
+// Whether `If-Range` may name this version: never a weak one, which no server may answer with a range.
+pub fn may_ask_by(version: str) -> bool { !version.is_empty() && !version.starts_with("W/") }
+
+// Opens a range's file to add to it, cut to what its note says is sound: the file may hold more,
+// written after the last note. Gives how much of it is there, less where the file is shorter.
+pub fn open_at(parts_dir: str, index: u64, done: u64) -> (std.os.Fd, u64) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all(parts_dir)?
+    let fd = std.sys.Fs.open(range_path(parts_dir, index), std.sys.OpenHow.Append)?
+    let have = std.num.min(done, std.sys.Fs.size(fd) catch { e => { std.sys.Fs.close_quiet(move fd); fail e } })
+    try { std.sys.Fs.truncate(fd, have)? } catch { e => { std.sys.Fs.close_quiet(move fd); fail e } }
+    (fd, have)
+}
+
+// The person stopped it, or EDM ends; what came is kept.
+@derive(Copy)
+pub struct Stopped {}
+
+// The server sends the file from another address, to be looked at before it is asked.
+pub struct Moved { to: str }
+
+pub fn moves(status: u16) -> bool { status == 301 || status == 302 || status == 303 || status == 307 || status == 308 }
+
+// How many bytes come between two notes of how much is there.
+const NOTE_EVERY: u64 = 4194304
+
+pub fn lead_path(parts_dir: str, index: u64) -> str {
+    std.path.join(parts_dir, "lead-${edm.core.ledger.index_text(index)}")
+}
+
+// Notes how much is there, once the bytes are sure to reach the disk before the note does.
+// `parting`: nothing more is written for now, so it is worth the wait for the disk itself.
+priv fn note(fd: std.os.Fd, parts_dir: str, index: u64, have: u64, parting: bool) needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.sync(fd, if parting { std.os.SyncMode.Stable } else { std.os.SyncMode.Ordered })?
+    edm.core.ledger.put(parts_dir, index, have)?
+    if parting { edm.core.ledger.mark_synced(parts_dir, index, have)? }
+}
+
+// How much of a range is there by its notes. One cut short by a crash reads as nothing; that of
+// the last stop still stands.
+pub fn noted(parts_dir: str, index: u64) -> u64 needs { std.sys.Fs } {
+    edm.core.ledger.read_ledger(parts_dir, index) ?? edm.core.ledger.read_synced(parts_dir, index) ?? 0
+}
+
+// The last bytes of the `have` there are, to be asked for again and compared: none where a stop
+// put them on the disk itself and the server can say by `version` whether the file is the same.
+pub fn unproven(parts_dir: str, index: u64, have: u64, version: str) -> std.Vec<u8> needs { std.sys.Fs } fails { std.sys.IoError } {
+    let proven = may_ask_by(version) && edm.core.ledger.read_synced(parts_dir, index) == Option.Some(have)
+    let count = if proven { 0 } else { std.num.min(have, edm.core.seam.RESUME_CHECK) }
+    let tail = std.bytes.Bytes.with_capacity(count)
+    if count == 0 { return tail.into_vec() }
+    let fd = std.sys.Fs.open(range_path(parts_dir, index), std.sys.OpenHow.Read)?
+    defer std.sys.Fs.close_quiet(move fd)
+    while tail.len() < count {
+        if std.sys.Fs.read_at(fd, have - count + tail.len(), count - tail.len(), mut tail)? == 0 { break }
+    }
+    tail.into_vec()
+}
+
+// Reads an answer into a range's file, `have` bytes of which are there: first the bytes of
+// `check`, which must come again, then the new ones. `claim` is told how many bytes the range
+// would hold with those just come, before they are written, and says how many it may hold: less
+// once another connection took its end, none to stop. Gives how much is there at last.
+pub fn pour(fd: std.os.Fd, mut body: http.BodyHandle, move first: http.ClientBodyChunk, parts_dir: str, index: u64, have: u64, check: std.Vec<u8>, claim: |u64| -> Option<u64>) -> u64
+    needs { http.Client, std.sys.Fs }
+    fails { http.ClientError, std.sys.IoError, Changed, Short, Stopped }
+{
+    let chunk = move first
+    let at: u64 = 0
+    let there = have
+    let saved = have
+    loop {
+        let same = std.num.min(check.len() - at, chunk.data.len())
+        if check[at..at + same] != chunk.data[0..same] { fail Changed {} }
+        at += same
+        let come = chunk.data.len() - same
+        let may = claim(there + come) ?? { note(fd, parts_dir, index, there, true)?; fail Stopped {} }
+        let take = std.num.min(come, may.saturating_sub(there))
+        std.sys.Fs.write_all(fd, chunk.data[same..same + take])?
+        there += take
+        if chunk.done && at < check.len() { fail Short { wanted: have, got: have - check.len() + at } }
+        let over = chunk.done || (at == check.len() && there >= may)
+        // The bytes first, then the note: it may say less than the file holds, never more.
+        if over || there - saved >= NOTE_EVERY { note(fd, parts_dir, index, there, over)?; saved = there }
+        if over { return there }
+        chunk = http.Client.read_body(mut body, 65_536) catch { e => { if there > saved { note(fd, parts_dir, index, there, true)? }; fail e } }
+    }
+}
+
+// Fetches the bytes from `start` up to `end` that range `index` has not got yet. `size` is how
+// long the whole file was when the ranges were made and `version` what the server called it then
+// ("" for neither). A range that begins in the middle of the file asks for a few bytes more at
+// its front, kept beside it: they must be the end of the range before, at the joining.
+pub fn save_range(url: str, parts_dir: str, index: u64, start: u64, end: u64, size: Option<u64>, version: str, claim: |u64| -> Option<u64>) -> u64
+    needs { http.Client, std.sys.Fs }
+    fails { http.ClientError, http.InvalidHeader, std.sys.IoError, Refused, Short, Changed, Dishonest, Moved, Stopped }
+{
+    let (fd, have) = open_at(parts_dir, index, std.num.min(noted(parts_dir, index), end - start))?
+    defer std.sys.Fs.close_quiet(move fd)
+    if start + have == end { return have }
+    let check = unproven(parts_dir, index, have, version)?
+    let join = edm.core.seam.join_point(start, have, edm.core.seam.Resume { resumable: true, trusted: true }, index, false)
+    let from = join.from - check.len()
+    let req = http.ClientRequest.get(url)
+        .with_header("Range", range_header(from, end))?
+        .with_header("Accept-Encoding", "identity")?
+        .with_timeout(http.ClientTimeout.streaming())
+        .with_max_response_bytes(end - from)
+    if may_ask_by(version) { req = req.with_header("If-Range", version)? }
+    let opened = http.Client.open(req)?
+    let after_secs = opened.retry_after_secs()
+    let (status, headers, body) = opened.into_parts()
+    defer http.Client.close_body_quiet(body)
+    // The whole file, which would spoil this range: another version of it, unless it says otherwise.
+    if status == 200 && version_of(headers) != version { fail Changed {} }
+    if moves(status) { fail Moved { to: headers.get("Location") ?? "" } }
+    if status != 206 { fail Refused { status, after_secs } }
+    let (said, total) = content_range(headers.get("Content-Range"))
+    if (said ?? from) != from { fail Dishonest {} }
+    if total is .Some(now) { if size is .Some(was) { if now != was { fail Changed {} } } }
+
+    let first = http.Client.read_body(mut body, 65_536)?
+    if join.lead_n > 0 {
+        let lead = first.data.clone()
+        while lead.len() < join.lead_n && !first.done {
+            let more = http.Client.read_body(mut body, 65_536)?
+            for b in more.data { lead.push(b) }
+            first = more
+        }
+        if lead.len() < join.lead_n { fail Short { wanted: end - start, got: 0 } }
+        std.sys.Fs.write(lead_path(parts_dir, index), lead[0..join.lead_n].to_vec())?
+        first = http.ClientBodyChunk { data: lead[join.lead_n..].to_vec(), done: first.done }
+    }
+    let limit = end - start
+    let got = pour(fd, mut body, move first, parts_dir, index, have, check, { n => let may = claim(n); if may is .Some(m) { limit = m }; may })?
+    if got < limit { fail Short { wanted: limit, got } }
+    got
+}

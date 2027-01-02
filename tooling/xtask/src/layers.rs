@@ -219,6 +219,7 @@ fn manifest_rules(root: &Path) -> Result<Vec<String>, String> {
                 false,
                 false,
             ),
+            "edm-window-abi" => (&["edm-core", "edm-desktop-base", "edm-shell"], true, false),
             // The phone's app (N16): edm-gpui's window on gpui-android, with
             // the phone's services handed to edm-desktop-base's seam, so a window toolkit is
             // allowed here; edm-shell for the running EDM's inbox, which a notification's Retry

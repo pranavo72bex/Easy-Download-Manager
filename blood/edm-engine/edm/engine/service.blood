@@ -1,0 +1,61 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine
+
+pub service Lib {
+    fn open() -> i32
+    fn close()
+    fn rows(mut out: [u8]) -> i64
+    fn rows_turn() -> u64
+    fn status(mut out: [u8]) -> i64
+    fn places(mut out: [u8]) -> i64
+    fn places_turn() -> u64
+    fn frame_read(screens: Vec<Display>, mut out: [f32]) -> i32
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32, screens: Vec<Display>)
+    /// Runs the downloads, in a task of its own, until `finish` is called.
+    fn work()
+    fn finish()
+    fn clipboard_link(mut out: [u8]) -> i64
+    /// The text an item of the row menu copies, given once.
+    fn to_copy(mut out: [u8]) -> i64
+    fn queue_run(name: [u8], start: u32) -> i32
+    fn add(text: [u8]) -> i32
+    fn act(id: u64, what: u32) -> i32
+    fn run(what: u32, value: u32) -> i32
+    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64
+    fn keep_properties(id: u64, text: [u8]) -> i32
+    fn settings_read(mut out: [u8]) -> i64
+    fn settings_write(text: [u8]) -> i32
+    fn override(name: [u8], value: u64) -> i32
+    fn hours_read(mut out: [u8]) -> i64
+    fn hours_write(text: [u8], mut out: [u8]) -> i64
+    fn row_menu(ids: [u8], mut out: [u8]) -> i64
+    fn row_run(id: u64, text: [u8]) -> i32
+    fn row_answer(mut out: [u8]) -> i64
+    fn inspect(id: u64, mut out: [u8]) -> i64
+    fn words(mut out: [u8]) -> i64
+}
+
+/// A bit for each of `GENERAL`.
+pub struct GeneralSwitch { pub key: str, pub missing: bool, pub words: str, pub hint: str = "" }
+
+pub const GENERAL: [GeneralSwitch; 11] = [
+    GeneralSwitch { key: "sound_on_complete", missing: false, words: "Play a sound when a download finishes" }
+    GeneralSwitch { key: "sound_on_failure", missing: false, words: "Play a sound when a download fails" }
+    GeneralSwitch { key: "show_complete", missing: false, words: "Show a message when a download finishes" }
+    GeneralSwitch { key: "watch_clipboard", missing: false, words: "Offer to download links I copy", hint: "EDM looks at what you copy and offers to download any link." }
+    GeneralSwitch { key: "start_copied", missing: false, words: "Take a copied link at once, without offering it first" }
+    GeneralSwitch { key: "ask_caught_downloads", missing: false, words: "Ask where to save browser downloads", hint: "Shows Download details before a download from your browser starts." }
+    GeneralSwitch { key: "start_while_asking", missing: false, words: "Start downloading while Download details is open", hint: "The file is fetched while you choose where it goes; Start now puts it there, Cancel removes it." }
+    GeneralSwitch { key: "offer_new_link", missing: true, words: "Offer a new link when a download's link has expired", hint: "Asks you to click the file again on its page, to get a link that works." }
+    GeneralSwitch { key: "server_dates", missing: false, words: "Keep the file's date from the server", hint: "A saved file gets the date the website gives it, not today's." }
+    GeneralSwitch { key: "check_updates", missing: false, words: "Check for updates weekly" }
+    GeneralSwitch { key: "start_queue_on_launch", missing: false, words: "Start the Main queue when EDM opens", hint: "Downloads waiting in the Main queue start without a click." }
+]
+
+pub fn two(n: u64) -> str { if n < 10u64 { "0$n" } else { "$n" } }
+
+pub fn one_line(text: str) -> str { text.replace("\n", " ").replace("\r", " ").replace("\t", " ") }

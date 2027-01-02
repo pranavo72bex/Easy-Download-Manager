@@ -1,0 +1,196 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for HLS manifest rules, ported from
+//! `crates/edm-core/src/stream/tests.rs` and `stream/reddit_tests.rs`.
+
+namespace edm.core.stream_tests
+
+priv fn bytes(text: str) -> Vec<u8> {
+    let raw = std.bytes.of_str(text)
+    let out: Vec<u8> = Vec.new<u8>()
+    for i in 0..raw.len() {
+        out.push(raw[i])
+    }
+    out
+}
+
+priv fn view(v: Vec<u8>) -> [u8] {
+    std.Vec.view_of(v)
+}
+
+priv fn variant(height: u32, bandwidth: u64, url: str) -> edm.core.stream.Variant {
+    edm.core.stream.Variant {
+        url: url.clone()
+        height: height
+        bandwidth: bandwidth
+        audio: Option<str>.None
+        codecs: Option<str>.None
+        subtitles: Option<str>.None
+    }
+}
+
+/// A URL or a content type says which kind of manifest.
+test "a url or a content type says which kind of manifest" {
+    assert edm.core.stream.kind_of("https://e.com/a.m3u8", Option<str>.None) == Option.Some(edm.core.stream.Kind.Hls)
+    assert edm.core.stream.kind_of("https://e.com/a.m3u8?t=1", Option<str>.None) == Option.Some(edm.core.stream.Kind.Hls)
+    assert edm.core.stream.kind_of("https://e.com/a.mpd", Option<str>.None) == Option.Some(edm.core.stream.Kind.Dash)
+    assert edm.core.stream.kind_of("https://e.com/x", Option.Some("application/vnd.apple.mpegurl")) == Option.Some(edm.core.stream.Kind.Hls)
+    assert edm.core.stream.kind_of("https://e.com/a.mp4", Option<str>.None) == Option<edm.core.stream.Kind>.None
+}
+
+/// Attributes survive a comma inside quotes.
+test "attributes survive a comma inside quotes" {
+    let read = edm.core.stream.attributes("#EXT-X-STREAM-INF:BANDWIDTH=800000,CODECS=\"avc1.4d401f,mp4a.40.2\",RESOLUTION=640x360")
+    assert read.len() == 3
+    let (k0, v0) = read[0]
+    assert k0 == "BANDWIDTH" && v0 == "800000"
+    let (k1, v1) = read[1]
+    assert k1 == "CODECS" && v1 == "avc1.4d401f,mp4a.40.2"
+    let (k2, v2) = read[2]
+    assert k2 == "RESOLUTION" && v2 == "640x360"
+}
+
+/// Segments are told apart by their first bytes.
+test "segments are told apart by their first bytes" {
+    let ts: Vec<u8> = Vec.new<u8>()
+    for _ in 0..376 {
+        ts.push(0u8)
+    }
+    ts[0] = 0x47
+    ts[188] = 0x47
+    assert edm.core.stream.container_of_head(view(ts)) == Option.Some("ts")
+    assert edm.core.stream.container_of_head(view(bytes("\u{0}\u{0}\u{0}\u{18}ftypiso5"))) == Option.Some("mp4")
+    assert edm.core.stream.container_of_head(view(bytes("\u{0}\u{0}\u{0}\u{18}stypmsdh"))) == Option.Some("mp4")
+    let aac: Vec<u8> = Vec.new<u8>()
+    aac.push(0xff)
+    aac.push(0xf1)
+    aac.push(0x50)
+    aac.push(0x80)
+    assert edm.core.stream.container_of_head(view(aac)) == Option.Some("aac")
+    let tagged: Vec<u8> = Vec.new<u8>()
+    for b in [0x49u8, 0x44, 0x33, 0x04, 0x00, 0x00, 0x00, 0x00, 0x00, 0x05, 1, 2, 3, 4, 5, 0xff, 0xf9, 0x50] {
+        tagged.push(b)
+    }
+    assert edm.core.stream.container_of_head(view(tagged)) == Option.Some("aac")
+    assert edm.core.stream.container_of_head(view(bytes("<html>"))) == Option<str>.None
+    let empty: Vec<u8> = Vec.new<u8>()
+    assert edm.core.stream.container_of_head(view(empty)) == Option<str>.None
+}
+
+/// The strongest of the offered renditions is taken as the rules say.
+test "renditions are picked by the quality asked" {
+    let offered: Vec<edm.core.stream.Variant> = Vec.new<edm.core.stream.Variant>()
+    offered.push(variant(360, 800000, "low/index.m3u8"))
+    offered.push(variant(1080, 4000000, "hi/index.m3u8"))
+    offered.push(variant(0, 64000, "audio.m3u8"))
+    let best = edm.core.stream.pick(offered, edm.core.stream.Quality.Best) ?? variant(0, 0, "")
+    assert best.height == 1080
+    let cap = edm.core.stream.pick(offered, edm.core.stream.Quality.UpTo(720)) ?? variant(0, 0, "")
+    assert cap.height == 360
+    let low = edm.core.stream.pick(offered, edm.core.stream.Quality.UpTo(240)) ?? variant(0, 0, "")
+    assert low.height == 360
+    let audio = edm.core.stream.pick(offered, edm.core.stream.Quality.Audio) ?? variant(0, 0, "")
+    assert audio.bandwidth == 64000 && audio.height == 0
+    let none: Vec<edm.core.stream.Variant> = Vec.new<edm.core.stream.Variant>()
+    assert edm.core.stream.pick(none, edm.core.stream.Quality.Best) == Option<edm.core.stream.Variant>.None
+}
+
+/// Equal renditions are taken in the order the playlist lists them.
+test "equal renditions are taken in the order the playlist lists them" {
+    let offered: Vec<edm.core.stream.Variant> = Vec.new<edm.core.stream.Variant>()
+    offered.push(variant(720, 800000, "cheap/index.m3u8"))
+    offered.push(variant(720, 4000000, "dear/index.m3u8"))
+    let cap = edm.core.stream.pick(offered, edm.core.stream.Quality.UpTo(720)) ?? variant(0, 0, "")
+    assert cap.url.contains("cheap")
+    let best = edm.core.stream.pick(offered, edm.core.stream.Quality.Best) ?? variant(0, 0, "")
+    assert best.url.contains("dear")
+}
+
+/// A playlist with no IV uses the sequence number.
+test "a playlist with no IV uses the sequence number" {
+    let key = edm.core.stream.Key { uri: "https://e.com/k", iv: Option<str>.None, sample: false }
+    let iv = edm.core.stream.iv_for(key, 7)
+    assert iv.len() == 16
+    assert iv[15] == 7
+    for i in 0..8 {
+        assert iv[i] == 0
+    }
+    for i in 8..15 {
+        assert iv[i] == 0
+    }
+}
+
+/// A declared IV is read in hex, with an optional `0x`.
+test "a declared IV is read in hex" {
+    let key = edm.core.stream.Key { uri: "k", iv: Option.Some("0x000102030405060708090a0b0c0d0e0f"), sample: false }
+    let iv = edm.core.stream.iv_for(key, 7)
+    for i in 0..16 {
+        assert iv[i] == i.to_u8()
+    }
+}
+
+/// A rights system key is refused as copy protection.
+test "a rights system key is refused as copy protection" {
+    assert edm.core.stream.protected_key("com.apple.streamingkeydelivery", "skd://key")
+    assert edm.core.stream.protected_key("", "skd://key")
+    assert edm.core.stream.protected_key("urn:uuid:edef8ba9-79d6-4ace-a3c8-27dcd51d21ed", "data:text/plain;base64,AAAA")
+    assert edm.core.stream.protected_key("com.microsoft.playready", "https://lic.example/k")
+    assert !edm.core.stream.protected_key("", "https://e.com/k.key")
+    assert !edm.core.stream.protected_key("identity", "key.bin")
+}
+
+/// Live playlists and target duration are read from the tags.
+test "live playlists and target duration are read from the tags" {
+    let live = "#EXTM3U\n#EXT-X-TARGETDURATION:4\n#EXTINF:4,\na.ts\n"
+    assert edm.core.stream.is_live(live)
+    assert edm.core.stream.target_duration(live) == 4
+    let vod = "#EXTM3U\n#EXT-X-PLAYLIST-TYPE:VOD\n#EXTINF:4,\na.ts\n"
+    assert !edm.core.stream.is_live(vod)
+    assert edm.core.stream.target_duration("#EXTM3U\n") == 6
+    assert edm.core.stream.target_duration("#EXTM3U\n#EXT-X-TARGETDURATION:99\n") == 6
+}
+
+/// Codecs of a picture alone are told from ones with a sound.
+test "codecs of a picture alone are told from ones with a sound" {
+    for codecs in ["avc1.4d401f", "hvc1.1.6.L93.B0", "AVC1.64001F, wvtt", "vp09.00.10.08,av01"] {
+        assert edm.core.stream.picture_only(codecs)
+    }
+    for codecs in [
+        "avc1.4d401f,mp4a.40.2",
+        "hvc1.1.6.L93.B0,ec-3",
+        "avc1.4d401f,opus",
+        "mp4a.40.2",
+        "wvtt",
+        "avc1.4d401f,something.1",
+        ""
+    ] {
+        assert !edm.core.stream.picture_only(codecs)
+    }
+}
+
+/// A sound language asked for picks its rendition or else the default.
+test "a sound language asked for picks its rendition or else the default" {
+    let master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aac\",NAME=\"English\",LANGUAGE=\"en\",DEFAULT=YES,AUTOSELECT=YES,URI=\"en.m3u8\"\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aac\",NAME=\"Español (AD)\",LANGUAGE=\"es-419\",CHARACTERISTICS=\"public.accessibility.describes-video\",URI=\"es-ad.m3u8\"\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"aac\",NAME=\"Español\",LANGUAGE=\"es-419\",URI=\"es.m3u8\"\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"other\",NAME=\"Deutsch\",LANGUAGE=\"de\",URI=\"de.m3u8\"\n#EXT-X-STREAM-INF:BANDWIDTH=2000000,RESOLUTION=1280x720,AUDIO=\"aac\"\n720.m3u8\n"
+    let none = edm.core.stream.audio_uri(master, "aac", Option<str>.None) ?? ""
+    assert none == "en.m3u8"
+    let es = edm.core.stream.audio_uri(master, "aac", Option.Some("es")) ?? ""
+    assert es == "es.m3u8"
+    let de = edm.core.stream.audio_uri(master, "aac", Option.Some("de")) ?? ""
+    assert de == "en.m3u8"
+}
+
+/// The seam checks refuse encrypted initialisation segments and separate sound.
+test "a paired stream is refused where EDM cannot join it" {
+    let master = "#EXTM3U\n#EXT-X-MEDIA:TYPE=AUDIO,GROUP-ID=\"audio-0\",LANGUAGE=\"und\",URI=\"a.m3u8\"\n"
+    let media = "#EXTM3U\n#EXT-X-MAP:URI=\"i.mp4\"\n#EXTINF:4,\nv.mp4\n#EXT-X-ENDLIST\n"
+    let blocked = edm.core.stream.beyond_dm(Option.Some(master), Option.Some("audio-0"), media, Option<str>.None) ?? ""
+    assert blocked == "this stream carries its sound separately from its picture"
+    let clear = "#EXTM3U\n#EXT-X-EXTINF:4,\nv.ts\n"
+    assert edm.core.stream.beyond_dm(Option<str>.None, Option<str>.None, clear, Option<str>.None) == Option<str>.None
+    let sealed = "#EXTM3U\n#EXT-X-KEY:METHOD=AES-128,URI=\"k\"\n#EXT-X-MAP:URI=\"i.mp4\"\n"
+    let why = edm.core.stream.beyond_dm(Option<str>.None, Option<str>.None, sealed, Option<str>.None) ?? ""
+    assert why == "this stream's initialisation segment is encrypted"
+}

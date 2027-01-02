@@ -1,0 +1,58 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.catching_prop_tests
+
+test "the host is found whatever stands around it" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let letters = ["a", "B", "7", "-", ".", "é"]
+        let host = "h"
+        for _ in 0..t.pick(12u64) { host.push(letters[t.pick(letters.len())]) }
+        host.push("m")
+        let plain = edm.core.catching.host_of("https://$host/")
+        plain == edm.core.catching.host_of("ftp://me:pass@$host..:8080?a=://b") && plain == edm.core.catching.host_of("x://$host") && plain.len() == host.len() && edm.core.catching.host_of(host) == ""
+    }
+}
+
+test "an address in brackets is read without them, shut or not" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let n = t.pick(10000u64)
+        edm.core.catching.host_of("http://[::$n]:80/") == "::$n" && edm.core.catching.host_of("http://[::$n/") == "::$n"
+    }
+}
+
+test "a type is one to nine letters and digits after a name's last dot" {
+    verify.property(seed: 3, trials: 400) { mut t =>
+        let letters = ["a", "Z", "0", "9"]
+        let kind = ""
+        for _ in 0..t.pick(13u64) { kind.push(letters[t.pick(letters.len())]) }
+        let got = edm.core.catching.extension_of("a.b.$kind")
+        let right = kind.len() >= 1u64 && kind.len() <= 9u64
+        edm.core.catching.extension_of(".$kind") is .None && got == (if right { Option.Some(std.text.ascii_lower_str(kind)) } else { Option.None })
+    }
+}
+
+test "what follows a type's semicolon and its case change nothing" {
+    verify.property(seed: 4, trials: 50) { mut t =>
+        let types = ["application/zip", "Video/MP4", "audio/x-wav", "TEXT/html", "application/pdf"]
+        let mime = types[t.pick(types.len())]
+        edm.core.catching.extension_for_mime(" $mime ; q=${t.pick(9u64)}") == edm.core.catching.extension_for_mime(std.text.ascii_lower_str(mime))
+    }
+}
+
+test "any text at all is handled, and a browser is always one EDM knows" {
+    verify.property(seed: 5, trials: 400) { mut t =>
+        let letters = ["a", "/", ":", "://", "@", "[", "]", ".", "?", "#", ";", " ", "OPERA", "brave", "é"]
+        let text = ""
+        for _ in 0..t.pick(30) { text.push(letters[t.pick(letters.len())]) }
+        let _ = edm.core.catching.host_of(text)
+        let _ = edm.core.catching.extension_of(text)
+        let _ = edm.core.catching.extension_for_mime(text)
+        let named = edm.core.catching.browser_named([text], t.pick(2u64) == 0u64)
+        let known = false
+        for one in edm.core.catching.BROWSERS { if one == named { known = true } }
+        known
+    }
+}

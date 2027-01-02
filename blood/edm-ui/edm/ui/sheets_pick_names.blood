@@ -1,0 +1,106 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui
+
+fn Pick.count(p: Pick, s: State) -> u64 {
+    match p {
+        .Menu => 3u64
+        .More => 3u64
+        .Speed => 6u64
+        .Theme => 3u64
+        .Language => s.words.codes.len()
+        .OnClose => 3u64
+        .Duplicate => 3u64
+        .Metered => 3u64
+        .FromHour => 24u64
+        .SlowFromHour => 24u64
+        .ToHour => 24u64
+        .SlowToHour => 24u64
+        .FromMinute => 60u64
+        .SlowFromMinute => 60u64
+        .ToMinute => 60u64
+        .SlowToMinute => 60u64
+        .Day => days_in(s.hours.month, s.hours.year)
+        .Month => 12u64
+        .Year => 5u64
+        .DeleteAfter => 4u64
+        .ProxyKind => 5u64
+        .Priority { ix: _ } => 3u64
+    }
+}
+
+/// A choice's name in the language in force.
+fn Pick.name(p: Pick, s: State, ix: u64) -> str {
+    if p is .Language { s.words.names.get(ix) ?? "" } else { s.t(p.english(ix)) }
+}
+
+fn Pick.english(p: Pick, ix: u64) -> str {
+    match p {
+        .Language => ""
+        .Menu => match ix { 0 => "Options", 1 => "Scheduler", _ => "About EDM" }
+        .More => match ix { 0 => "Stop all", 1 => "Start queue", _ => "Stop queue" }
+        .Speed => match ix {
+            0 => "Limit speed"
+            1 => "Low speed (256 KB/s)"
+            2 => "Medium speed (1 MB/s)"
+            3 => "High speed (4 MB/s)"
+            4 => "Full speed"
+            _ => "Speed limiter settings…"
+        }
+        .Theme => match ix { 0 => "Auto", 1 => "Light", _ => "Dark" }
+        .OnClose => match ix { 0 => "Ask me", 1 => "Keep running in the tray", _ => "Exit EDM" }
+        .Duplicate => match ix { 0 => "Show it", 1 => "Download again", _ => "Replace the old file" }
+        .Metered => match ix { 0 => "Go on", 1 => "Ask", _ => "Wait" }
+        .FromHour => hour_name(ix)
+        .SlowFromHour => hour_name(ix)
+        .ToHour => hour_name(ix)
+        .SlowToHour => hour_name(ix)
+        .FromMinute => edm.engine.two(ix)
+        .SlowFromMinute => edm.engine.two(ix)
+        .ToMinute => edm.engine.two(ix)
+        .SlowToMinute => edm.engine.two(ix)
+        .Day => "${ix + 1u64}"
+        .Month => month_name(ix + 1u64)
+        .Year => "${FIRST_YEAR + ix}"
+        .DeleteAfter => match ix { 0 => "Never", 1 => "10 minutes", 2 => "1 hour", _ => "1 day" }
+        .ProxyKind => match ix { 0 => "The computer’s proxy settings", 1 => "HTTP", 2 => "HTTPS", 3 => "SOCKS4", _ => "SOCKS5" }
+        .Priority { ix: _ } => match ix { 0 => "High", 1 => "Normal", _ => "Low" }
+    }
+}
+
+/// Which choice is set now. The menu sets nothing.
+fn Pick.now(p: Pick, s: State) -> Option<u64> {
+    match p {
+        .Menu => .None
+        .More => .None
+        .Speed => .None
+        .Language => {
+            for ix in 0..s.words.codes.len() { if s.words.codes[ix] == s.words.code { return .Some(ix) } }
+            .None
+        }
+        .Theme => .Some(if s.theme == "light" { 1u64 } else if s.theme == "dark" { 2u64 } else { 0u64 })
+        .OnClose => .Some(s.prefs.on_close)
+        .Duplicate => .Some(s.prefs.duplicate)
+        .Metered => .Some(s.places.metered)
+        .FromHour => .Some(s.hours.from_hour)
+        .SlowFromHour => .Some(s.limits.from_hour)
+        .ToHour => .Some(s.hours.to_hour)
+        .SlowToHour => .Some(s.limits.to_hour)
+        .FromMinute => .Some(s.hours.from_minute)
+        .SlowFromMinute => .Some(s.limits.from_minute)
+        .ToMinute => .Some(s.hours.to_minute)
+        .SlowToMinute => .Some(s.limits.to_minute)
+        .Day => .Some(s.hours.day - 1u64)
+        .Month => .Some(s.hours.month - 1u64)
+        .Year => .Some(s.hours.year - FIRST_YEAR)
+        .DeleteAfter => .Some(s.props.delete_now())
+        .ProxyKind => {
+            let kind = s.places.proxy_kind
+            .Some(if kind == "http" { 1u64 } else if kind == "https" { 2u64 } else if kind == "socks4" { 3u64 } else if kind == "socks5" { 4u64 } else { 0u64 })
+        }
+        .Priority { ix } => .Some(s.props.priority(ix))
+    }
+}

@@ -1,0 +1,42 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Per-network allowance behavior from `crates/edm-core/src/network_allowance.rs`.
+
+namespace edm.core.network_allowance_tests
+
+test "one spent network does not hold the system route or other networks" {
+    let meters = edm.core.network_allowance.NetworkMeters.new()
+    meters.set_allowance(9u8, edm.core.quota.Allowance { bytes: 1000, period_ms: 3600000 })
+    meters.set_allowance(0u8, edm.core.quota.Allowance { bytes: 1, period_ms: 3600000 })
+    assert meters.count(9u8, 600u64, 1000000u64).is_none()
+    assert meters.count(9u8, 600u64, 1000000u64) == Option.Some(3600000u64)
+    assert meters.count(0u8, 1000000u64, 1000000u64).is_none()
+    assert meters.count(8u8, 1000000u64, 1000000u64).is_none()
+    assert meters.count(9u8, 1u64, 4600000u64).is_none()
+}
+
+test "separate networks have separate counts and periods" {
+    let meters = edm.core.network_allowance.NetworkMeters.new()
+    meters.set_allowance(1u8, edm.core.quota.Allowance { bytes: 100, period_ms: 1000 })
+    meters.set_allowance(2u8, edm.core.quota.Allowance { bytes: 200, period_ms: 2000 })
+    assert meters.count(1u8, 100u64, 100u64) == Option.Some(1000u64)
+    assert meters.count(2u8, 199u64, 100u64).is_none()
+    assert meters.count(2u8, 1u64, 200u64) == Option.Some(1900u64)
+    assert meters.count(1u8, 1u64, 1100u64).is_none()
+    assert meters.count(2u8, 0u64, 1100u64) == Option.Some(1000u64)
+}
+
+test "changing an allowance keeps the bytes already counted" {
+    let meters = edm.core.network_allowance.NetworkMeters.new()
+    meters.set_allowance(1u8, edm.core.quota.Allowance { bytes: 1000, period_ms: 60000 })
+    assert meters.count(1u8, 500u64, 1000u64).is_none()
+    meters.set_allowance(1u8, edm.core.quota.Allowance { bytes: 2000, period_ms: 60000 })
+    assert meters.count(1u8, 1500u64, 1000u64) == Option.Some(60000u64)
+    meters.set_allowance(1u8, edm.core.quota.Allowance { bytes: 0, period_ms: 60000 })
+    assert meters.count(1u8, 1000000u64, 1000u64).is_none()
+    meters.set_allowance(1u8, edm.core.quota.Allowance { bytes: 2500, period_ms: 60000 })
+    assert meters.count(1u8, 500u64, 1000u64) == Option.Some(60000u64)
+}

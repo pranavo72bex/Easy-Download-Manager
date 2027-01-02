@@ -1,0 +1,601 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The Properties window, drawn over the main one (Rust: `dialogs/properties.rs`). What it
+//! shows and keeps is the engine's, told by `edm_window_properties` a line at a time.
+
+namespace edm.ui
+
+/// What may be changed, by the names `edm_window_keep_properties` takes.
+const ANSWERS: [str; 6] = ["address", "login", "password", "agent", "headers", "note"]
+const ADDRESS: u64 = 0u64
+const LOGIN: u64 = 1u64
+const PASSWORD: u64 = 2u64
+const NOTE: u64 = 5u64
+const DOT: str = "•"
+const DOT_BYTES: u64 = 3u64
+const DOT_CODE: u32 = 0x2022u32
+/// Passes of `Msg.Tick` the status bar holds a word for: 12 seconds.
+const SAID_TICKS: u64 = 48u64
+/// Every label, so that their column is as wide as the longest.
+const LABELS: [str; 17] = ["File name", "Status", "Size", "Category", "Will be saved to", "Saved to", "Referrer", "Address", "User name", "Password", "User-Agent", "Request headers", "Note", "Delete file after", "Files", "SHA-256", "Check against"]
+
+/// Where something is on the window, in points.
+@derive(Copy, Eq) pub struct Place { pub x: f32 = 0.0, pub y: f32 = 0.0, pub w: f32 = 0.0, pub h: f32 = 0.0 }
+
+pub struct Properties {
+    pub id: u64 = 0u64
+    /// The engine's first answer has arrived.
+    pub known: bool = false
+    lines: Vec<str> = Vec.new<str>()
+    was: Vec<str> = Vec.new<str>()
+    /// The answers as typed, in the order of `ANSWERS`.
+    pub now: Vec<str> = Vec.new<str>()
+    /// The password's field: a dot for each character.
+    pub mask: ui.TextField = ui.TextField {}
+    /// The password is shown as typed, not as dots.
+    pub shown: bool = false
+    /// The password before each change, and after each undo, as `gap` has them.
+    undo: Vec<str> = Vec.new<str>()
+    redo: Vec<str> = Vec.new<str>()
+    /// "Delete file after", once it is chosen here.
+    delete: Option<u64> = Option.None
+    wanted: Vec<bool> = Vec.new<bool>()
+    priorities: Vec<u64> = Vec.new<u64>()
+    pub against: str = ""
+    pub error: str = ""
+    pub saving: bool = false
+    /// The first field is still to be given the keyboard.
+    pub focus: bool = false
+    /// Where the pointer rests on Status, and for how many ticks.
+    hint: Option<Place> = Option.None
+    hint_ticks: u64 = 0u64
+}
+
+/// All of the line `name` after its first tab.
+fn Properties.told(q: Properties, name: str) -> Option<str> {
+    for line in q.lines {
+        if line.starts_with("$name\t") { return .Some(line[name.len() + 1u64..line.len()].clone()) }
+    }
+    .None
+}
+
+fn Properties.has(q: Properties, name: str) -> bool { q.told(name) is .Some(_) }
+
+fn Properties.count(q: Properties, name: str) -> u64 {
+    let n = 0u64
+    for line in q.lines { if line.starts_with("$name\t") { n += 1u64 } }
+    n
+}
+
+fn Properties.delete_now(q: Properties) -> u64 { q.delete ?? (std.num.parse_u64(q.told("delete") ?? "0") ?? 0u64) }
+
+fn Properties.priority(q: Properties, ix: u64) -> u64 { if ix < q.priorities.len() { q.priorities[ix] } else { 1u64 } }
+
+fn dots(n: u64) -> str {
+    let out = ""
+    for _i in 0..n { out = "$out$DOT" }
+    out
+}
+
+fn letters(text: str) -> u64 {
+    let n = 0u64
+    for _c in text.chars() { n += 1u64 }
+    n
+}
+
+/// `text` without its first `from` letters, and no more than `n` of the rest.
+fn part_of(text: str, from: u64, n: u64) -> str {
+    let out = ""
+    let at = 0u64
+    for c in text.chars() {
+        if at >= from && at - from < n { std.text.push_char(mut out, std.text.Char(c)) }
+        at += 1u64
+    }
+    out
+}
+
+/// What is typed over the dots, done to the password under them: the dots before the caret and
+/// after it are the old letters, what stands between is new.
+pub fn Properties.type_password(mut q: Properties, change: ui.FieldChange) {
+    if change.operation is .Undo { q.password_history(false); return }
+    if change.operation is .Redo { q.password_history(true); return }
+    let old = q.now[PASSWORD].clone()
+    let n = letters(old)
+    let _ = q.mask.apply_change(change)
+    let anchor = q.mask.selection.anchor
+    let caret = q.mask.selection.caret
+    if q.mask.value == dots(n) { return }
+    let before = part_of_bytes(q.mask.value, 0u64, caret)
+    let after = letters(q.mask.value) - letters(before)
+    let kept = 0u64
+    for c in before.chars() {
+        if c != DOT_CODE { break }
+        kept += 1u64
+    }
+    if kept + after > n { kept = if n > after { n - after } else { 0u64 } }
+    let typed = part_of(before, kept, letters(before))
+    let real = "${part_of(old, 0u64, kept)}$typed${part_of(old, n - std.num.min(after, n), n)}"
+    q.now[PASSWORD] = real.clone()
+    // `set` forgets Undo, whose dots would no longer match the letters under them.
+    q.mask.set(dots(letters(real)))
+    let at = (kept + letters(typed)) * DOT_BYTES
+    if anchor == caret { q.mask.select(at, at) }
+    if real != old {
+        q.undo.push(old)
+        q.redo.clear()
+    }
+}
+
+/// One step back through the password's changes, or forward again.
+fn Properties.password_history(mut q: Properties, redo: bool) {
+    if redo {
+        let next = q.redo.pop() ?? return
+        q.undo.push(q.now[PASSWORD].clone())
+        q.now[PASSWORD] = next.clone()
+        q.mask.set(dots(letters(next)))
+    } else {
+        let prev = q.undo.pop() ?? return
+        q.redo.push(q.now[PASSWORD].clone())
+        q.now[PASSWORD] = prev.clone()
+        q.mask.set(dots(letters(prev)))
+    }
+}
+
+/// Shows the password as typed, or hides it as dots again.
+pub fn Properties.toggle_shown(mut q: Properties) {
+    q.shown = !q.shown
+    q.undo.clear()
+    q.redo.clear()
+    if !q.shown { q.mask.set(dots(letters(q.now[PASSWORD]))) }
+}
+
+fn part_of_bytes(text: str, from: u64, to: u64) -> str { text[from..to].clone() }
+
+/// Opens Properties of download `id`.
+pub fn State.open_properties(mut s: State, id: u64) {
+    if !s.is_chosen(id) { s.choose_one(id) }
+    // Set aside the property window that is open now, so its typed text is not lost.
+    if s.props.id != 0u64 && s.props.id != id {
+        let found = false
+        for i in 0..s.prop_states.len() {
+            if s.prop_states[i].id == s.props.id { found = true; s.prop_states[i] = s.props.clone() }
+        }
+        if !found { s.prop_states.push(s.props.clone()) }
+    }
+    // Take back what was typed before, if this download's window was open.
+    let restored = false
+    for i in 0..s.prop_states.len() {
+        if s.prop_states[i].id == id {
+            s.props = s.prop_states[i].clone()
+            restored = true
+        }
+    }
+    if !restored { s.props = Properties { id } }
+    s.pending.push(PendingOrder.Act { id, what: 7u32 })
+    s.open_sheet(.Properties { id })
+}
+
+/// A second press on a row (Rust: `window/list.rs`): nothing while it is under way, a finished
+/// one as Options has it, else its Properties.
+fn State.open_row(mut s: State, id: u64) {
+    s.choose_one(id)
+    let what: Option<u32> = .None
+    for e in s.downloads {
+        if e.id != id { continue }
+        what = match e.state {
+            .Running => .None
+            .Queued => .None
+            .Paused => .None
+            .Completed => if s.double_click == "open" { .Some(6u32) } else if s.double_click == "folder" { .Some(8u32) } else { .Some(7u32) }
+            _ => .Some(7u32)
+        }
+    }
+    if what is .Some(w) {
+        if w == 7u32 { s.open_properties(id) } else { s.pending.push(PendingOrder.Act { id, what: w }) }
+    }
+}
+
+/// Shows `words` in the status bar for a while.
+pub fn State.say(mut s: State, words: str) {
+    s.said = words.clone()
+    s.said_ticks = if words.is_empty() { 0u64 } else { SAID_TICKS }
+}
+
+/// Takes what `edm_window_properties` wrote; empty once the download is gone.
+pub fn State.hear_properties(mut s: State, text: str) {
+    if !s.has_sheet(.Properties { id: s.props.id }) { return }
+    if text.is_empty() {
+        s.close_properties()
+        return
+    }
+    let lines = Vec.new<str>()
+    for line in text.split("\n") { if !line.is_empty() { lines.push(line.clone()) } }
+    s.props.lines = lines
+    if s.props.told("kept") is .Some(words) {
+        if !words.is_empty() { s.say(words) }
+        s.close_properties()
+        return
+    }
+    if s.props.told("refused") is .Some(why) {
+        s.props.error = why
+        s.props.saving = false
+    }
+    if !s.props.known {
+        s.props.known = true
+        s.props.focus = true
+        for name in ANSWERS {
+            let told = s.props.told(name) ?? ""
+            s.props.was.push(told.clone())
+            s.props.now.push(told)
+        }
+        s.props.mask.set(dots(letters(s.props.now[PASSWORD])))
+        s.props.undo.clear()
+        s.props.redo.clear()
+    }
+    // As told again only when the torrent has other files than before.
+    if s.props.count("file") != s.props.wanted.len() {
+        let wanted = Vec.new<bool>()
+        let priorities = Vec.new<u64>()
+        for line in s.props.lines {
+            if !line.starts_with("file\t") { continue }
+            let parts = line.split("\t")
+            wanted.push(parts[1] == "1")
+            priorities.push(std.num.parse_u64(parts[2]) ?? 1u64)
+        }
+        s.props.wanted = wanted
+        s.props.priorities = priorities
+    }
+}
+
+fn State.close_properties(mut s: State) {
+    if s.props.id != 0u64 {
+        let found = false
+        for i in 0..s.prop_states.len() {
+            if s.prop_states[i].id == s.props.id { found = true; s.prop_states[i] = s.props.clone() }
+        }
+        if !found { s.prop_states.push(s.props.clone()) }
+    }
+    s.drop_sheet(.Properties { id: s.props.id })
+    s.picking = .None
+    s.pick_in = .None
+    s.anchor = .None
+    s.props = Properties {}
+}
+
+/// How many lines `text` takes in a value column about `per_line` letters wide.
+priv fn wrapped_lines(text: str, per_line: u64) -> u64 {
+    if text.is_empty() { return 1u64 }
+    let n = letters(text)
+    std.num.max(1u64, (n + per_line - 1u64) / per_line)
+}
+
+/// How tall Properties' window holds its content, as `widgets/fit.rs` fits it.
+pub fn properties_height(s: State) -> f32 {
+    let q = s.props
+    if !q.known { return 420.0 }
+    // A line of words is 15.5 points high; facts stand 29 points apart, as GPUI's.
+    let line = 15.5f32
+    let body = 0.0f32
+    // Facts: name, status, next step, size, category, where saved, referrer; each 15.5 a line
+    // with 5.5 of air under it, and 8 between rows.
+    let facts = 6u64
+    if q.has("next") { facts += 1u64 }
+    body += wrapped_lines(q.told("name") ?? "", 55u64).to_f32() * line
+    body += wrapped_lines(q.told("status") ?? "", 55u64).to_f32() * line
+    if q.has("next") { body += wrapped_lines(q.told("next") ?? "", 55u64).to_f32() * line }
+    body += wrapped_lines(q.told("size") ?? "", 55u64).to_f32() * line
+    body += wrapped_lines(q.told("kind") ?? "", 55u64).to_f32() * line
+    body += wrapped_lines(q.told(if q.has("saved") { "saved" } else { "will" }) ?? "", 55u64).to_f32() * line
+    body += wrapped_lines(q.told("referrer") ?? "", 55u64).to_f32() * line
+    body += facts.to_f32() * 5.5 + (facts - 1u64).to_f32() * 8.0
+    // The divider, with a gap on each side (8), and its 1-point line with 4 above and below.
+    body += 8.0 + 9.0 + 8.0
+    // Six fields, 24 high, 8 apart.
+    body += 6.0 * 24.0 + 5.0 * 8.0
+    if q.told("plain") is .Some(_) { body += 8.0 + line }
+    if q.has("delete") { body += 8.0 + 24.0 }
+    if q.told("files") is .Some(told) {
+        // The files' list as `files_h`, with the gap above it.
+        let n = q.count("file")
+        let list_h = std.num.min(160.0, n.to_f32() * 28.0 - 4.0)
+        let note = if told.ends_with("1") { 18.0f32 } else { 0.0f32 }
+        body += 8.0 + std.num.max(18.0, list_h + note)
+    }
+    if q.has("finished") {
+        let sha = q.told("sha") ?? ""
+        let parts = sha.split("\t")
+        let digest = if parts.len() >= 2u64 { parts[1].clone() } else { "" }
+        body += 8.0 + wrapped_lines(digest, 50u64).to_f32() * line
+        if q.has("since") { body += 8.0 + line }
+        body += 8.0 + 24.0
+        if q.has("check") { body += 8.0 + line }
+    }
+    if !q.error.is_empty() { body += 8.0 + 14.0 }
+    // The window's own title bar, the top margin, and the buttons' foot.
+    let needed = 38.0 + 20.0 + body + 64.0
+    std.num.max(420.0, needed)
+}
+
+/// Save: only what was changed is sent, so that the rest stays as the engine has it by then.
+fn State.keep_properties(mut s: State) {
+    if s.props.saving || !s.props.known { return }
+    let text = ""
+    for ix in 0..ANSWERS.len() {
+        if s.props.now[ix] != s.props.was[ix] { text = "$text${ANSWERS[ix]}\t${s.props.now[ix]}\n" }
+    }
+    if s.props.delete is .Some(at) { text = "${text}delete\t$at\n" }
+    if s.props.wanted.len() > 0u64 {
+        let wanted = ""
+        let priorities = ""
+        for ix in 0..s.props.wanted.len() {
+            let comma = if ix == 0u64 { "" } else { "," }
+            wanted = "$wanted$comma${if s.props.wanted[ix] { 1u64 } else { 0u64 }}"
+            priorities = "$priorities$comma${s.props.priority(ix)}"
+        }
+        text = "${text}wanted\t$wanted\npriorities\t$priorities\n"
+    }
+    s.props.error = ""
+    s.props.saving = true
+    s.pending.push(PendingOrder.Keep { id: s.props.id, text })
+}
+
+/// The first field, in Properties' own window (`apart`).
+pub fn answer_id_apart(ix: u64) -> ui.Id {
+    let id = ui.Id.root().child("root").child("window")
+    for key in ["props", "props-body", "line-${ANSWERS[ix]}", "value"] { id = id.child(key) }
+    id.child(ANSWERS[ix])
+}
+
+/// The field Properties opens on: the sign-in it waits for, the address, or the note.
+fn Properties.first(q: Properties) -> u64 {
+    if !q.has("editable") { NOTE } else if q.has("sign-in") { LOGIN } else { ADDRESS }
+}
+
+pub fn answer_id(ix: u64) -> ui.Id {
+    let id = ui.Id.root()
+    for key in ["root", "sheet-dim", "sheet-card", "props", "props-body", "line-${ANSWERS[ix]}", "value"] { id = id.child(key) }
+    id.child(ANSWERS[ix])
+}
+
+/// A quarter of a second gone by.
+fn State.tick(mut s: State, mut cmds: ui.Cmds<Msg>) {
+    if s.said_ticks > 0u64 {
+        s.said_ticks -= 1u64
+        if s.said_ticks == 0u64 { s.said = "" }
+    }
+    if s.props.hint is .Some(_) { s.props.hint_ticks += 1u64 }
+    if s.props.focus && !s.apart {
+        s.props.focus = false
+        cmds.focus(answer_id(s.props.first()))
+    }
+    if s.asking is .Some(open) {
+        if open.focus {
+            let ask = open.clone()
+            ask.focus = false
+            s.asking = .Some(ask)
+            cmds.focus(ask_field_id())
+        }
+    }
+}
+
+/// One line: its name at the left, against the values, and its value.
+priv fn line(mut v: ui.View<Msg>, key: str, name: str, w: f32, p: edm.ui.palette.Palette, value: (mut ui.View<Msg>) -> ()) {
+    let words = ink(mut v, p.text)
+    v.row("line-$key", ui.Box { gap: 8.0 }) { mut v =>
+        v.row("label", ui.Box { w: .Fixed(w), justify: .End }) { mut v => if !name.is_empty() { v.text("words", name, words) } }
+        v.col("value", ui.Box {}) { mut v => value(mut v) }
+    }
+}
+
+/// The same for a control, whose name stands at the middle of it.
+priv fn control(mut v: ui.View<Msg>, key: str, name: str, w: f32, p: edm.ui.palette.Palette, value: (mut ui.View<Msg>) -> ()) {
+    let words = ink(mut v, p.text)
+    v.row("line-$key", ui.Box { gap: 8.0, align: .Center }) { mut v =>
+        v.row("label", ui.Box { w: .Fixed(w), justify: .End }) { mut v => v.text("words", name, words) }
+        v.row("value", ui.Box {}) { mut v => value(mut v) }
+    }
+}
+
+/// A fact's line, a little more air under it than a field's, as GPUI steps 29 points a line.
+priv fn fact(mut v: ui.View<Msg>, key: str, name: str, value: str, w: f32, p: edm.ui.palette.Palette) {
+    let words = ink(mut v, if value.is_empty() { p.muted } else { p.text })
+    v.row("line-$key", ui.Box { gap: 8.0, pad: ui.Insets { bottom: 5.5 } }) { mut v =>
+        v.row("label", ui.Box { w: .Fixed(w), justify: .End }) { mut v => if !name.is_empty() { v.text("words", name, words) } }
+        v.col("value", ui.Box {}) { mut v => v.text("words", if value.is_empty() { "—" } else { value }, words) }
+    }
+}
+
+/// A line of `told` with its tone before its words.
+/// SHA-256 as text that can be chosen and copied: a field drawn as plain words, whose typing is
+/// thrown away.
+priv fn sha_line(mut v: ui.View<Msg>, q: Properties, w: f32, p: edm.ui.palette.Palette) {
+    let .Some(told) = q.told("sha") else { return }
+    let parts = told.split("\t")
+    if parts.len() < 2u64 { return }
+    let words = match parts[0] {
+        "warning" => ink(mut v, p.failed, 11.0)
+        "good" => ink(mut v, p.text, 11.0, ui.FACE_SEMIBOLD)
+        "digest" => ink(mut v, p.text, 11.0, ui.FACE_MONO)
+        _ => ink(mut v, p.muted, 11.0)
+    }
+    line(mut v, "sha", "SHA-256", w, p) { mut v =>
+        if parts[0] == "digest" {
+            let plain = v.style(ui.Style { bg: .None, border: .None, border_w: 0.0, color: .Some(p.text), caret_ink: .Some(p.text), pad: ui.Insets.all(0.0) })
+            v.field("digest", "SHA-256", parts[1], ui.FieldSpec { h: .Fixed(18.0), font: .Some(ui.Font.sized(11.0, ui.FACE_MONO)), style: plain }) { move _text => Msg.DigestTyped }
+            v.describe_click_label("SHA-256")
+        } else {
+            v.text("words", parts[1], words)
+        }
+    }
+}
+
+priv fn toned(mut v: ui.View<Msg>, q: Properties, key: str, name: str, w: f32, p: edm.ui.palette.Palette) {
+    let .Some(told) = q.told(key) else { return }
+    let parts = told.split("\t")
+    if parts.len() < 2u64 { return }
+    let words = match parts[0] {
+        "warning" => ink(mut v, p.failed, 11.0)
+        "good" => ink(mut v, p.text, TEXT, ui.FACE_SEMIBOLD)
+        "digest" => ink(mut v, p.text, 11.0, ui.FACE_MONO)
+        _ => ink(mut v, p.muted, 11.0)
+    }
+    line(mut v, key, name, w, p) { mut v => v.text("words", parts[1], words) }
+}
+
+/// A field's style: the editor's own box, and the ring around it when it has the keyboard.
+priv fn field_style(mut v: ui.View<Msg>, p: edm.ui.palette.Palette, empty: bool, id: ui.Id) -> ui.FieldSpec {
+    let style = v.style(ui.Style { bg: .Some(p.bar), border: .Some(p.line), border_w: 1.0, radius: 5.0, focus_for: id, color: .Some(if empty { p.muted } else { p.text }), caret_ink: .Some(p.text), pad: ui.Insets.xy(7.0, 0.0) })
+    ui.FieldSpec { h: .Fixed(24.0), font: .Some(ui.Font.sized(TEXT, ui.FACE_REGULAR)), style }
+}
+
+priv fn answer(mut v: ui.View<Msg>, q: Properties, ix: u64, name: str, w: f32, p: edm.ui.palette.Palette) {
+    let key = ANSWERS[ix]
+    let on = ix == NOTE || q.has("editable")
+    let shown = if ix == PASSWORD && !q.shown { q.mask.value.clone() } else { q.now[ix].clone() }
+    let hint = if key == "headers" { "Name: value | Name: value" } else { "" }
+    control(mut v, key, name, w, p) { mut v =>
+        let id = v.scope_id().child(key)
+        if !on {
+            // Not a field at all, so that the keyboard passes it by.
+            let st = v.style(ui.Style { bg: .Some(p.bar), border: .Some(p.line), border_w: 1.0, radius: 5.0, opacity: 0.45, clip_children: true })
+            let words = ink(mut v, if shown.is_empty() { p.muted } else { p.text })
+            v.row(key, ui.Box { h: .Fixed(24.0), style: st, align: .Center, pad: ui.Insets.xy(7.0, 0.0) }) { mut v => v.text("words", if shown.is_empty() { hint } else { shown }, words) }
+            v.describe(ui.DISABLED, name)
+        } else {
+            let spec = field_style(mut v, p, shown.is_empty(), id)
+            if ix == PASSWORD && !q.shown {
+                v.text_field(key, hint, q.mask, spec) { move change => Msg.TypePassword { change } }
+            } else {
+                v.field(key, hint, shown, spec) { move text => Msg.TypeAnswer { ix, text } }
+            }
+            v.on_key(.Enter, ui.Mods {}, Msg.KeepProperties)
+            v.describe_click_label(name)
+            if ix == PASSWORD {
+                let eye = v.style(ui.Style { hover_bg: .Some(p.hover), radius: 5.0 })
+                v.row("reveal", ui.Box { w: .Fixed(24.0), h: .Fixed(24.0), style: eye, align: .Center, justify: .Center }) { mut v =>
+                    edm.ui.icon.draw(mut v, "picture", if q.shown { edm.ui.icon.EYE_OFF } else { edm.ui.icon.EYE }, 16.0, p.muted)
+                }
+                v.on_click(Msg.ShowPassword)
+                v.describe_click_label(if q.shown { "Hide password" } else { "Show password" })
+            }
+        }
+    }
+}
+
+/// A box with one choice, as wide as its words, whose choices open at it.
+priv fn popup(mut v: ui.View<Msg>, key: str, name: str, s: State, p: edm.ui.palette.Palette, pick: Pick, on: bool, from: Option<Sheet>) {
+    let words = v.measure_text(pick.name(s, pick.now(s) ?? 0u64), ui.Font.sized(TEXT, ui.FACE_REGULAR))
+    select(mut v, key, name, s, p, pick, std.num.max(100.0, words + 34.0), on, from)
+}
+
+priv fn torrent_files(mut v: ui.View<Msg>, s: State, w: f32, p: edm.ui.palette.Palette, from: Option<Sheet>) {
+    let q = s.props
+    let .Some(told) = q.told("files") else { return }
+    let can = told.starts_with("1")
+    let n = q.wanted.len()
+    let names = Vec.new<str>()
+    for l in q.lines { if l.starts_with("file\t") { names.push(l.split("\t")[3].clone()) } }
+    let dim = v.style(ui.Style { opacity: if can { 1.0 } else { 0.45 } })
+    let h = std.num.min(160.0, n.to_f32() * 28.0 - 4.0)
+    line(mut v, "files", "Files", w, p) { mut v =>
+        v.col("room", ui.Box { style: dim, gap: 4.0 }) { mut v =>
+            v.scroll("files", ui.Box { h: .Fixed(h), gap: 4.0 }) { mut v =>
+                for ix in 0..std.num.min(n, names.len()) {
+                    v.row("file-$ix", ui.Box { h: .Fixed(24.0), gap: 8.0, align: .Center }) { mut v =>
+                        mark(mut v, "wanted", names[ix], false, q.wanted[ix], true, p, if can { Option.Some(Msg.FlipFile { ix }) } else { Option.None })
+                        if n > 1u64 { popup(mut v, "priority", "When it is fetched", s, p, .Priority { ix }, can && q.wanted[ix], from) }
+                    }
+                }
+            }
+        }
+        if told.ends_with("1") {
+            let small = ink(mut v, p.muted, 11.0)
+            v.spacer("note-gap", .Fixed(1.0), .Fixed(4.0))
+            v.text("note", "Stop the download to change which files are fetched.", small)
+        }
+    }
+}
+
+priv fn properties_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, from: Option<Sheet>) {
+    let q = s.props
+    let font = ui.Font.sized(TEXT, ui.FACE_REGULAR)
+    let w: f32 = 0.0
+    for name in LABELS { w = std.num.max(w, v.measure_text(name, font)) }
+    w = w.ceil()
+    v.scroll("props", ui.Box { h: .Fill }) { mut v =>
+        if q.known {
+            v.col("props-body", ui.Box { gap: 8.0, pad: ui.Insets { left: 20.0, top: 20.0, right: 20.0, bottom: 0.0 } }) { mut v =>
+                fact(mut v, "name", "File name", q.told("name") ?? "", w, p)
+                fact(mut v, "status", "Status", q.told("status") ?? "", w, p)
+                if q.has("raw") {
+                    v.on_input({ move e => match e.kind {
+                        .Move => ui.Reply.Send(Msg.Hint { at: .Some(Place { x: e.rect.x + e.x, y: e.rect.y + e.y }) })
+                        .Leave => ui.Reply.Send(Msg.Hint { at: .None })
+                        _ => .Pass
+                    } })
+                }
+                if q.told("next") is .Some(next) { fact(mut v, "next", "", next, w, p) }
+                fact(mut v, "size", "Size", q.told("size") ?? "", w, p)
+                fact(mut v, "kind", "Category", q.told("kind") ?? "", w, p)
+                let saved = q.has("saved")
+                fact(mut v, "place", if saved { "Saved to" } else { "Will be saved to" }, q.told(if saved { "saved" } else { "will" }) ?? "", w, p)
+                fact(mut v, "referrer", "Referrer", q.told("referrer") ?? "", w, p)
+                v.col("divide", ui.Box { pad: ui.Insets.xy(0.0, 4.0) }) { mut v => across(mut v, "line", p) }
+                answer(mut v, q, ADDRESS, "Address", w, p)
+                if q.told("plain") is .Some(plain) {
+                    let warn = ink(mut v, p.failed, 11.0)
+                    v.text("plain", plain, warn)
+                }
+                answer(mut v, q, LOGIN, "User name", w, p)
+                answer(mut v, q, PASSWORD, "Password", w, p)
+                answer(mut v, q, 3u64, "User-Agent", w, p)
+                answer(mut v, q, 4u64, "Request headers", w, p)
+                answer(mut v, q, NOTE, "Note", w, p)
+                if q.has("delete") {
+                    control(mut v, "delete", "Delete file after", w, p) { mut v => popup(mut v, "delete-after", "Delete file after", s, p, .DeleteAfter, true, from) }
+                }
+                torrent_files(mut v, s, w, p, from)
+                if q.has("finished") {
+                    sha_line(mut v, q, w, p)
+                    toned(mut v, q, "since", "", w, p)
+                    control(mut v, "against", "Check against", w, p) { mut v =>
+                        let id = v.scope_id().child("against")
+                        let spec = field_style(mut v, p, q.against.is_empty(), id)
+                        v.field("against", "A digest you were given", q.against, spec) { move text => Msg.TypeAgainst { text } }
+                    }
+                    toned(mut v, q, "check", "", w, p)
+                }
+                if !q.error.is_empty() {
+                    let warn = ink(mut v, p.failed, 11.0)
+                    line(mut v, "error", "", w, p) { mut v => v.text("words", q.error, warn) }
+                }
+            }
+        }
+    }
+    v.row("props-foot", ui.Box { h: .Fixed(64.0), gap: 12.0, align: .Center, pad: ui.Insets.xy(20.0, 0.0) }) { mut v =>
+        help(mut v, p)
+        if q.has("finished") { pill(mut v, "props-open", "Open", 80.0, 24.0, p, false, Msg.OpenKept) }
+        if q.has("copied") { pill(mut v, "props-copy", "Copy details", v.measure_text("Copy details", font).ceil() + 28.0, 24.0, p, false, Msg.CopyDetails) }
+        v.spacer("props-gap", .Fill, .Fixed(1.0))
+        pill(mut v, "props-cancel", "Cancel", 80.0, 24.0, p, false, close_msg(from))
+        pill(mut v, "props-save", "Save", 80.0, 24.0, p, true, Msg.KeepProperties)
+    }
+}
+
+/// The engine's own word for a failure, once the pointer has rested on Status.
+priv fn status_hint(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette) {
+    let q = s.props
+    let .Some(at) = q.hint else { return }
+    let .Some(raw) = q.told("raw") else { return }
+    if q.hint_ticks < 2u64 { return }
+    let over = v.style(ui.Style { overlay: true, blocks_input: false })
+    let card = v.style(ui.Style { bg: .Some(p.field.with_alpha(0.96)), border: .Some(p.line), border_w: 1.0, radius: 4.0 })
+    let words = ink(mut v, p.text, 11.0, ui.FACE_MEDIUM)
+    v.col("hint", ui.Box { h: .Fill, style: over, pad: ui.Insets { left: (if s.words.right { v.vp().w - at.x } else { at.x }) + 8.0, top: at.y + 16.0, right: 8.0 } }) { mut v =>
+        v.row("card", ui.Box { w: .Hug, style: card, pad: ui.Insets.xy(8.0, 4.0) }) { mut v => v.text("words", raw, words) }
+    }
+    v.decorative()
+}

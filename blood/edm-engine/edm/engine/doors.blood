@@ -1,0 +1,518 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine
+
+/// Writes `text` where it fits; the bytes it needs either way.
+priv fn put(mut out: [u8], text: str) -> i64 {
+    let bytes = std.bytes.of_str(text)
+    if bytes.len() <= out.len() { for i in 0..bytes.len() { out[i] = bytes[i] } }
+    bytes.len().to_i64()
+}
+
+/// What the doors remember between two calls.
+pub struct Kept {
+    settings: str = NEW_SETTINGS
+    /// Whether the settings file could be read; nothing is written over one that could not.
+    sound: bool = false
+    /// The downloads, oldest first, and the ids of the finished ones whose file is gone.
+    rows: Vec<std.json.Value> = Vec.new<std.json.Value>()
+    // shortcut: looked for once, at the start; look again when rows change (roadmap 4).
+    missing: Vec<u64> = Vec.new<u64>()
+    /// Whether the list could be read; nothing is written over one that could not.
+    listed: bool = false
+    /// The number of the next row; one taken off the list never gives its number back.
+    next: u64 = 1u64
+    /// The list as last handed over, and the minute it was made in; none where it must be made again.
+    said: str = ""
+    said_at: Option<u64> = .None
+    /// How Properties' Save went, for the row it was for, until Properties are told again.
+    save: Option<(u64, str)> = .None
+    /// The rows with a run that has not let go yet, whatever their state says.
+    runs: Vec<u64> = Vec.new<u64>()
+    /// The turn number, goes up whenever `said` is made again.
+    turn: u64 = 0u64
+    /// The places text, cached so it is not recomputed when turn has not changed.
+    places_cache: str = ""
+    /// The turn number for places, goes up when places changes.
+    places_turn: u64 = 0u64
+    /// The line of each row as last made, and whether it must be made again.
+    lines: Map<u64, Line> = Map.new<u64, Line>()
+    /// What the rows say that wait to be tried again.
+    retries: Map<u64, str> = Map.new<u64, str>()
+    /// The inspect lines for each row, kept by `tell`.
+    inspect: Map<u64, str> = Map.new<u64, str>()
+    /// The rows a person started whatever the hours and limits say.
+    outside: Vec<u64> = Vec.new<u64>()
+    throttle: Throttle = Throttle {}
+    /// What was used of the download limit, and that as last saved.
+    used: edm.core.quota.Meter = edm.core.quota.Meter.new()
+    used_kept: str = ""
+    /// The second the hours were last looked at.
+    tended_at: Option<u64> = .None
+    /// When old finished rows were last forgotten, in seconds, and by how many days.
+    forgot: Option<(u64, u64)> = .None
+    /// Whether the list changed since it was looked at for a row to run.
+    look: bool = true
+    /// The programs a person said to open, which are not asked about again.
+    trusted: Vec<str> = Vec.new<str>()
+    /// What waits to be put on the clipboard.
+    copy: str = ""
+    /// How the menu items run went, oldest first, until the window asks.
+    answers: Vec<str> = Vec.new<str>()
+    /// Where the window stands, for when it closes.
+    stood: Option<Frame> = .None
+}
+
+/// One row's line as last made, and whether it must be made again.
+priv struct Line {
+    text: str = ""
+    due: bool = true
+}
+
+/// Marks every row's line to be made again.
+pub fn Kept.due_all(mut k: Kept) {
+    for row in k.rows {
+        let id = row_id(row) ?? 0u64
+        let text = (k.lines.get(id) ?? Line {}).text.clone()
+        k.lines.insert(id, Line { text: text, due: true })
+    }
+}
+
+/// Marks one row's line to be made again.
+pub fn Kept.due_one(mut k: Kept, id: u64) {
+    let text = (k.lines.get(id) ?? Line {}).text.clone()
+    k.lines.insert(id, Line { text: text, due: true })
+}
+
+/// Whether any row's line must be made again.
+pub fn Kept.any_due(k: Kept) -> bool {
+    for row in k.rows {
+        match k.lines.get_view(row_id(row) ?? 0u64) {
+            .Some(line) => if line.due { return true },
+            .None => return true
+        }
+    }
+    false
+}
+
+/// The date where the person is; the calendar's own where the zone is not known.
+priv fn today() -> str needs { std.sys.Clock } {
+    let now = std.sys.Clock.wall()
+    std.time.format_date((std.time.local(now) ?? std.time.utc(now)).date)
+}
+
+/// Keeps `wanted` in the file, then here: what could not be written is not shown as kept.
+priv fn keep_settings(home: str, kept: std.sync.Mutex<Kept>, wanted: str) -> bool needs { std.sys.Fs } {
+    if !(kept.with { mut k => k.sound }) { return false }
+    let done: Option<()> = try write_settings(home, wanted)
+    if done is .None { return false }
+    kept.with { mut k => k.settings = wanted.clone(); k.said_at = .None; k.due_all(); k.look = true }
+    true
+}
+
+/// The rows, those that wait to be tried again with what they say; that is never saved.
+priv fn waiting(k: Kept) -> Vec<std.json.Value> {
+    let rows = k.rows.clone()
+    if k.retries.is_empty() { return rows }
+    for i in 0..rows.len() {
+        let said = k.retries.get(row_id(rows[i]) ?? continue) ?? continue
+        rows[i] = changed(rows[i], "retrying", .Str(said.clone())) ?? continue
+    }
+    rows
+}
+
+/// Keeps `wanted` as the list, in the file first, as `keep_settings` does.
+priv fn keep_rows(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Value>) -> bool needs { std.sys.Fs } {
+    if !(kept.with { mut k => k.listed }) { return false }
+    let done: Option<()> = try save_list(home, wanted)
+    if done is .None { return false }
+    kept.with { mut k => k.rows = wanted.clone(); k.said_at = .None; k.due_all(); k.look = true }
+    true
+}
+
+/// Deletes the unfinished parts of `rows`.
+priv fn drop_parts(home: str, settings: str, rows: Vec<std.json.Value>) needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    for row in rows {
+        let parts = parts_of(row, settings, home) ?? continue
+        let gone: Option<()> = try std.sys.Fs.remove_tree(parts)
+        if gone is .None { std.sys.Stdio.eprintln("the staged parts in $parts could not be removed") }
+        // The hidden folder in a chosen folder goes with its last parts: rmdir takes only an empty one.
+        let around = std.path.parent(parts) ?? continue
+        if around.ends_with("/.dm-unfinished") { let _ = mac("/bin/rmdir", [around].to_vec()) }
+    }
+}
+
+/// Takes the rows `chosen` off the list, and their unfinished parts with them; finished files stay.
+priv fn removed(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>) -> bool needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    if !(kept.with { mut k => k.listed }) { return false }
+    let ids = Vec.new<u64>()
+    for row in chosen { ids.push(row_id(row) ?? return false) }
+    let left = Vec.new<std.json.Value>()
+    let all = kept.with { mut k => k.rows.clone() }
+    for row in all { if !ids.contains(row_id(row) ?? 0u64) { left.push(row.clone()) } }
+    let done: Option<()> = try drop_secret(home, ids)
+    if done is .None || !keep_rows(home, kept, left) { return false }
+    drop_parts(home, kept.with { mut k => k.settings.clone() }, chosen)
+    true
+}
+
+/// Keeps `wanted` as the list; a sign-in goes where its row's address is on another server now.
+priv fn keep_changed(home: str, kept: std.sync.Mutex<Kept>, wanted: Vec<std.json.Value>) -> bool needs { std.sys.Fs } {
+    if !(kept.with { mut k => k.listed }) { return false }
+    let moved = Vec.new<u64>()
+    let old = kept.with { mut k => k.rows.clone() }
+    for i in 0..old.len() {
+        let id = row_id(old[i]) ?? continue
+        // The order can have changed too, by one place.
+        let at = if i < wanted.len() && row_id(wanted[i]) == Option.Some(id) { i } else { place_of(wanted, id) ?? continue }
+        let now = wanted[at].clone()
+        let (was, is_now) = (row_word(old[i], "url"), row_word(now, "url"))
+        if was != is_now && !same_server(was, is_now) { moved.push(id) }
+    }
+    if !moved.is_empty() {
+        let done: Option<()> = try drop_secret(home, moved)
+        if done is .None { return false }
+    }
+    keep_rows(home, kept, wanted)
+}
+
+/// Delete and Delete file: finished rows only leave the list; anything else is asked about.
+priv fn remove_ran(home: str, kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, command: str, text: str) -> str needs { std.sys.Fs, std.sys.Stdio, std.sys.Process } {
+    let deleting = command == "file.delete_file"
+    let all_done = true
+    let files = Vec.new<str>()
+    for row in chosen {
+        if row_state(row) != "completed" { all_done = false; continue }
+        let path = row_word(row, "path")
+        if is_file(path) { files.push(path) }
+    }
+    let n = chosen.len()
+    let failed = "refused\tEDM could not do this."
+    if !deleting && all_done { return if removed(home, kept, chosen) { "done\tRemoved $n download${if n == 1u64 { "" } else { "s" }} from the list." } else { failed } }
+    // Delete file starts with its files ticked to go too.
+    let ticked = match given(text, "tick") { .Some(tick) => tick == "1", .None => deleting && !files.is_empty() }
+    if given(text, "go") != Option.Some("1") { return "ask\n${remove_asked(chosen, files.len(), ticked, command)}" }
+    // The rows first: a file whose row cannot leave the list is not deleted.
+    if !removed(home, kept, chosen) { return failed }
+    if !ticked { return "done\t" }
+    let left = ""
+    for path in files { if !trashed(path) { left.push("${if left.is_empty() { "" } else { "; " }}$path") } }
+    if left.is_empty() { "done\t" } else { "done\tCouldn’t delete ${plain(left)}" }
+}
+
+/// Open, Open folder and the two that copy; none for another item.
+priv fn mac_ran(kept: std.sync.Mutex<Kept>, chosen: Vec<std.json.Value>, command: str, text: str) -> Option<str> needs { std.sys.Fs, std.sys.Process } {
+    let path = row_word(chosen[0], "path")
+    let n = chosen.len()
+    let s = if n == 1u64 { "" } else { "s" }
+    match command {
+        "file.open" => {
+            if (runs(named(path)) || !row_word(chosen[0], "disguised").is_empty()) && !(kept.with { mut k => k.trusted.contains(path) }) {
+                if given(text, "go") != Option.Some("1") { return .Some("ask\n${open_asked(chosen[0])}") }
+                kept.with { mut k => k.trusted.push(path.clone()) }
+            }
+            .Some("done\t${opened(path, false)}")
+        }
+        "file.open_folder" => .Some("done\t${opened(path, true)}")
+        "file.copy_link" | "file.copy_magnet" => {
+            let magnet = command == "file.copy_magnet"
+            let all = ""
+            for i in 0..n {
+                if i > 0u64 { all.push("\n") }
+                all.push(if magnet { row_word(chosen[i], "magnet") } else { without_login(row_word(chosen[i], "url")).0 })
+            }
+            kept.with { mut k => k.copy = all.clone() }
+            .Some("done\tCopied $n ${if magnet { "magnet " } else { "" }}link$s.")
+        }
+        _ => .None
+    }
+}
+
+/// Doors that work in EDM's folder `home`, some still with made-up answers. 1 from a door that
+/// acts means "refused". `dark` is whether the system was when EDM opened.
+pub layer Lib.Live(move home: str, dark: bool): Lib needs { std.sys.Fs, std.sys.Random, std.sys.Clock, std.sys.Stdio, std.sys.Process, http.Client, std.tasks.Tasks } {
+    let kept: std.sync.Mutex<Kept> = std.sync.Mutex.new(Kept {})
+    let turn: std.sync.Semaphore = std.sync.Semaphore.new(1u64)
+    let ends: std.sync.WaitFlag = std.sync.WaitFlag.new()
+    fn work() { work_on(home, kept, turn, ends) }
+    fn finish() { ends.notify_all() }
+    fn open() -> i32 {
+        match try read_settings(home) {
+            .Ok(text) => kept.with { mut k => k.settings = text.clone(); k.said_at = .None; k.due_all(); k.sound = true }
+            .Err(_) => {}
+        }
+        let list = read_list(home)
+        if !list.problem.is_empty() { std.sys.Stdio.eprintln(list.problem) }
+        let launches = flag_of(kept.with { mut k => k.settings.clone() }, "start_queue_on_launch", false)
+        let gone = Vec.new<u64>()
+        for i in 0..list.rows.len() {
+            list.rows[i] = at_rest(list.rows[i]) ?? continue
+            if launches && row_word(list.rows[i], "queue") == edm.core.queue.MAIN_QUEUE && row_state(list.rows[i]) == "paused" { list.rows[i] = acted(list.rows[i], 2u32) ?? continue }
+            let path = row_word(list.rows[i], "path")
+            if row_state(list.rows[i]) == "completed" && !path.is_empty() && !(std.sys.Fs.exists(path) ?? true) { gone.push(row_id(list.rows[i]) ?? continue) }
+        }
+        let used: Option<str> = try std.sys.Fs.read_text("$home/quota")
+        if used is .Some(text) { kept.with { mut k => k.used.restore(text); k.used_kept = text.clone() } }
+        let next = 1u64
+        for row in list.rows { next = std.num.max(next, (row_id(row) ?? 0u64) + 1u64) }
+        kept.with { mut k => k.rows = list.rows.clone(); k.missing = gone.clone(); k.listed = list.problem.is_empty(); k.next = next; k.due_all() }
+        0
+    }
+    fn close() {
+        let stood = kept.with { mut k => k.stood } ?? return
+        // The place is a comfort: one that cannot be kept is let go.
+        let _done: Option<()> = try keep_frame(home, stood)
+    }
+    fn rows(mut out: [u8]) -> i64 {
+        let now = std.time.wall_ns().to_u64() / 1000000000u64
+        let said = kept.with { mut k =>
+            // Made again each minute too: a row says how long its file has left.
+            let minute_changed = k.said_at != Option.Some(now / 60u64)
+            if minute_changed || k.any_due() {
+                if minute_changed {
+                    // All rows are due when the minute changes.
+                    k.due_all()
+                    k.said_at = .Some(now / 60u64)
+                }
+                let waiting_rows = waiting(k)
+                let order = Vec.new<u64>()
+                let sort = sorted_by(k.settings.clone())
+                for i in 0..waiting_rows.len() { order.push(if sort is .None { waiting_rows.len() - 1u64 - i } else { i }) }
+                if sort is .Some(column) {
+                    let up = flag_of(k.settings.clone(), "sort_ascending", true)
+                    order.sort_by({ (a: u64, b: u64) -> std.Ordering => if up { compared(column, waiting_rows[a], waiting_rows[b]) } else { compared(column, waiting_rows[b], waiting_rows[a]) } })
+                }
+                let own = own_categories(k.settings.clone())
+                let text = ""
+                for i in order {
+                    let id = row_id(waiting_rows[i]) ?? 0u64
+                    if (k.lines.get(id) ?? Line {}).due {
+                        k.lines.insert(id, Line { text: row_line(waiting_rows[i], own.clone(), now, k.missing.contains(id)), due: false })
+                    }
+                    if !text.is_empty() { text.push("\n") }
+                    text.push((k.lines.get(id) ?? Line {}).text.clone())
+                }
+                k.said = text.clone()
+                k.turn += 1u64
+            }
+            k.said.clone()
+        }
+        put(mut out, said)
+    }
+    fn rows_turn() -> u64 {
+        let now = std.time.wall_ns().to_u64() / 1000000000u64
+        kept.with { mut k =>
+            // Made again each minute too: a row says how long its file has left.
+            let minute_changed = k.said_at != Option.Some(now / 60u64)
+            if minute_changed || k.any_due() {
+                if minute_changed {
+                    k.due_all()
+                    k.said_at = .Some(now / 60u64)
+                }
+                // Recompute only due rows (same logic as rows door).
+                let waiting_rows = waiting(k)
+                let order = Vec.new<u64>()
+                let sort = sorted_by(k.settings.clone())
+                for i in 0..waiting_rows.len() { order.push(if sort is .None { waiting_rows.len() - 1u64 - i } else { i }) }
+                if sort is .Some(column) {
+                    let up = flag_of(k.settings.clone(), "sort_ascending", true)
+                    order.sort_by({ (a: u64, b: u64) -> std.Ordering => if up { compared(column, waiting_rows[a], waiting_rows[b]) } else { compared(column, waiting_rows[b], waiting_rows[a]) } })
+                }
+                let own = own_categories(k.settings.clone())
+                let text = ""
+                for i in order {
+                    let id = row_id(waiting_rows[i]) ?? 0u64
+                    if (k.lines.get(id) ?? Line {}).due {
+                        k.lines.insert(id, Line { text: row_line(waiting_rows[i], own.clone(), now, k.missing.contains(id)), due: false })
+                    }
+                    if !text.is_empty() { text.push("\n") }
+                    text.push((k.lines.get(id) ?? Line {}).text.clone())
+                }
+                k.said = text.clone()
+                k.turn += 1u64
+            }
+            k.turn
+        }
+    }
+    fn status(mut out: [u8]) -> i64 { put(mut out, kept.with { mut k => status_line(k.settings, going_said(k.rows), dark) }) }
+    fn inspect(id: u64, mut out: [u8]) -> i64 {
+        let text = kept.with { mut k => k.inspect.get(id) ?? "" }
+        put(mut out, text)
+    }
+    fn places(mut out: [u8]) -> i64 {
+        let said = kept.with { mut k =>
+            if k.turn != k.places_turn { k.places_cache = places_said(k.rows, k.settings); k.places_turn = k.turn }
+            k.places_cache.clone()
+        }
+        put(mut out, said)
+    }
+    fn places_turn() -> u64 { kept.with { mut k => k.places_turn } }
+    fn frame_read(screens: Vec<Display>, mut out: [f32]) -> i32 {
+        let left = read_frame(home) ?? return 0
+        let (x, y) = opens_where(left, screens) ?? return 0
+        if out.len() < 4u64 { return 0 }
+        out[0] = x
+        out[1] = y
+        out[2] = left.w
+        out[3] = left.h
+        2
+    }
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32, screens: Vec<Display>) {
+        let now = stands_where(x, y, w, h, screens) ?? return
+        kept.with { mut k => k.stood = .Some(now) }
+    }
+    fn clipboard_link(mut out: [u8]) -> i64 { put(mut out, plain(link_in(mac("/usr/bin/pbpaste", Vec.new<str>()) ?? ""))) }
+    fn to_copy(mut out: [u8]) -> i64 {
+        let text = kept.with { mut k => k.copy.clone() }
+        let needed = put(mut out, text)
+        if needed.to_u64() <= out.len() { kept.with { mut k => k.copy = "" } }
+        needed
+    }
+    fn queue_run(name: [u8], start: u32) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
+        let now = queue_ran(kept.with { mut k => k.rows.clone() }, std.text.from_utf8_lossy(name), start == 1u32) ?? return 1
+        if keep_rows(home, kept, now ?? return 1) { 0 } else { 1 }
+    }
+    fn add(text: [u8]) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
+        let made = rows_for(std.text.from_utf8_slice(text) ?? return 1, kept.with { mut k => k.next }) ?? return 1
+        if made.is_empty() { return 1 }
+        let all = kept.with { mut k => k.rows.clone() }
+        for row in made { all.push(row.clone()) }
+        if !keep_rows(home, kept, all) { return 1 }
+        kept.with { mut k => { k.next += made.len(); k.turn += 1u64 } }
+        0
+    }
+    fn act(id: u64, what: u32) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
+        let all = kept.with { mut k => k.rows.clone() }
+        let at = place_of(all, id) ?? return 1
+        match what {
+            1u32 | 2u32 | 3u32 => {
+                let now = acted(all[at], what) ?? return 1
+                if now.encode() == all[at].encode() { return 0 }
+                all[at] = now
+                if keep_rows(home, kept, all) { 0 } else { 1 }
+            }
+            5u32 => if removed(home, kept, [all[at].clone()].to_vec()) { 0 } else { 1 }
+            6u32 | 8u32 => if opened(row_word(all[at], "path"), what == 8u32).is_empty() { 0 } else { 1 }
+            7u32 => { kept.with { mut k => k.save = .None }; 0 }
+            _ => 1
+        }
+    }
+    fn run(what: u32, value: u32) -> i32 {
+        match with_run(kept.with { mut k => k.settings.clone() }, what, value) {
+            .Some(wanted) => if keep_settings(home, kept, wanted) { 0 } else { 1 }
+            .None => 1
+        }
+    }
+    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64 {
+        let now = std.time.wall_ns().to_u64() / 1000000000u64
+        let said = kept.with { mut k => match place_of(k.rows, id) { .Some(i) => properties_said(waiting(k)[i], k.settings, now, k.missing.contains(id)), .None => "" } }
+        if said.is_empty() { return 0 }
+        let save = kept.with { mut k => k.save.clone() }
+        if save is .Some((of, went)) { if of == id { said.push("$went\n") } }
+        let needed = put(mut out, said)
+        // Said once: how it went is gone when it fitted.
+        if needed.to_u64() <= out.len() { kept.with { mut k => k.save = .None } }
+        needed
+    }
+    fn keep_properties(id: u64, text: [u8]) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
+        let all = kept.with { mut k => k.rows.clone() }
+        let at = place_of(all, id) ?? return 1
+        let went = match properties_kept(all[at], std.text.from_utf8_slice(text) ?? return 1) ?? return 1 {
+            .Ok((now, words)) => {
+                all[at] = now
+                if keep_changed(home, kept, all) { "kept\t${plain(words)}" } else { "refused\tEDM could not save this." }
+            }
+            .Err(why) => "refused\t${plain(why)}"
+        }
+        kept.with { mut k => k.save = .Some((id, went.clone())) }
+        0
+    }
+    fn settings_read(mut out: [u8]) -> i64 { let (text, rows) = kept.with { mut k => (k.settings.clone(), k.rows.clone()) }; put(mut out, "${settings_lines(text)}${general_lines(text)}${place_lines(text, home)}${count_lines(text, rows)}${adv_lines(text)}${proxy_lines(text)}${signin_lines(text)}${connector_lines(home)}") }
+    fn settings_write(text: [u8]) -> i32 {
+        let wanted = with_lines(kept.with { mut k => k.settings.clone() }, std.text.from_utf8_lossy(text)) ?? return 1
+        if keep_settings(home, kept, wanted) { 0 } else { 1 }
+    }
+    fn override(name: [u8], value: u64) -> i32 {
+        let key = std.text.from_utf8_lossy(name)
+        let text = kept.with { mut k => k.settings.clone() }
+        let new_text = edm.engine.with_member(text, key, std.json.Value.from_u64(value)) ?? return 1
+        kept.with { mut k => k.settings = new_text; k.said_at = .None; k.due_all() }
+        0
+    }
+    fn hours_read(mut out: [u8]) -> i64 { put(mut out, hours_lines(kept.with { mut k => k.settings.clone() }, today())) }
+    fn hours_write(text: [u8], mut out: [u8]) -> i64 {
+        let not_kept = "EDM could not save this."
+        let sent = std.text.from_utf8_lossy(text)
+        let now = kept.with { mut k => k.settings.clone() }
+        let wanted: Option<Result<str, str>> = if sent.starts_with("folder\t") { try with_places(now, home, sent) } else { try with_hours(now, sent) }
+        match wanted ?? Result.Err(not_kept.clone()) {
+            .Ok(wanted) => if keep_settings(home, kept, wanted) { 0 } else { put(mut out, not_kept) }
+            .Err(why) => put(mut out, plain(why))
+        }
+    }
+    fn row_menu(ids: [u8], mut out: [u8]) -> i64 {
+        let named = std.text.from_utf8_lossy(ids)
+        put(mut out, kept.with { mut k => menu_said(rows_named(k.rows, named), k.rows, k.missing) })
+    }
+    fn row_run(id: u64, text: [u8]) -> i32 {
+        turn.acquire(1u64)
+        defer turn.release(1u64)
+        let order = std.text.from_utf8_slice(text) ?? return 1
+        let all = kept.with { mut k => k.rows.clone() }
+        let chosen = rows_named(all, given(order, "rows") ?? "$id")
+        let command = given(order, "command") ?? ""
+        let times = command == "delete-after"
+        if chosen.is_empty() || (!times && !applies(command, chosen, all, kept.with { mut k => k.missing.clone() })) { return 1 }
+        // What to ask about the rows the hours hold; the others chosen with them go on meanwhile.
+        let outside_ask = ""
+        if command == "file.download_now" {
+            let ask = given(order, "go") != Option.Some("1")
+            let held = Vec.new<std.json.Value>()
+            for r in chosen { if row_state(r) == "paused" && row_flag(r, "paused_by_schedule") { held.push(r.clone()) } }
+            if ask && !held.is_empty() {
+                let at = moment()
+                let why = kept.with { mut k => held_because(k.settings, k.used.spent(at.ms), at) }
+                outside_ask = "ask\n${outside_asked(held, why)}"
+                if held.len() == chosen.len() { kept.with { mut k => k.answers.push("$id\t$command\t$outside_ask") }; return 0 }
+            } else if !ask {
+                for r in held { let one = row_id(r) ?? continue; let i = place_of(all, one) ?? continue; all[i] = acted(all[i], 2u32) ?? return 1 }
+                if !keep_rows(home, kept, all) { return 1 }
+                kept.with { mut k => for r in held { k.outside.push(row_id(r) ?? 0) }; k.look = true; k.answers.push("$id\t$command\tdone\t") }
+                return 0
+            }
+        }
+        let went = if command == "file.move_rename" { move_ran(home, kept, chosen, order) } else if command == "file.remove" || command == "file.delete_file" { remove_ran(home, kept, chosen, command, order) } else if mac_ran(kept, chosen, command, order) is .Some(said) { said } else {
+            match (ordered(command, chosen, all, order) ?? return 1) ?? return 1 {
+                .Done { rows, words } => {
+                    if !keep_changed(home, kept, rows) { return 1 }
+                    if command == "file.redownload" { drop_parts(home, kept.with { mut k => k.settings.clone() }, chosen) }
+                    "done\t${plain(words)}"
+                }
+                .Ask { lines } => "ask\n$lines"
+                .Refused { why } => "refused\t${plain(why)}"
+            }
+        }
+        let answer = if outside_ask.is_empty() { went } else { outside_ask }
+        if !times { kept.with { mut k => k.answers.push("$id\t$command\t$answer") } }
+        0
+    }
+    fn row_answer(mut out: [u8]) -> i64 {
+        let first = kept.with { mut k => if k.answers.is_empty() { "" } else { k.answers[0].clone() } }
+        if first.is_empty() { return 0 }
+        let needed = put(mut out, first)
+        if needed.to_u64() <= out.len() { kept.with { mut k => k.answers = k.answers[1u64..].to_vec() } }
+        needed
+    }
+    fn words(mut out: [u8]) -> i64 { 0 }
+}

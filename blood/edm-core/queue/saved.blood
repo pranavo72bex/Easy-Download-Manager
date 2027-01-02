@@ -1,0 +1,70 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The format number each JSON object EDM saves carries: `"format": N`.
+//! The pure rules from `crates/edm-core/src/saved.rs`. Format numbers are
+//! read from JSON in Blood; file I/O stays with the effects layer.
+
+namespace edm.core.saved
+
+/// Whether the bytes hold a JSON object, by the first character that is not
+/// ASCII whitespace.
+pub fn is_object(json: [u8]) -> bool {
+    for i in 0..json.len() {
+        let b = json[i]
+        if !is_space(b) {
+            return b == 123
+        }
+    }
+    false
+}
+
+/// Whether `b` is an ASCII space character.
+priv fn is_space(b: u8) -> bool {
+    b == 32 || b == 9 || b == 10 || b == 12 || b == 13
+}
+
+/// Reads a bare list or the `rows` array of an older saved object.
+/// Keep rows as JSON so the caller can validate what it understands without losing other fields.
+pub fn rows_from_slice(json: [u8]) -> Option<std.json.Value> {
+    let saved = std.json.Value.parse_bytes(json) ?? return .None
+    if saved.is_array() { return .Some(move saved) }
+    if saved is .Object { keys, values } {
+        let at: Option<u64> = .None
+        for i in 0..keys.len() {
+            if keys[i] != "rows" { continue }
+            if at is .Some(_) { return .None }
+            at = .Some(i)
+        }
+        let index = at ?? return .None
+        if values[index].is_array() { return .Some(values[index].clone()) }
+    }
+    .None
+}
+
+/// The format number a saved file says it is in: 0 where it says none (a file
+/// from before the numbers, a bare list, or not JSON).
+pub fn format_of(json: [u8]) -> u32 {
+    if !is_object(json) {
+        return 0u32
+    }
+    // Decode the entire object first, as the Rust deserializer does. This also
+    // handles escaped keys and rejects malformed text after the format field.
+    let parsed = std.json.Value.parse_bytes(json) ?? return 0u32
+    if parsed is .Object { keys, values } {
+        let seen = false
+        let format = 0u32
+        for i in 0..keys.len() {
+            if keys[i] != "format" { continue }
+            if seen { return 0u32 }
+            seen = true
+            let n = values[i].as_u64() ?? return 0u32
+            if n > 4294967295u64 { return 0u32 }
+            format = n.to_u32()
+        }
+        return format
+    }
+    0u32
+}

@@ -1,0 +1,38 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.reply_prop_tests
+
+test "an app can do what it names and nothing else" {
+    verify.property(seed: 1, trials: 400) { mut t =>
+        let names = ["renews", "menus", "says", "é", ""]
+        let features = Vec.new<str>()
+        let has: [bool; 5] = [false; 5]
+        for _ in 0..t.pick(4u64) { let ix = t.pick(names.len()); has[ix] = true; features.push(names[ix].clone()) }
+        let version: Option<u64> = if t.pick(4u64) == 0u64 { .None } else { .Some(t.pick(5u64)) }
+        let renews = t.pick(2u64) == 0u64
+        let hello = edm.core.reply.Hello { engine_version: "0.1", protocol: version, renews, features }
+        let right = edm.core.reply.takes_renewals(hello) == (renews || has[0]) && edm.core.reply.protocol(hello) == (version ?? 1u64) && edm.core.reply.judges_pages(hello) == ((version ?? 1u64) >= 2u64)
+        for ix in 0..names.len() { if edm.core.reply.has(hello, names[ix]) != has[ix] { right = false } }
+        right
+    }
+}
+
+test "any text at all is carried as it is" {
+    verify.property(seed: 2, trials: 100) { mut t =>
+        let letters = ["a", " ", "\t", "\"", "é", "€"]
+        let text = ""
+        for _ in 0..t.pick(20) { text.push(letters[t.pick(letters.len())]) }
+        let failed = match edm.core.reply.failed(text, text) {
+            .Failed { id, failure: .Some(why), notice: .None } => id == text && why.message == text
+            _ => false
+        }
+        let started = match edm.core.reply.started(text, true) {
+            .Started { id, shown, notice: .None } => id == text && shown
+            _ => false
+        }
+        failed && started
+    }
+}

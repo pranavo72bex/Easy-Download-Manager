@@ -134,3 +134,11 @@ fn no_title_keeps_url_name() {
     );
     assert_eq!(name, "3f2a9c1e7b8d4a6f.mp4");
 }
+
+#[test]
+fn a_long_title_is_cut_between_letters() {
+    // Byte 120 falls inside a letter of three bytes: this panicked.
+    let title = format!("a{}", "日".repeat(60));
+    let name = title_name(&title, "mp4").unwrap();
+    assert_eq!(name, format!("a{}.mp4", "日".repeat(39)));
+}

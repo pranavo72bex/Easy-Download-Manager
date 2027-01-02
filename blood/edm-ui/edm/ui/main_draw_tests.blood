@@ -1,0 +1,58 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The table draws only the shown rows on screen.
+
+namespace edm.ui.main_draw_tests
+
+/// The node drawn at `path`: the keys from the window down, with a space between.
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root").child("window")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn on(mut s: edm.ui.State, move msg: edm.ui.Msg, move cmds: ui.Cmds<edm.ui.Msg>) -> ui.Cmds<edm.ui.Msg> {
+    edm.ui.on(mut s, move msg, mut cmds)
+    cmds
+}
+
+priv fn thirty() -> edm.ui.State {
+    let s = edm.ui.State {}
+    let rows = Vec.new<edm.ui.Entry>()
+    for id in 1u64..31u64 { rows.push(edm.ui.Entry { id, name: "file-${id}.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }) }
+    s.take_rows(rows)
+    s
+}
+
+test "the table draws only the rows on screen" {
+    let s = thirty()
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(at("body content rows slot-1")) is .Some(_)
+    assert scene.rect_of(at("body content rows slot-30")) is .None
+    scene.input_with(mut s, ui.Input.Key { key: .End, mods: ui.Mods {} }, edm.ui.draw, on)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert s.chosen == [30u64]
+    assert scene.rect_of(at("body content rows slot-30")) is .Some(_)
+    assert scene.rect_of(at("body content rows slot-1")) is .None
+}
+
+test "a place and the search box narrow the rows the table draws" {
+    let s = thirty()
+    s.selected_place = edm.ui.FINISHED
+    s.search = "file-2"
+    s.reshow()
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(at("body content rows slot-1")) is .None
+    assert scene.rect_of(at("body content rows slot-2")) is .Some(_)
+    assert scene.rect_of(at("body content rows slot-3")) is .None
+    assert scene.rect_of(at("body content rows slot-20")) is .Some(_)
+}

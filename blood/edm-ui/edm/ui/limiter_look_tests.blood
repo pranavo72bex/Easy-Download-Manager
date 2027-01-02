@@ -1,0 +1,103 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.ui.limiter_look_tests
+
+priv fn at(path: str) -> ui.Id {
+    let id = ui.Id.root().child("root")
+    for key in path.split(" ") { id = id.child(key) }
+    id
+}
+
+priv fn near(got: f32, want: f32) -> bool {
+    got - want <= 1.0 && want - got <= 1.0
+}
+
+/// The Speed limiter as a card over EDM's 1280 by 720 window, as
+/// `docs/behaviour-baseline/layout/macos/speed-limiter.txt` and
+/// `crates/edm-gpui/src/dialogs/limiter.rs` lay it out. A set edge or size is held to 1 point.
+test "speed limiter stands as in GPUI's layout, 1280 by 720" {
+    let s = edm.ui.State {}
+    s.sheet = .Some(edm.ui.Sheet.Limiter)
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 1280.0, 720.0)
+    scene.prefer(.Instant)
+    for _ in 0..3 { let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw) }
+    // The card: 560 wide, 362 high, centred over the whole window.
+    let .Some(card) = scene.rect_of(at("sheet-dim sheet-card")) else { assert false; return }
+    assert near(card.x, 360.0) && near(card.y, 179.0) && near(card.w, 560.0) && near(card.h, 362.0)
+    // Its head and title, and the hairline under it.
+    let .Some(head) = scene.rect_of(at("sheet-dim sheet-card sheet-head")) else { assert false; return }
+    assert near(head.y, 179.0) && near(head.h, 48.0)
+    let .Some(title) = scene.rect_of(at("sheet-dim sheet-card sheet-head sheet-title")) else { assert false; return }
+    assert near(title.x, 380.0)
+    let .Some(line) = scene.rect_of(at("sheet-dim sheet-card sheet-line")) else { assert false; return }
+    assert near(line.y, 227.0) && near(line.h, 1.0)
+    // The form: labels right against their 260-wide column, fields 90 wide at 648.
+    let .Some(body) = scene.rect_of(at("sheet-dim sheet-card limiter-body")) else { assert false; return }
+    assert near(body.x, 360.0) && near(body.y, 228.0) && near(body.w, 560.0)
+    for ix in 0..3u64 {
+        let key = "sheet-dim sheet-card limiter-body limit-$ix"
+        let .Some(row) = scene.rect_of(at(key)) else { assert false; return }
+        assert near(row.x, 380.0) && near(row.y, 248.0 + ix.to_f32() * 32.0) && near(row.h, 24.0)
+        let .Some(name) = scene.rect_of(at("$key name")) else { assert false; return }
+        assert near(name.x, 380.0) && near(name.x + name.w, 640.0)
+        let .Some(box) = scene.rect_of(at("$key box")) else { assert false; return }
+        assert near(box.x, 648.0) && near(box.y, 248.0 + ix.to_f32() * 32.0) && near(box.w, 90.0) && near(box.h, 24.0)
+    }
+    // The slower-hours switch, its rows, and the speed in those hours.
+    let .Some(slow) = scene.rect_of(at("sheet-dim sheet-card limiter-body slow")) else { assert false; return }
+    assert near(slow.y, 344.0) && near(slow.h, 24.0)
+    let .Some(track) = scene.rect_of(at("sheet-dim sheet-card limiter-body slow switch")) else { assert false; return }
+    assert near(track.x, 648.0) && near(track.y, 347.0) && near(track.w, 32.0) && near(track.h, 18.0)
+    let .Some(slow_words) = scene.rect_of(at("sheet-dim sheet-card limiter-body slow words")) else { assert false; return }
+    assert near(slow_words.x, 686.0)
+    for (key, top) in [("slow-from", 376.0f32), ("slow-to", 408.0f32)] {
+        let path = "sheet-dim sheet-card limiter-body"
+        let .Some(row) = scene.rect_of(at("$path $key")) else { assert false; return }
+        assert near(row.x, 380.0) && near(row.y, top) && near(row.h, 24.0)
+        let .Some(name) = scene.rect_of(at("$path $key name")) else { assert false; return }
+        assert near(name.x, 380.0) && near(name.x + name.w, 644.0)
+        let .Some(hour) = scene.rect_of(at("$path $key hour")) else { assert false; return }
+        assert near(hour.x, 648.0) && near(hour.y, top) && near(hour.w, 100.0) && near(hour.h, 24.0)
+        let .Some(colon) = scene.rect_of(at("$path $key colon")) else { assert false; return }
+        assert near(colon.x, 752.0) && near(colon.w, 8.0)
+        let .Some(minute) = scene.rect_of(at("$path $key minute")) else { assert false; return }
+        assert near(minute.x, 764.0) && near(minute.y, top) && near(minute.w, 100.0) && near(minute.h, 24.0)
+    }
+    let .Some(last) = scene.rect_of(at("sheet-dim sheet-card limiter-body limit-3")) else { assert false; return }
+    assert near(last.y, 440.0) && near(last.h, 24.0)
+    let .Some(last_box) = scene.rect_of(at("sheet-dim sheet-card limiter-body limit-3 box")) else { assert false; return }
+    assert near(last_box.x, 648.0) && near(last_box.y, 440.0) && near(last_box.w, 90.0) && near(last_box.h, 24.0)
+    // The foot: help at the left, Cancel and Save at the right.
+    let .Some(foot) = scene.rect_of(at("sheet-dim sheet-card limiter-foot")) else { assert false; return }
+    assert near(foot.y, 485.0) && near(foot.h, 56.0)
+    let .Some(help) = scene.rect_of(at("sheet-dim sheet-card limiter-foot help")) else { assert false; return }
+    assert near(help.x, 380.0) && near(help.y, 507.0) && near(help.w, 24.0) && near(help.h, 24.0)
+    let .Some(cancel) = scene.rect_of(at("sheet-dim sheet-card limiter-foot limiter-cancel")) else { assert false; return }
+    assert near(cancel.x, 728.0) && near(cancel.y, 507.0) && near(cancel.w, 80.0) && near(cancel.h, 24.0)
+    let .Some(save) = scene.rect_of(at("sheet-dim sheet-card limiter-foot limiter-save")) else { assert false; return }
+    assert near(save.x, 820.0) && near(save.y, 507.0) && near(save.w, 80.0) && near(save.h, 24.0)
+    // Nothing is drawn outside the card.
+    for path in [
+        "sheet-dim sheet-card sheet-head", "sheet-dim sheet-card sheet-head sheet-title",
+        "sheet-dim sheet-card sheet-head sheet-close", "sheet-dim sheet-card sheet-line",
+        "sheet-dim sheet-card limiter-body", "sheet-dim sheet-card limiter-body limit-0",
+        "sheet-dim sheet-card limiter-body limit-0 name", "sheet-dim sheet-card limiter-body limit-0 box",
+        "sheet-dim sheet-card limiter-body limit-1", "sheet-dim sheet-card limiter-body limit-2",
+        "sheet-dim sheet-card limiter-body slow", "sheet-dim sheet-card limiter-body slow switch",
+        "sheet-dim sheet-card limiter-body slow words", "sheet-dim sheet-card limiter-body slow-from",
+        "sheet-dim sheet-card limiter-body slow-from name", "sheet-dim sheet-card limiter-body slow-from hour",
+        "sheet-dim sheet-card limiter-body slow-from colon", "sheet-dim sheet-card limiter-body slow-from minute",
+        "sheet-dim sheet-card limiter-body slow-to", "sheet-dim sheet-card limiter-body limit-3",
+        "sheet-dim sheet-card limiter-body limit-3 box", "sheet-dim sheet-card limiter-foot",
+        "sheet-dim sheet-card limiter-foot help", "sheet-dim sheet-card limiter-foot limiter-cancel",
+        "sheet-dim sheet-card limiter-foot limiter-save"
+    ] {
+        let .Some(r) = scene.rect_of(at(path)) else { assert false; return }
+        assert r.x >= card.x - 0.01 && r.y >= card.y - 0.01
+        assert r.x + r.w <= card.x + card.w + 0.01 && r.y + r.h <= card.y + card.h + 0.01
+    }
+}

@@ -1,0 +1,44 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.checksum_prop_tests
+
+test "any text is a digest or refused" {
+    verify.property(seed: 5, trials: 400) { mut t =>
+        let letters = ["0", "9", ":", ".", ",", " ", "+", "é", "x", "g", "Z"]
+        let text = ""
+        for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+        let answer = edm.core.checksum.parse(text)
+        match answer {
+            .None => true
+            .Some(cs) => is_all_hex(cs.expected)
+        }
+    }
+}
+
+test "any text at all is read or refused" (seed: u64, mut t: std.Tape) {
+    let letters = ["0", "9", ":", ".", ",", " ", "+", "é", "x", "g", "Z"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let answer = edm.core.checksum.parse(text)
+    assert match answer {
+        .None => true
+        .Some(cs) => is_all_hex(cs.expected)
+    }
+}
+
+priv fn is_all_hex(s: str) -> bool {
+    let ok = true
+    let i = 0u64
+    while i < s.len() {
+        let b = s.byte(i)
+        if b >= 48 && b <= 57 { }
+        else if b >= 65 && b <= 70 { }
+        else if b >= 97 && b <= 102 { }
+        else { ok = false }
+        i = i + 1
+    }
+    ok
+}

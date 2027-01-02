@@ -1,0 +1,127 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Sizes, speeds, times and names as the list shows them.
+//! Pure rules ported from `crates/edm-desktop-base/src/view/format.rs` and
+//! `crates/edm-shell/src/app/names.rs`, in English.
+
+namespace edm.core.format
+
+/// A kilobyte as this computer's file manager counts one: 1,024 on Windows.
+pub fn kb() -> u64 { if std.os.target_os() == 2u8 { 1024u64 } else { 1000u64 } }
+
+/// "512 B", "1.5 KB", "3.00 GB".
+// shortcut: the decimal mark is always ".", until the languages are in (roadmap 2.7).
+pub fn bytes(n: u64) -> str {
+    let k = kb()
+    if n < k { return "$n B" }
+    let units = [("KB", 1u64), ("MB", 1u64), ("GB", 2u64), ("TB", 2u64)]
+    let value = n.to_f64() / k.to_f64()
+    let at = 0u64
+    while at < 3u64 {
+        let scale = if units[at].1 == 1u64 { 10.0f64 } else { 100.0f64 }
+        // The unit is chosen once rounded: "1.0 MB", not "1024.0 KB".
+        if (value * scale).round() / scale < k.to_f64() { break }
+        value = value / k.to_f64()
+        at += 1u64
+    }
+    "${std.text.fmt_f64_fixed_ties_even(value, units[at].1)} ${units[at].0}"
+}
+
+pub fn rate(per_second: f64) -> str {
+    "${bytes(if per_second > 0.0 { per_second.to_u64() } else { 0u64 })}/s"
+}
+
+/// Time left or gone, of `secs` whole seconds and `nanos` more; empty for none at all.
+pub fn span(secs: u64, nanos: u64) -> str {
+    let (d, h, m) = (secs / 86400u64, secs % 86400u64 / 3600u64, secs % 3600u64 / 60u64)
+    if secs == 0u64 { return if nanos == 0u64 { "" } else { "<1s" } }
+    if d > 0u64 { return "${d}d ${h}h" }
+    if h > 0u64 { return "${h}h ${m}m" }
+    if m >= 10u64 { return "${m}m" }
+    if m > 0u64 { "${m}m ${secs % 60u64}s" } else { "${secs}s" }
+}
+
+priv fn digit(b: u8) -> bool { b >= 48u8 && b <= 57u8 }
+
+/// The digits of `s` from `at`, without the zeros before them, and where they end.
+priv fn number_at(s: str, at: u64) -> (str, u64) {
+    let from = at
+    while from < s.len() && s.byte(from) == 48u8 { from += 1u64 }
+    let end = from
+    while end < s.len() && digit(s.byte(end)) { end += 1u64 }
+    (s[from..end].clone(), end)
+}
+
+/// How two names stand as a person sorts them: "part 2" before "part 10", whatever their case.
+pub fn natural(a: str, b: str) -> std.Ordering {
+    let x = std.text.lower(a)
+    let y = std.text.lower(b)
+    let (i, j) = (0u64, 0u64)
+    while i < x.len() && j < y.len() {
+        let (c, d) = (x.byte(i), y.byte(j))
+        if digit(c) && digit(d) {
+            let (p, after_p) = number_at(x, i)
+            let (q, after_q) = number_at(y, j)
+            if p.len() != q.len() { return if p.len() < q.len() { .Less } else { .Greater } }
+            if p != q { return if p < q { .Less } else { .Greater } }
+            i = after_p
+            j = after_q
+        } else {
+            if c != d { return if c < d { .Less } else { .Greater } }
+            i += 1u64
+            j += 1u64
+        }
+    }
+    if i < x.len() { return .Greater }
+    if j < y.len() { return .Less }
+    if a == b { .Equal } else if a < b { .Less } else { .Greater }
+}
+
+/// Whether this is a magnet link or the address of a .torrent file.
+pub fn is_torrent(url: str) -> bool {
+    let lower = std.text.ascii_lower_str(edm.core.space.trim(url))
+    lower.starts_with("magnet:") || lower.split("?")[0].split("#")[0].ends_with(".torrent")
+}
+
+/// What to call a download before its server has named it.
+pub fn provisional(url: str) -> str {
+    if std.text.ascii_lower_str(url).starts_with("magnet:") {
+        let asked = url.split("#")[0].split("?")
+        if asked.len() > 1u64 {
+            for pair in asked[1].split("&") {
+                if pair.starts_with("dn=") {
+                    let name = pair[3..].clone()
+                    return edm.core.text.percent_decoded(name.replace("+", " "))
+                }
+            }
+        }
+        return "Magnet link"
+    }
+    let host = edm.core.category.host_of(url)
+    if host.is_empty() { return url.clone() }
+    while host.starts_with("www.") { host = host[4..].clone() }
+    let whole = url.split("#")[0].clone()
+    let path = whole.split("?")[0].clone()
+    let query = if path.len() < whole.len() { whole[path.len() + 1u64..].clone() } else { "" }
+    // The path starts at the first slash after "://".
+    let rest = path[(path.find("://") ?? 0u64) + 3u64..].clone()
+    let from = rest.find("/") ?? rest.len()
+    let path = if from < rest.len() { rest[from + 1u64..].clone() } else { "" }
+    let parts = path.split("/")
+    let last = edm.core.text.percent_decoded(parts[parts.len() - 1u64])
+    if last.is_empty() { return host }
+    if query.is_empty() || last.contains(".") { return last }
+    // A script's page is shown by its short address: "youtube.com/watch?v=…".
+    let shown = "$host/$path?$query"
+    let short = ""
+    let kept = 0u64
+    for c in shown.chars() {
+        if kept == 60u64 { return "$short…" }
+        std.text.push_char(mut short, std.text.Char(c))
+        kept += 1u64
+    }
+    short
+}

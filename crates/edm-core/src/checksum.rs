@@ -82,6 +82,14 @@ impl Checksum {
     /// release page offers, and refusing them would mean asking people to
     /// name an algorithm they can already see the length of.
     pub fn parse(text: &str) -> Option<Checksum> {
+        #[cfg(feature = "blood")]
+        return crate::blood::checksum(text);
+        #[cfg(not(feature = "blood"))]
+        Self::parse_in_rust(text)
+    }
+
+    #[cfg_attr(feature = "blood", allow(dead_code))]
+    pub(crate) fn parse_in_rust(text: &str) -> Option<Checksum> {
         let text = text.trim();
         let (name, digest) = match text.split_once([':', '=']) {
             Some((name, digest)) => (Some(name.trim().to_ascii_lowercase()), digest.trim()),
@@ -276,6 +284,14 @@ pub(crate) fn from_headers(headers: &reqwest::header::HeaderMap, whole: bool) ->
 /// SHA-1, `md5`) and its value in base64; `None` for a hash EDM does not know or a value that is
 /// not that hash's length.
 fn header_digest(name: &str, value: &str) -> Option<Checksum> {
+    #[cfg(feature = "blood")]
+    return crate::blood::header_digest(name, value);
+    #[cfg(not(feature = "blood"))]
+    header_digest_in_rust(name, value)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn header_digest_in_rust(name: &str, value: &str) -> Option<Checksum> {
     use base64::Engine as _;
     let algorithm = match name.trim().to_ascii_lowercase().as_str() {
         "sha-512" => Algorithm::Sha512,

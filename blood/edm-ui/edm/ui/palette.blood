@@ -1,0 +1,95 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The colours of the macOS window, dark and light, as in `docs/screenshot-dark.png`
+//! and `docs/screenshot.png` (Rust: `crates/edm-gpui/src/window/theme.rs`).
+
+namespace edm.ui.palette
+
+pub struct Palette {
+    /// The title bar, toolbar, rail and status bar.
+    pub bar: ui.Color
+    /// The list and dialogs.
+    pub body: ui.Color
+    pub line: ui.Color
+    pub text: ui.Color
+    pub muted: ui.Color
+    /// A button's picture where the button does nothing now.
+    pub off: ui.Color
+    pub off_line: ui.Color
+    pub field: ui.Color
+    /// Every other row.
+    pub alternate: ui.Color
+    pub chosen: ui.Color
+    pub chosen_place: ui.Color
+    pub accent: ui.Color
+    pub action: ui.Color
+    pub on_action: ui.Color
+    pub failed: ui.Color
+    pub complete: ui.Color
+    pub hover: ui.Color
+    /// Behind a phone card's picture.
+    pub tile: ui.Color
+}
+
+/// A slice's blocks and their outline, the same in both themes.
+pub const SLICE: u32 = 0xee7d31u32
+pub const SLICE_LINE: u32 = 0xe0622au32
+pub const SLICE_FAILED: u32 = 0xd97706u32
+
+priv fn hex(rgb: u32) -> ui.Color { ui.Color.from_rgb(rgb, 1.0) }
+
+pub fn of(light: bool) -> Palette {
+    if light {
+        return Palette {
+            bar: hex(0xfbfbfau32), body: hex(0xffffffu32), line: hex(0xe8e7e4u32)
+            text: hex(0x18181bu32), muted: hex(0x52525au32), off: hex(0xa0a0a1u32), off_line: hex(0xf3f3f1u32)
+            field: hex(0xfafaf9u32), alternate: hex(0xfafaf9u32), chosen: hex(0xeff5fcu32), chosen_place: hex(0xebf1f7u32)
+            accent: hex(0x3469beu32), action: hex(0x18181bu32), on_action: hex(0xffffffu32)
+            failed: hex(0xaa2e26u32), complete: hex(0x3c7e44u32), hover: hex(0xf0f0eeu32), tile: hex(0xebf1f7u32)
+        }
+    }
+    Palette {
+        bar: hex(0x121214u32), body: hex(0x161618u32), line: hex(0x27272au32)
+        text: hex(0xededecu32), muted: hex(0x8a8a92u32), off: hex(0x6a6a6au32), off_line: hex(0x1a1a1du32)
+        field: hex(0x1b1b1eu32), alternate: hex(0x1b1b1eu32), chosen: hex(0x191e27u32), chosen_place: hex(0x151b23u32)
+        accent: hex(0x7ba6f7u32), action: hex(0x3662e3u32), on_action: hex(0xffffffu32)
+        failed: hex(0xe28a88u32), complete: hex(0x8ee4bau32), hover: hex(0x232327u32), tile: hex(0x232b3au32)
+    }
+}
+
+priv fn channel(rgb: u32, at: u32, end: f32, part: f32) -> u8 {
+    let from = ((rgb >> at) & 255u32).to_f32()
+    (from + (end - from) * part + 0.5).to_u8()
+}
+
+/// `rgb` moved this part of the way to white or to black.
+priv fn toward(rgb: u32, end: f32, part: f32) -> ui.Color {
+    ui.Color.srgb(channel(rgb, 16u32, end, part), channel(rgb, 8u32, end, part), channel(rgb, 0u32, end, part), 1.0)
+}
+
+priv fn luminance(c: ui.Color) -> f32 { 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b }
+
+pub fn contrast(a: ui.Color, b: ui.Color) -> f32 {
+    let (x, y) = (luminance(a), luminance(b))
+    (std.num.max(x, y) + 0.05) / (std.num.min(x, y) + 0.05)
+}
+
+/// The palette with a chosen accent, by the rule of `tinted` in the Rust window's `theme/tint.rs`:
+/// words take its first shade that reads at 4.5 to 1 on the window, buttons the first their
+/// words read on, and where none does EDM's own stays.
+pub fn tinted(light: bool, rgb: u32) -> Palette {
+    let p = of(light)
+    let accent: Option<ui.Color> = .None
+    let action: Option<ui.Color> = .None
+    for part in (if light { [0.0f32, 0.13f32, 0.31f32, 0.5f32] } else { [0.0f32, 0.25f32, 0.465f32, 0.66f32] }) {
+        let shade = toward(rgb, if light { 0.0 } else { 255.0 }, part)
+        if accent is .None && contrast(shade, p.bar) >= 4.5 && contrast(shade, p.body) >= 4.5 { accent = .Some(shade) }
+        if action is .None && contrast(shade, p.on_action) >= 4.5 { action = .Some(shade) }
+    }
+    p.accent = accent ?? p.accent
+    p.action = action ?? p.action
+    p
+}

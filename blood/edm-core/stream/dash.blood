@@ -1,0 +1,616 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! DASH manifest rules: pieces, tracks, plans, codec fit, period grouping,
+//! time cutting and live windows. The pure rules from
+//! `crates/edm-core/src/dash.rs`, `dash/codecs.rs`, `dash/periods.rs` and
+//! `dash/pieces.rs`. Reading XML, joining addresses and fetching stay with the
+//! effects layer.
+
+namespace edm.core.dash
+
+/// Most pieces a track may list.
+pub const MOST_PIECES: u64 = 200_000
+
+/// Whether a track carries picture or sound.
+@derive(Copy, Eq, Show)
+pub enum Medium {
+    /// A picture track.
+    Video
+    /// A sound track.
+    Audio
+}
+
+/// An AES-128 key and the vector one piece is scrambled with.
+@derive(Eq, Show)
+pub struct Lock {
+    /// The AES-128 key, 16 bytes.
+    pub key: Vec<u8>
+    /// The initialisation vector, 16 bytes.
+    pub iv: Vec<u8>
+    /// SAMPLE-AES: the samples inside the piece are scrambled.
+    pub sample: bool
+}
+
+/// One request: an address, and the bytes of it where it is part of a file.
+@derive(Eq, Show)
+pub struct Piece {
+    /// The address to fetch.
+    pub url: str
+    /// First and last byte, inclusive.
+    pub range: Option<(u64, u64)>
+    /// The key and vector the bytes are scrambled with.
+    pub lock: Option<Lock>
+    /// How long it plays, in milliseconds; 0 for an initialisation piece.
+    pub millis: u64
+}
+
+/// Where a later period begins in a track joined from several periods.
+@derive(Eq, Show)
+pub struct Seam {
+    /// The index in `pieces` of the period's first piece.
+    pub at: u64
+    /// The period's own initialisation piece.
+    pub init: Piece
+}
+
+/// Where the first boxes and the index of a one-file track are.
+@derive(Copy, Eq, Show)
+pub struct Indexed {
+    /// The bytes of the file's first boxes, first and last, inclusive.
+    pub init: Option<(u64, u64)>
+    /// The bytes of the file's index, first and last, inclusive.
+    pub index: Option<(u64, u64)>
+}
+
+/// One quality of one medium, as the pieces to fetch in order.
+@derive(Eq, Show)
+pub struct Track {
+    /// Whether the track is picture or sound.
+    pub medium: Medium
+    /// The id the manifest gave the track.
+    pub id: str
+    /// Bits per second the manifest says the track needs.
+    pub bandwidth: u64
+    /// The picture's shorter side; 0 for sound.
+    pub height: u32
+    /// WebM rather than MP4.
+    pub webm: bool
+    /// The pieces to fetch, in playing order.
+    pub pieces: Vec<Piece>
+    /// Set where the track is one file with its own index.
+    pub indexed: Option<Indexed>
+    /// Where each later period begins; empty for one period.
+    pub seams: Vec<Seam>
+}
+
+/// A subtitle track a manifest lists as WebVTT.
+@derive(Eq, Show)
+pub struct Text {
+    /// Its language, or `und` where it names none.
+    pub language: str
+    /// The file's address, or the one its pieces are named from.
+    pub url: str
+    /// What to fetch, in order.
+    pub pieces: Vec<Piece>
+}
+
+/// What to fetch for a wanted quality.
+@derive(Eq, Show)
+pub struct Plan {
+    /// The picture track to fetch, where the quality has one.
+    pub video: Option<Track>
+    /// The sound track to fetch, where it is listed apart.
+    pub audio: Option<Track>
+    /// Whether a taller copy-protected picture was listed and passed over.
+    pub protected_above: bool
+    /// How many of the manifest's periods are not in the plan.
+    pub left_out: u64
+    /// The WebVTT subtitles the manifest lists.
+    pub texts: Vec<Text>
+}
+
+/// Which of the files EDM writes a track can go into.
+@derive(Copy, Eq, Show)
+pub struct Fits {
+    pub mp4: bool
+    pub matroska: bool
+}
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// The byte index of the first `needle` in `s`, if any.
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// The positive floor of `x`, where `x` is finite and not huge.
+priv fn floor_pos(x: f64) -> f64 {
+    // Past u64 every f64 is already whole, and the cast would cap it.
+    if x < 1.8e19 { x.to_u64().to_f64() } else { x }
+}
+
+/// The plan's signature: it changes when what would be fetched changes.
+pub fn Plan.signature(this: Plan) -> str {
+    let video = "-"
+    match this.video {
+        .Some(t) => {
+            video = "${t.id}:${t.bandwidth}:${t.pieces.len()}"
+        }
+        .None => {}
+    }
+    let audio = "-"
+    match this.audio {
+        .Some(t) => {
+            audio = "${t.id}:${t.bandwidth}:${t.pieces.len()}"
+        }
+        .None => {}
+    }
+    "dash ${video} ${audio}"
+}
+
+/// How long `pieces` play together, in milliseconds.
+pub fn playing_time(pieces: Vec<Piece>) -> u64 {
+    let all = 0u64
+    for piece in pieces {
+        all = all.saturating_add(piece.millis)
+    }
+    all
+}
+
+/// One part of an ISO 8601 duration (`PT1H2M3.5S`): date or time.
+priv fn iso_part(text: str, date: bool) -> Option<f64> {
+    let total = 0.0f64
+    let number = ""
+    for c in text.chars() {
+        if (c >= 48 && c <= 57) || c == 46 {
+            std.text.push_char(mut number, std.text.Char(c))
+        } else {
+            let n = std.num.parse_f64(number) catch {
+                std.Malformed { .. } => return Option.None,
+            }
+            number = ""
+            if date {
+                if c == 68 {
+                    total = total + n * 86400.0
+                } else if c == 87 {
+                    total = total + n * 604800.0
+                } else {
+                    return Option.None
+                }
+            } else {
+                if c == 72 {
+                    total = total + n * 3600.0
+                } else if c == 77 {
+                    total = total + n * 60.0
+                } else if c == 83 {
+                    total = total + n
+                } else {
+                    return Option.None
+                }
+            }
+        }
+    }
+    Option.Some(total)
+}
+
+/// `PT1H2M3.5S` in seconds.
+pub fn iso_seconds(text: str) -> Option<f64> {
+    let t = edm.core.space.trim(text)
+    if !t.starts_with("P") {
+        return Option.None
+    }
+    let rest = t[1..].clone()
+    let date = rest.clone()
+    let time = ""
+    match find_byte(rest, 84) {
+        .Some(at) => {
+            date = rest[0..at].clone()
+            time = rest[at + 1..].clone()
+        }
+        .None => {}
+    }
+    let a = iso_part(date, true) ?? return Option.None
+    let b = iso_part(time, false) ?? return Option.None
+    Option.Some(a + b)
+}
+
+/// `$Number%05d$`-style substitution. `$$` is a dollar sign. Unknown
+/// identifiers make the template unreadable.
+pub fn fill(template: str, id: str, bandwidth: u64, number: u64, time: u64) -> Option<str> {
+    let out = ""
+    let parts = template.split("$")
+    if parts.len() == 0 {
+        return Option.None
+    }
+    out.push(parts[0].clone())
+    let i = 1u64
+    while i < parts.len() {
+        if i + 1 >= parts.len() {
+            return Option.None
+        }
+        let ident = parts[i].clone()
+        let after = parts[i + 1].clone()
+        if ident.len() == 0 {
+            out.push("$")
+        } else {
+            let name = ident.clone()
+            let width = 0u64
+            match find_byte(ident, 37) {
+                .Some(pct) => {
+                    name = ident[0..pct].clone()
+                    let f = ident[pct + 1..].clone()
+                    if !f.starts_with("0") || f.len() < 2 || !f.ends_with("d") {
+                        return Option.None
+                    }
+                    let digits = f[1..f.len() - 1].clone()
+                    let parsed = std.num.parse_u64(digits) catch {
+                        std.Malformed { .. } => return Option.None,
+                        std.Overflow { .. } => return Option.None,
+                    }
+                    width = std.num.min(parsed, 32)
+                }
+                .None => {}
+            }
+            if name == "RepresentationID" {
+                out.push(id)
+                out.push(after)
+                i = i + 2
+                continue
+            }
+            let value = 0u64
+            if name == "Number" {
+                value = number
+            } else if name == "Bandwidth" {
+                value = bandwidth
+            } else if name == "Time" {
+                value = time
+            } else {
+                return Option.None
+            }
+            let text = "${value}"
+            let pad = if text.len() < width {
+                width - text.len()
+            } else {
+                0
+            }
+            for _ in 0..pad {
+                out.push("0")
+            }
+            out.push(text)
+        }
+        out.push(after)
+        i = i + 2
+    }
+    Option.Some(out)
+}
+
+/// A manifest's byte range, both ends inclusive.
+pub fn byte_range(text: str) -> Option<(u64, u64)> {
+    let t = edm.core.space.trim(text)
+    let dash = find_byte(t, 45) ?? return Option.None
+    if dash + 1 >= t.len() {
+        return Option.None
+    }
+    let a_text = t[0..dash].clone()
+    let b_text = t[dash + 1..].clone()
+    // A second dash means the range is not two numbers.
+    if find_byte(b_text, 45).is_some() {
+        return Option.None
+    }
+    let a = std.num.parse_u64(edm.core.space.trim(a_text)) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    let b = std.num.parse_u64(edm.core.space.trim(b_text)) catch {
+        std.Malformed { .. } => return Option.None,
+        std.Overflow { .. } => return Option.None,
+    }
+    if a <= b && b < std.u64.MAX {
+        Option.Some((a, b))
+    } else {
+        Option.None
+    }
+}
+
+/// What a track whose `codecs` the manifest names fits, in a WebM or an MP4.
+pub fn fits(codecs: str, webm: bool) -> Fits {
+    let all = Fits { mp4: true, matroska: true }
+    for raw in codecs.split(",") {
+        let codec = edm.core.space.trim(raw)
+        if codec.len() > 0 {
+            let one = fits_one(codec, webm)
+            all = Fits { mp4: all.mp4 && one.mp4, matroska: all.matroska && one.matroska }
+        }
+    }
+    all
+}
+
+/// One codec as RFC 6381 names it.
+fn fits_one(codec: str, webm: bool) -> Fits {
+    let named = ascii_lower(codec)
+    let kind = named.clone()
+    let rest = ""
+    match find_byte(named, 46) {
+        .Some(dot) => {
+            kind = named[0..dot].clone()
+            rest = named[dot + 1..].clone()
+        }
+        .None => {}
+    }
+    if webm {
+        let mp4 = kind == "vp9" || kind == "vp09" || kind == "av1" || kind == "av01" || kind == "opus"
+        return Fits { mp4: mp4, matroska: true }
+    }
+    let matroska = if kind == "avc1" || kind == "avc3" || kind == "hvc1" || kind == "hev1" || kind == "av01" || kind == "vp09" || kind == "vp08" || kind == "mp3" || kind == "ac-3" || kind == "ec-3" || kind == "opus" {
+        true
+    } else if kind == "mp4a" {
+        let object = rest.clone()
+        match find_byte(rest, 46) {
+            .Some(dot) => {
+                object = rest[0..dot].clone()
+            }
+            .None => {}
+        }
+        object == "" || object == "40" || object == "66" || object == "67" || object == "68" || object == "69" || object == "6b"
+    } else {
+        false
+    }
+    Fits { mp4: true, matroska: matroska }
+}
+
+/// Whether EDM joins a picture and a sound into the file `container` asks for.
+pub fn joins(video: Option<Fits>, audio: Option<Fits>, container: Option<str>) -> bool {
+    let mp4 = true
+    let matroska = true
+    match video {
+        .Some(f) => {
+            mp4 = mp4 && f.mp4
+            matroska = matroska && f.matroska
+        }
+        .None => {}
+    }
+    match audio {
+        .Some(f) => {
+            mp4 = mp4 && f.mp4
+            matroska = matroska && f.matroska
+        }
+        .None => {}
+    }
+    match (video, container) {
+        (.None, _) => mp4
+        (.Some(v), .Some(c)) => {
+            let _ = v
+            if c == "mkv" {
+                matroska
+            } else {
+                mp4 || matroska
+            }
+        }
+        (.Some(v), .None) => {
+            let _ = v
+            mp4 || matroska
+        }
+    }
+}
+
+/// The numbered pieces of a live period that have been made whole: the first
+/// index and how many, kept to the server's depth (three where it says none).
+pub fn live_window(elapsed: f64, piece: f64, depth: Option<f64>) -> (u64, u64) {
+    let ok_elapsed = elapsed > 0.0 && elapsed - elapsed == 0.0
+    let ok_piece = piece > 0.0 && piece - piece == 0.0
+    if !ok_elapsed || !ok_piece {
+        return (0, 0)
+    }
+    let made = floor_pos(elapsed / piece)
+    let kept = match depth {
+        .Some(d) => {
+            if d > 0.0 && d - d == 0.0 {
+                std.num.max(floor_pos(d / piece), 1.0)
+            } else {
+                3.0
+            }
+        }
+        .None => 3.0
+    }
+    let first = std.num.max(made - kept, 0.0)
+    let count = std.num.min(made - first, MOST_PIECES.to_f64())
+    (first.to_u64(), count.to_u64())
+}
+
+/// One group of alike keys while counting.
+priv struct Group {
+    key: Option<str>
+    members: Vec<u64>
+    total: f64
+}
+
+/// The heaviest group of alike items, as indices in order. The earliest
+/// group wins among equals. Empty where there are no items.
+pub fn heaviest(keys: Vec<Option<Option<str>>>, weights: Vec<f64>) -> Vec<u64> {
+    let groups: Vec<Group> = Vec.new<Group>()
+    for i in 0..keys.len() {
+        let any = keys[i].is_some()
+        if any {
+            let weight = if i < weights.len() { weights[i] } else { 0.0 }
+            let found: Option<u64> = Option.None
+            let joinable = Option<str>.None
+            match keys[i].clone() {
+                .Some(inner) => {
+                    match inner {
+                        .Some(k) => {
+                            joinable = Option.Some(k.clone())
+                            let g = 0u64
+                            while g < groups.len() {
+                                if !found.is_some() {
+                                    match groups[g].key.clone() {
+                                        .Some(known) => {
+                                            if known == k {
+                                                found = Option.Some(g)
+                                            }
+                                        }
+                                        .None => {}
+                                    }
+                                }
+                                g = g + 1
+                            }
+                        }
+                        .None => {}
+                    }
+                }
+                .None => {}
+            }
+            match found {
+                .Some(at) => {
+                    let old_members = groups[at].members.clone()
+                    old_members.push(i)
+                    let old_key = groups[at].key.clone()
+                    let old_total = groups[at].total
+                    groups[at] = Group {
+                        key: old_key
+                        members: old_members
+                        total: old_total + weight
+                    }
+                }
+                .None => {
+                    let members: Vec<u64> = Vec.new<u64>()
+                    members.push(i)
+                    groups.push(Group { key: joinable, members: members, total: weight })
+                }
+            }
+        }
+    }
+    let best: Vec<u64> = Vec.new<u64>()
+    let have = false
+    let most = 0.0f64
+    for g in 0..groups.len() {
+        let total = groups[g].total
+        if !have || total > most {
+            have = true
+            most = total
+            best.clear()
+            let members = groups[g].members.clone()
+            for m in 0..members.len() {
+                best.push(members[m])
+            }
+        }
+    }
+    best
+}
+
+/// A copy of `track` with new pieces and seams.
+priv fn track_with(track: Track, pieces: Vec<Piece>, seams: Vec<Seam>) -> Track {
+    Track {
+        medium: track.medium
+        id: track.id.clone()
+        bandwidth: track.bandwidth
+        height: track.height
+        webm: track.webm
+        pieces: pieces.clone()
+        indexed: track.indexed
+        seams: seams.clone()
+    }
+}
+
+/// The part of a track that plays within `from`..`to` seconds.
+pub fn cut(track: Track, from: f64, to: f64) -> Option<(Track, f64, f64)> {
+    let pieces: Vec<Piece> = Vec.new<Piece>()
+    let at = 0.0f64
+    let starts = 0.0f64
+    let ends = 0.0f64
+    let any = false
+    let held: Option<Piece> = Option.None
+    for i in 0..track.pieces.len() {
+        let piece = track.pieces[i].clone()
+        if piece.millis == 0 {
+            if any {
+                held = Option.Some(piece)
+            } else {
+                pieces.push(piece)
+            }
+            continue
+        }
+        let end = at + piece.millis.to_f64() / 1000.0
+        if at < to && end > from {
+            if !any {
+                starts = at
+                any = true
+            }
+            ends = end
+            match held.clone() {
+                .Some(init) => {
+                    pieces.push(init)
+                    held = Option.None
+                }
+                .None => {}
+            }
+            pieces.push(piece)
+        }
+        at = end
+    }
+    if !any {
+        return Option.None
+    }
+    let out = track_with(track, pieces, Vec.new<Seam>())
+    Option.Some((out, starts, ends))
+}
+
+/// A track joined from several periods, cut to the periods `keep` names.
+pub fn keep_periods(track: Track, keep: Vec<u64>) -> Option<Track> {
+    if track.pieces.len() == 0 || keep.len() == 0 {
+        return Option.None
+    }
+    let inits: Vec<Piece> = Vec.new<Piece>()
+    inits.push(track.pieces[0].clone())
+    for i in 0..track.seams.len() {
+        inits.push(track.seams[i].init.clone())
+    }
+    let starts: Vec<u64> = Vec.new<u64>()
+    starts.push(1u64)
+    for i in 0..track.seams.len() {
+        starts.push(track.seams[i].at)
+    }
+    let first = keep[0]
+    if first >= inits.len() || first >= starts.len() {
+        return Option.None
+    }
+    let pieces: Vec<Piece> = Vec.new<Piece>()
+    let seams: Vec<Seam> = Vec.new<Seam>()
+    pieces.push(inits[first].clone())
+    for idx in 0..keep.len() {
+        let k = keep[idx]
+        if k >= inits.len() || k >= starts.len() {
+            return Option.None
+        }
+        if k != first {
+            seams.push(Seam { at: pieces.len(), init: inits[k].clone() })
+        }
+        let start = starts[k]
+        let end = if k + 1 < starts.len() { starts[k + 1] } else { track.pieces.len() }
+        if start > end || end > track.pieces.len() {
+            return Option.None
+        }
+        for p in start..end {
+            pieces.push(track.pieces[p].clone())
+        }
+    }
+    Option.Some(track_with(track, pieces, seams))
+}

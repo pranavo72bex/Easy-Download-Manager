@@ -1,0 +1,50 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.plan_record_prop_tests
+
+test "covers_once never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let ranges: Vec<(u64, u64)> = Vec.new<(u64, u64)>()
+        for _ in 0..t.pick(5) {
+            let start = t.uint_span(0, 1_000)
+            let end = t.uint_span(start, 1_000)
+            ranges.push((start, end))
+        }
+        let size = if t.pick(2) == 1 { Option.Some(t.uint_span(1, 1_000)) } else { Option.None<u64> }
+        let _ = edm.core.plan_record.covers_once(ranges, size)
+        true
+    }
+}
+
+test "Recorded.segments never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let ranges: Vec<(u64, u64)> = Vec.new<(u64, u64)>()
+        for _ in 0..t.pick(5) {
+            let start = t.uint_span(0, 1_000)
+            let end = t.uint_span(start, 1_000)
+            ranges.push((start, end))
+        }
+        let r = edm.core.plan_record.Recorded { size: Option.None, resumable: t.pick(2) == 1, ranges, validator: Option.None }
+        let _ = edm.core.plan_record.Recorded.segments(r)
+        true
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 3, trials: 100) { mut t =>
+        let ranges: Vec<(u64, u64)> = Vec.new<(u64, u64)>()
+        for _ in 0..t.pick(3) {
+            let start = t.uint_span(0, 1_000)
+            let end = t.uint_span(start, 1_000)
+            ranges.push((start, end))
+        }
+        let size = if t.pick(2) == 1 { Option.Some(t.uint_span(1, 1_000)) } else { Option.None<u64> }
+        let _ = edm.core.plan_record.covers_once(ranges.clone(), size)
+        let r = edm.core.plan_record.Recorded { size, resumable: t.pick(2) == 1, ranges, validator: Option.None }
+        let _ = edm.core.plan_record.Recorded.segments(r)
+        true
+    }
+}

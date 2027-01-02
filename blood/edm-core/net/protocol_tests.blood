@@ -1,0 +1,22 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for protocol rules, ported from `crates/edm-protocol/src/lib.rs`.
+
+namespace edm.core.protocol_tests
+
+test "time_left none deadline" {
+    assert edm.core.protocol.time_left(0u64, Option.None) == Option.Some(16000u64)
+}
+
+test "time_left too late" {
+    assert edm.core.protocol.time_left(100000u64, Option.Some(100u64)) == Option.None
+}
+
+test "page_instead_of_file html served" {
+    assert edm.core.protocol.page_instead_of_file("", "https://example.com/report.pdf", "text/html")
+    assert !edm.core.protocol.page_instead_of_file("", "https://example.com/page.html", "text/html")
+    assert edm.core.protocol.page_instead_of_file("application/pdf", "https://example.com/report.pdf", "text/html")
+}

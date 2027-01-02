@@ -1,0 +1,43 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.engine.text_size_tests
+
+priv fn said(written: str) -> std.json.Value { std.json.Value.parse(written) ?? .Null }
+
+test "the text size is one of its stops kept and stepped" {
+    assert edm.engine.TEXT_SIZE.stops == [0.6, 0.8, 1.0, 1.2, 1.5, 2.0]
+    assert edm.engine.TEXT_SIZE.default == 1.0
+    let cases: [(str, f32); 12] = [
+        ("0.6", 0.6),
+        ("0.85", 0.8),
+        ("1.1", 1.0),
+        ("9", 2.0),
+        ("1.6", 1.5),
+        ("0.01", 0.6),
+        ("-2", 0.6),
+        ("80", 0.8),
+        ("\"Small\"", 0.8),
+        ("\"medium\"", 1.0),
+        ("\"Large\"", 1.2),
+        ("\"60%\"", 0.6),
+    ]
+    for (written, held) in cases {
+        assert edm.engine.TEXT_SIZE.read(said(written)) == .Some(held)
+    }
+    for odd in ["\"big\"", "null", "[1]"] {
+        assert edm.engine.TEXT_SIZE.read(said(odd)) == .None
+    }
+    assert edm.engine.TEXT_SIZE.stepped(1.0, true) == 1.2
+    assert edm.engine.TEXT_SIZE.stepped(1.2, true) == 1.5
+    assert edm.engine.TEXT_SIZE.stepped(2.0, true) == 2.0
+    assert edm.engine.TEXT_SIZE.stepped(1.0, false) == 0.8
+    assert edm.engine.TEXT_SIZE.stepped(0.8, false) == 0.6
+    assert edm.engine.TEXT_SIZE.stepped(0.6, false) == 0.6
+    assert edm.engine.TEXT_SIZE.stepped(0.85, true) == 1.0
+    assert edm.engine.TEXT_SIZE.percent(0.6) == 60u64
+    assert edm.engine.TEXT_SIZE.percent(1.2) == 120u64
+    assert edm.engine.TEXT_SIZE.index(1.0) == 2u64
+}

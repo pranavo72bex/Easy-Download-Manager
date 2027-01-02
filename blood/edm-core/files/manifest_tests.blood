@@ -1,0 +1,54 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.manifest_tests
+
+test "a plain relative path stays inside" {
+    let v = std.bytes.of_str("a/b/c.txt")
+    assert edm.core.manifest.is_inside(v) == true
+}
+
+test "an empty or absolute path does not stay inside" {
+    let empty: Vec<u8> = Vec.new<u8>()
+    assert edm.core.manifest.is_inside(empty) == false
+    let abs = std.bytes.of_str("/a")
+    assert edm.core.manifest.is_inside(abs) == false
+}
+
+test "a dot or dotdot part does not stay inside" {
+    let dot = std.bytes.of_str("a/./b")
+    assert edm.core.manifest.is_inside(dot) == false
+    let dotdot = std.bytes.of_str("a/../b")
+    assert edm.core.manifest.is_inside(dotdot) == false
+}
+
+test "backslash or colon is refused" {
+    let bs = std.bytes.of_str("a\\b")
+    assert edm.core.manifest.is_inside(bs) == false
+    let col = std.bytes.of_str("a:b")
+    assert edm.core.manifest.is_inside(col) == false
+}
+
+test "a good id is accepted" {
+    let v = std.bytes.of_str("my.site")
+    assert edm.core.manifest.is_id(v) == true
+}
+
+test "an id without a dot is refused" {
+    let v = std.bytes.of_str("mysite")
+    assert edm.core.manifest.is_id(v) == false
+}
+
+test "an id of the wrong length is refused" {
+    let v = std.bytes.of_str("ab")
+    assert edm.core.manifest.is_id(v) == false
+}
+
+test "an id with a leading or trailing dot is refused" {
+    let a = std.bytes.of_str(".site")
+    assert edm.core.manifest.is_id(a) == false
+    let b = std.bytes.of_str("site.")
+    assert edm.core.manifest.is_id(b) == false
+}

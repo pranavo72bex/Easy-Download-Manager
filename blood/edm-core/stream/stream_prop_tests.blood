@@ -1,0 +1,29 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.stream_prop_tests
+
+test "an apple mime type is HLS whatever the url" {
+    assert edm.core.stream.kind_of("not-a-playlist", Option.Some("application/vnd.apple.mpegurl")) == Option.Some(edm.core.stream.Kind.Hls)
+}
+
+test "any playlist line is read or refused" (seed: u64, mut t: std.Tape) {
+    let letters = ["#", "E", "X", "T", "-", "M", "3", "U", "8", ":", "/", " ", "é", "\n"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.stream.is_live(text)
+    let _ = edm.core.stream.target_duration(text)
+    let k = edm.core.stream.kind_of(text.clone(), Option.Some(text))
+    assert match k { .Some(_) => true, .None => true }
+}
+
+test "any text at all is handled" (seed: u64, mut t: std.Tape) {
+    let letters = ["a", "b", "c", "d", "e", "f", "g", "h", "i", "j", "k", "l", "m", "n", "o", "p", "q", "r", "s", "t", "u", "v", "w", "x", "y", "z", "0", "1", "2", "3", "4", "5", "6", "7", "8", "9", ".", "/", " ", ":", "*", "?", "\"", "<", ">", "|", "é", "\n"]
+    let text = ""
+    for _ in 0..t.pick(40) { text.push(letters[t.pick(letters.len())]) }
+    let _ = edm.core.stream.is_live(text)
+    let _ = edm.core.stream.target_duration(text)
+    assert true
+}

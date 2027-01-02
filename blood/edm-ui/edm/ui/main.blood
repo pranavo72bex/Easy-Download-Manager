@@ -1,0 +1,713 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! EDM's main window in Blood, drawn with `pkg/ui` to match the pictures in `docs/`:
+//! `screenshot-dark.png`, `screenshot.png`, `addurl-dark.png` and, below
+//! `NARROW_BELOW`, `phone.png`. All it knows comes through `Lib`, `doors.blood`.
+
+namespace edm.ui
+
+pub service Lib {
+    fn open() -> i32
+    fn close()
+    fn rows(mut out: [u8]) -> i64
+    fn status(mut out: [u8]) -> i64
+    fn places(mut out: [u8]) -> i64
+    fn frame_read(screens: Vec<edm.engine.Display>, mut out: [f32]) -> i32
+    fn frame_stands(x: f32, y: f32, w: f32, h: f32, screens: Vec<edm.engine.Display>)
+    /// Runs the downloads, in a task of its own, until `finish` is called.
+    fn work()
+    fn finish()
+    fn clipboard_link(mut out: [u8]) -> i64
+    /// The text an item of the row menu copies, given once.
+    fn to_copy(mut out: [u8]) -> i64
+    fn queue_run(name: [u8], start: u32) -> i32
+    fn add(text: [u8]) -> i32
+    fn act(id: u64, what: u32) -> i32
+    fn run(what: u32, value: u32) -> i32
+    fn properties(id: u64, against: [u8], mut out: [u8]) -> i64
+    fn keep_properties(id: u64, text: [u8]) -> i32
+    fn settings_read(mut out: [u8]) -> i64
+    fn settings_write(text: [u8]) -> i32
+    fn hours_read(mut out: [u8]) -> i64
+    fn hours_write(text: [u8], mut out: [u8]) -> i64
+    fn row_menu(ids: [u8], mut out: [u8]) -> i64
+    fn row_run(id: u64, text: [u8]) -> i32
+    fn row_answer(mut out: [u8]) -> i64
+    fn words(mut out: [u8]) -> i64
+}
+
+@derive(Copy, Eq) pub enum Win { Main, Sheet { which: Sheet } }
+
+pub enum Msg {
+    Tick
+    PickPlace { ix: u64 }
+    SearchChanged { text: str }
+    PickDownload { id: u64 }
+    /// A row pressed with Command (Control elsewhere): added to the choice or taken out.
+    PickAlso { id: u64 }
+    /// A row pressed with Shift: every row up to it.
+    PickTo { id: u64 }
+    ChooseAll
+    /// A key moved the choice; `page` rows fit in the list.
+    StepRows { step: Step, view: f32, row: f32, extend: bool }
+    ScrollRows { by: f32, view: f32, row: f32 }
+    /// A row's own button: pause, resume or try again.
+    RowAction { id: u64 }
+    /// A column's header pressed: the engine sorts up, then down, then not at all.
+    SortBy { column: u64 }
+    Resume
+    Pause
+    Delete
+    HideNotice
+    RetryAll
+    PlusOne
+    OpenAdd
+    CloseAdd
+    AddressChanged { text: str }
+    ToggleSignIn
+    AddDownload
+    OpenSheet { sheet: Sheet }
+    CloseSheet
+    /// Close one sheet when each is a window of its own.
+    CloseSheetIn { which: Sheet }
+    /// The person shut a window with its close button.
+    WindowClosed { which: Sheet }
+    /// The person shut the main window: EDM ends.
+    CloseMain
+    /// Give the keyboard to Properties' first field in its own window.
+    DoFocus
+    OpenPick { pick: Pick }
+    /// A box pressed in a sheet window lists its choices there.
+    OpenPickIn { pick: Pick, which: Sheet }
+    ClosePick
+    Choose { ix: u64 }
+    Flip { which: Switch }
+    PickAccent { ix: u64 }
+    /// A stop of the text size's slider: an index into `TEXT_SIZE.stops`.
+    PickTextSize { ix: u64 }
+    RestorePrefs
+    /// Saves Options › Folders; `done` closes Options once it is saved.
+    SavePlaces { done: bool }
+    /// Options › Downloads: a connection preset (0 is Auto, by the file's size).
+    PickPreset { count: u64 }
+    /// Options › Downloads: adds a queue that starts at 02:00, or deletes one.
+    AddStart
+    DeleteStart { ix: u64 }
+    /// Options › Advanced: adds a site with its own connection limit, or deletes one.
+    AddHostLimit
+    DeleteHostLimit { ix: u64 }
+    AddQueueLimit
+    DeleteQueueLimit { ix: u64 }
+    /// Options › Advanced: adds a site with its own folder, speed and headers, or deletes one.
+    AddSiteRule
+    DeleteSiteRule { ix: u64 }
+    /// Options › Advanced: clears the cookies file or the trusted certificate.
+    ClearCookies
+    ClearRoot
+    AddCategory
+    DeleteCategory { ix: u64 }
+    /// Options › Sign-ins: adds a sign-in, or deletes one.
+    AddSignIn
+    DeleteSignIn { ix: u64 }
+    ToggleConnector { ix: u64 }
+    /// What double-clicking a download does, in the settings' own word.
+    PickDouble { word: str }
+    FlipDay { d: u64 }
+    SetOnce { once: bool }
+    SetAfter { ix: u64 }
+    SaveHours
+    SaveLimits
+    /// Typing in the Scheduler (0 tries, 1 program) or the limiter (2 speed, 3 MB, 4 hours, 5 slow speed).
+    TypeSheet { ix: u64, text: str }
+    /// The Scheduler's Start now and Stop.
+    QueueNow { start: bool }
+    TogglePanel
+    /// The side panel's edge dragged to `w`; let go there with `done`.
+    ResizePanel { w: f32, done: bool }
+    /// A group of the side panel shut or opened: 0 Categories, 1 Queues.
+    ToggleGroup { ix: u64 }
+    StepConnections
+    /// A row pressed twice.
+    OpenRow { id: u64 }
+    /// A box pressed at `at`: its choices open there.
+    OpenPickAt { pick: Pick, at: Place }
+    OpenPickAtIn { pick: Pick, at: Place, which: Sheet }
+    TypeAnswer { ix: u64, text: str }
+    TypePassword { change: ui.FieldChange }
+    /// The eye beside the password: show it as typed, or hide it as dots.
+    ShowPassword
+    /// Typing in the SHA-256 text, which is not changed here.
+    DigestTyped
+    TypeAgainst { text: str }
+    FlipFile { ix: u64 }
+    KeepProperties
+    /// Properties' Open.
+    OpenKept
+    CopyDetails
+    Hint { at: Option<Place> }
+    /// A row's right-click menu opened at `at`.
+    OpenRowMenu { id: u64, at: Place }
+    CloseRowMenu
+    /// An item of the row menu, by its command's own name.
+    /// A greyed menu item.
+    Stay
+    RunItem { command: str }
+    /// Show or hide the times of "Delete file after".
+    ToggleTimes
+    PickTime { ix: str }
+    /// The question a row's item asked: its `ix`th field typed in, a choice, its switch, its buttons.
+    TypeAsk { ix: u64, text: str }
+    PickAsk { name: str }
+    FlipAsk
+    GoAsk
+    CloseAsk
+    /// The add-to-browser bar "Get extension" was pressed.
+    BrowserGet
+    /// The add-to-browser bar "Not now" was pressed.
+    BrowserNot
+    /// The Microsoft Edge button was pressed.
+    BrowserEdge
+    /// The Firefox button was pressed.
+    BrowserFirefox
+    /// The Tasks menu was pressed.
+    OpenTasks
+    /// The File menu was pressed.
+    OpenFile
+    /// The Downloads menu was pressed.
+    OpenDownloads
+    /// The View menu was pressed.
+    OpenView
+    /// The Help menu was pressed.
+    OpenHelp
+    /// The Filter button was pressed.
+    FilterPressed
+    /// The Row menu button was pressed.
+    OpenRowMenuPressed
+    /// The Source code link was pressed.
+    AboutSource
+    /// The Licence link was pressed.
+    AboutLicence
+    /// The Privacy link was pressed.
+    AboutPrivacy
+    /// The Code signing policy link was pressed.
+    AboutSigning
+    /// The Check for updates button was pressed.
+    AboutCheck
+    /// The Undo button was pressed (undos removing finished rows).
+    UndoPressed
+    /// Show this page of Options (0 General … 6 Sign-ins).
+    OptionsPage { ix: u64 }
+    /// Typing in the Options 'Find a setting' box.
+    OptionsSearchChanged { text: str }
+}
+
+/// The add-to-browser bar messages.
+@derive(Copy)
+pub enum AddToBrowserMsg {
+    /// The "Get extension" button was pressed
+    BrowserGet,
+    /// The "Not now" button was pressed
+    BrowserNot,
+    /// The Microsoft Edge button was pressed
+    BrowserEdge,
+    /// The Firefox button was pressed
+    BrowserFirefox,
+}
+
+@derive(Copy, Eq) pub enum Kind { Video, Archive, Audio, Document, Program, Picture, Other }
+
+@derive(Eq) pub enum PendingOrder {
+    Add { text: str }
+    Act { id: u64, what: u32 }
+    /// A command of the window's own, as `edm_window_run` numbers them.
+    Run { what: u32, value: u32 }
+    /// Start or stop a person's own queue; the main and the recheck queue go by `Run`.
+    RunQueue { name: str, start: bool }
+    Keep { id: u64, text: str }
+    /// Write the settings held in memory to the bridge.
+    Settings { text: str }
+    /// Save the Scheduler's or the limiter's answers; the window shuts once they are kept.
+    SaveSheet { which: Sheet, text: str }
+    /// A row menu's item, as `edm_window_row_run` reads it.
+    RunRow { id: u64, text: str }
+}
+
+pub struct Entry {
+    pub id: u64
+    pub name: str
+    pub kind: Kind
+    pub state: edm.core.state.State
+    pub size: str = "—"
+    /// "10% · 1.4 MB/s" while it runs.
+    pub going: str = ""
+    pub time_left: str = ""
+    /// Of 1000.
+    pub done: u64 = 0u64
+    /// Each range's share of 1000 while it runs in two or more.
+    pub slices: Vec<u64> = Vec.new<u64>()
+    /// Its queue's name; empty for one that started straight away.
+    pub queue: str = ""
+    /// The person's own category it is in; empty for none.
+    pub own: str = ""
+    /// Only that category knows its kind, so it is not under Other.
+    pub own_only: bool = false
+    pub torrent: bool = false
+}
+
+pub struct State {
+    light: bool = false
+    selected_place: u64 = 0u64
+    /// The person's own categories and queues, by name, in the side panel's order.
+    categories: Vec<str> = Vec.new<str>()
+    queues: Vec<str> = Vec.new<str>()
+    search: str = ""
+    /// The chosen rows' ids, the row a Shift-choice starts from and the one the keys move from.
+    chosen: Vec<u64> = Vec.new<u64>()
+    pivot: Option<u64> = Option.None
+    cursor: Option<u64> = Option.None
+    downloads: Vec<Entry> = Vec.new<Entry>()
+    /// The rows shown, in the list's order; recomputed when downloads, place or search changes.
+    shown: Vec<u64> = Vec.new<u64>()
+    /// `shown` was worked out for the downloads and the place and search text held now.
+    shown_made: bool = false
+    /// Where each download is in `downloads`, by id; filled by `reshow`.
+    at: Map<u64, u64> = Map.new<u64, u64>()
+    pending: Vec<PendingOrder> = Vec.new<PendingOrder>()
+    /// "1.4 MB/s", all running downloads together.
+    rate: str = ""
+    free: str = ""
+    /// How the downloads go in the engine's own words; empty for made-up rows.
+    going: str = ""
+    connections: u64 = 32u64
+    /// The engine chooses the connections by itself.
+    auto: bool = false
+    /// In KB/s; 0 is none.
+    limit: u64 = 0u64
+    /// The side panel is open in the rail's place.
+    panel: bool = false
+    panel_width: f32 = 208.0
+    /// Show the add-to-browser bar above the list (from the host's browser check).
+    browser_hint: bool = false
+    /// Add URL was just opened: the loop hands it the clipboard's link.
+    link_wanted: bool = false
+    /// How far down the list is scrolled, in points; `scroll_at` keeps it inside the list.
+    scrolled: f32 = 0.0
+    resizing: bool = false
+    /// A bit for each shut group of the side panel.
+    shut: u64 = 0u64
+    notice_hidden: bool = false
+    adding: bool = false
+    address: str = ""
+    sign_in: bool = false
+    sheet: Option<Sheet> = Option.None
+    /// Sheets drawn in windows of their own, in the order opened (main only: `apart`).
+    sheets: Vec<Sheet> = Vec.new<Sheet>()
+    /// Draw sheets in windows of their own; the default keeps them inside the main window.
+    apart: bool = false
+    picking: Option<Pick> = Option.None
+    /// The sheet window the open choices belong to; none is the main window.
+    pick_in: Option<Sheet> = Option.None
+    prefs: Prefs = Prefs {}
+    /// The window's scale: one of `TEXT_SIZE.stops`, 1.0 the default.
+    text_size: f32 = 1.0
+    hours: Hours = Hours {}
+    limits: Limits = Limits {}
+    /// Whether the open Scheduler or limiter shows what is saved yet: until then Save does nothing.
+    hours_loaded: bool = false
+    limits_loaded: bool = false
+    /// Why the last Save was refused.
+    hours_says: str = ""
+    limits_says: str = ""
+    places: edm.engine.Places = edm.engine.Places {}
+    props: Properties = Properties {}
+    /// Properties windows that were set aside, so their typed text is not lost.
+    prop_states: Vec<Properties> = Vec.new<Properties>()
+    /// The box whose choices are open, when it was pressed.
+    anchor: Option<Place> = Option.None
+    /// A row's right-click menu, if open: the row and where it opened.
+    row_menu: Option<(u64, Place)> = Option.None
+    /// The rows that menu acts on.
+    menu_rows: Vec<u64> = Vec.new<u64>()
+    /// The open row menu's lines, as the bridge tells them.
+    row_told: Vec<str> = Vec.new<str>()
+    times_open: bool = false
+    asking: Option<RowAsk> = Option.None
+    /// A question shut before its answer came.
+    ask_dropped: Option<(u64, str)> = Option.None
+    /// What was just done, in the status bar for `said_ticks` more.
+    said: str = ""
+    said_ticks: u64 = 0u64
+    /// What a second press does on a finished row: open, folder or properties.
+    double_click: str = "open"
+    /// The column the list is sorted by, numbered as the engine does, and whether it goes up.
+    sort_by: Option<u64> = Option.None
+    sort_up: bool = false
+    /// The page of Options that is shown now (0 General … 6 Sign-ins).
+    options_page: u64 = 0u64
+    /// The theme's own word: system, light or dark.
+    theme: str = "system"
+    system_dark: bool = true
+    words: Words = Words {}
+    /// The code of the language the engine has in force; `words` is read again when it differs.
+    language: str = ""
+    /// The one just chosen in Options, for the settings; empty leaves them as they are.
+    language_chosen: str = ""
+    /// Where and as large as the main window opens.
+    opens_at: Option<ui.app.Point> = .None
+    opens_size: ui.Size = ui.Size { w: 900.0, h: 600.0 }
+    /// Whether the settings have been read from the bridge for the open Options sheet.
+    settings_loaded: bool = false
+    /// What is typed in the Options 'Find a setting' box.
+    options_search: str = ""
+    /// Options › Browser: Click'n'Load switch.
+    browser_click_n_load: bool = false
+    /// Options › Browser: phone links switch.
+    browser_from_phone: bool = false
+    /// Options › Browser: phone key (shown when from_phone is on).
+    browser_phone_key: str = ""
+    /// Options › Browser: catch enabled.
+    browser_catch_enabled: bool = true
+    /// Options › Browser: video panel.
+    browser_video_panel: bool = true
+    /// Options › Browser: sign-in everywhere.
+    browser_sign_in_everywhere: bool = false
+    browser_types: str = ""
+    browser_min_size_kb: u64 = 0
+    browser_skip: str = ""
+    browser_once: str = ""
+    browser_menu_link: bool = true
+    browser_menu_media: bool = true
+    browser_menu_all_links: bool = true
+    browser_menu_selected_links: bool = true
+    /// Options › Folders: sort into folders by category.
+    folders_categorize: bool = true
+    /// Options › Downloads: more connections while each one is slow.
+    connections_auto: bool = true
+}
+
+/// The workspace's version, as `crates/edm-gpui/Cargo.toml` has it.
+const VERSION: str = "0.10.9"
+
+pub const ALL: u64 = 0u64
+pub const VIDEOS: u64 = 1u64
+pub const ARCHIVES: u64 = 2u64
+pub const UNFINISHED: u64 = 3u64
+pub const FINISHED: u64 = 4u64
+pub const QUEUE: u64 = 5u64
+pub const AUDIO: u64 = 6u64
+pub const DOCUMENTS: u64 = 7u64
+pub const APPS: u64 = 8u64
+pub const PICTURES: u64 = 9u64
+pub const OTHER: u64 = 10u64
+pub const RECHECK: u64 = 11u64
+pub const TORRENTS: u64 = 12u64
+/// A person's own categories are the places from here on, and their own queues from `OWN_QUEUE`.
+pub const CATEGORY: u64 = 1000u64
+pub const OWN_QUEUE: u64 = 1000000u64
+
+const TITLE_BAR: f32 = 38.0
+const TOOLBAR: f32 = 52.0
+const RAIL: f32 = 52.0
+const NOTICE: f32 = 36.0
+/// The side panel's edge, where it is dragged.
+const GRIP: f32 = 4.0
+const ROW: f32 = 54.0
+const STATUS_BAR: f32 = 36.0
+const PILL_PAD: f32 = 7.0
+const TEXT: f32 = 13.0
+const SMALL: f32 = 11.5
+/// The name column at its least, and a row's margins.
+const NAME_AND_GAPS: f32 = 188.0
+/// Between the words of Size and Status; the columns' own widths hold it.
+const STATUS_GAP: f32 = 17.0
+const SLICE_COLUMNS: u64 = 16u64
+
+/// Whether a chosen row that is shown is one of these.
+priv fn State.any_chosen(s: State, want: (Entry) -> bool from { want }) -> bool {
+    for e in s.downloads { if s.is_chosen(e.id) && s.shows(e) && want(e) { return true } }
+    false
+}
+
+pub fn State.can_resume(s: State) -> bool { s.any_chosen() { e => e.state is .Paused | .Failed(_) } }
+pub fn State.can_pause(s: State) -> bool { s.any_chosen() { e => e.state is .Running | .Queued } }
+/// Downloads under way are paused before they are deleted.
+pub fn State.can_delete(s: State) -> bool { s.any_chosen() { _ => true } && !s.can_pause() }
+
+/// "4 downloads · 1 downloading at 1.4 MB/s · 1 queued · 2.73 GB free"
+pub fn State.summary(s: State) -> str {
+    let running = 0u64
+    let queued = 0u64
+    for e in s.downloads {
+        if e.state is .Running { running += 1u64 }
+        if e.state is .Queued { queued += 1u64 }
+    }
+    let n = 0u64
+    for e in s.downloads { if s.shows(e) { n += 1u64 } }
+    let all = s.tn("{} download||{} downloads", n, ["$n"])
+    let going = if running == 0u64 { "Nothing downloading" } else if s.rate.is_empty() { "$running downloading" } else { "$running downloading at ${s.rate}" }
+    let waiting = if queued == 0u64 { "" } else { " · $queued queued" }
+    let free = if s.free.is_empty() { "" } else { " ${s.tf("· {} free", [s.free.clone()])}" }
+    let said = if s.said.is_empty() { "" } else { " · ${s.said}" }
+    if !s.going.is_empty() { return "$all · ${s.going}$said$free" }
+    "$all · $going$waiting$said$free"
+}
+
+/// The theme of the windows' own frames.
+pub fn State.chrome(s: State) -> ui.tokens.Theme { if s.light { ui.tokens.Theme.Light } else { ui.tokens.Theme.Dark } }
+
+/// The windows the app declares each turn: the main one and each open sheet.
+pub fn declare(s: State, mut sh: ui.app.Shell<Win, Msg>) {
+    sh.window_with(.Main, "EDM", ui.app.WindowSpec {
+        kind: .Standard {
+            initial_size: s.opens_size
+            initial_origin: s.opens_at
+            min: .Some(ui.Size { w: 360.0, h: 400.0 })
+        }
+        theme: s.chrome()
+    })
+    sh.on_close(Msg.CloseMain)
+    if s.apart {
+        for which in s.sheets {
+            sh.window_with(.Sheet { which }, s.t(sheet_title(which)), sheet_spec(which, s.clone()))
+            sh.on_close(Msg.WindowClosed { which })
+        }
+    }
+    sh.every("tick", std.time.millis(250i64), Msg.Tick)
+}
+
+pub fn main() -> u8 {
+    let home = ""
+    let dark = false
+    provide { std.sys.Host } {
+        home = std.sys.Env.var_non_empty("EDM_HOME") ?? ""
+        // The person's own folder is not touched before the roadmap's stage 7.
+        if home.is_empty() { std.sys.Stdio.eprintln("Set EDM_HOME to a new empty folder"); return 2u8 }
+        // The Mac names its style only while it is dark; nothing is a light one.
+        let ask = std.sys.command("/usr/bin/defaults")
+        for word in ["read", "-g", "AppleInterfaceStyle"] { std.sys.arg(mut ask, word) }
+        dark = match try std.sys.Process.run_status(ask) { .Ok(said) => said.stdout.trim() == "Dark", .Err(_) => false }
+    }
+    // Plain links and addresses at home are EDM's to fetch; which ones, `may_fetch` says.
+    let web = http.ClientReactorConfig.default().with_allow_http(true).with_allow_private_ips(true)
+    provide { ui.WindowHost, std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, tls.awslc.Sys, tls.awslc.Live, http.Client.Reactor(web), edm.engine.Screens, edm.engine.Lib.Live(move home, dark) } {
+        let opened = edm.engine.Lib.open()
+        if opened != 0 { return opened.to_u8() }
+        scope {
+            let downloads = fork { edm.engine.Lib.work() }
+            let code = window()
+            edm.engine.Lib.finish()
+            // A server that says nothing would otherwise hold the end until it is given up on.
+            std.tasks.Task.cancel(move downloads)
+            code
+        }
+    }
+}
+
+/// Whether the places need reading: a new turn differs from the last one read.
+pub fn places_changed(turn: u64, last_turn: u64) -> bool {
+    turn != last_turn
+}
+
+/// Asks for rows, resizing the buffer if needed, and returns the number of rows needed.
+pub fn rows_whole(mut buf: Vec<u8>) -> u64 needs { edm.engine.Lib } {
+    let needed = ask_rows_buf(mut buf)
+    if needed < 0 { return 0u64 }
+    if needed.to_u64() > buf.len() {
+        buf.resize_u8(needed.to_u64(), 0u8)
+        let needed2 = ask_rows_buf(mut buf)
+        if needed2 < 0 { return 0u64 }
+        return needed2.to_u64()
+    }
+    needed.to_u64()
+}
+
+/// The window, until it is closed.
+priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost, std.sys.Host } {
+    let s = State { apart: true }
+    let last_turn: u64 = 0u64
+    let left: [f32; 4] = [0.0; 4]
+    let known = edm.engine.Lib.frame_read(edm.engine.displays(), mut left)
+    if known > 0 { s.opens_size = ui.Size { w: left[2], h: left[3] } }
+    if known > 1 { s.opens_at = .Some(ui.app.Point { x: left[0], y: left[1] }) }
+    read_words(mut s)
+    let r = ui.app.Runner.open<Win, Msg>()
+    defer r.close()
+    defer edm.engine.Lib.close()
+    // One buffer outside the loop.
+    let buf = Vec.new<u8>()
+    buf.resize_u8(65536u64, 0u8)
+    let words = Vec.new<u8>()
+    words.resize_u8(4096u64, 0u8)
+    let owned = Vec.new<u8>()
+    owned.resize_u8(65536u64, 0u8)
+    let answer = Vec.new<u8>()
+    answer.resize_u8(65536u64, 0u8)
+    while r.next(mut s, declare, { w, st, mut v => draw_window(w, st, mut v) }, on) {
+        let copied = false
+        let refused = false
+        let row_refused: Option<u64> = .None
+        let saved = Vec.new<(Sheet, str)>()
+        for o in s.pending {
+            match o {
+                .Add { text } => { let _ = edm.engine.Lib.add(std.bytes.of_str(text)) }
+                .Act { id, what } => { if edm.engine.Lib.act(id, what) == 0 && what == 9u32 { copied = true } }
+                .Run { what, value } => { let _ = edm.engine.Lib.run(what, value) }
+                .RunQueue { name, start } => { let _ = edm.engine.Lib.queue_run(std.bytes.of_str(name), if start { 1u32 } else { 0u32 }) }
+                .Keep { id, text } => { if edm.engine.Lib.keep_properties(id, std.bytes.of_str(text)) != 0 { refused = true } }
+                .Settings { text } => { let _ = edm.engine.Lib.settings_write(std.bytes.of_str(text)) }
+                .SaveSheet { which, text } => {
+                    let why = Vec.new<u8>()
+                    why.resize_u8(4096u64, 0u8)
+                    let long = edm.engine.Lib.hours_write(std.bytes.of_str(text), mut why)
+                    let words = if long == 0 { "" } else if long > 0 && long.to_u64() <= why.len() { std.text.from_utf8_lossy(why[0..long.to_u64()]) } else { "EDM could not save this." }
+                    saved.push((which, words))
+                }
+                .RunRow { id, text } => { if edm.engine.Lib.row_run(id, std.bytes.of_str(text)) != 0 { row_refused = .Some(id) } }
+            }
+        }
+        s.pending.clear()
+        for (which, why) in saved { s.sheet_saved(which, why.clone()) }
+        if row_refused is .Some(id) { s.row_refused(id) }
+        if copied { s.say(s.props.told("copied") ?? "") }
+        if refused {
+            s.props.saving = false
+            s.props.error = "EDM could not save this."
+        }
+        let needed = 0i64
+        let turn = edm.engine.Lib.rows_turn()
+        if turn.to_i64() != last_turn.to_i64() { needed = ask_rows(mut s, mut buf, turn.to_i64(), last_turn.to_i64()) }
+        if needed < 0 { break }
+        defer keep(buf)
+        let said = edm.engine.Lib.status(mut words)
+        if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
+        defer keep(words)
+        if s.language != s.words.code { read_words(mut s) }
+        if places_changed(turn, last_turn) {
+            for _ in 0..4 {
+                let long = edm.engine.Lib.places(mut owned)
+                if long < 0 { break }
+                if long.to_u64() > owned.len() {
+                    owned.resize_u8(long.to_u64(), 0u8)
+                    continue
+                }
+                if long.to_u64() <= owned.len() {
+                    s.hear_places(std.text.from_utf8_lossy(owned[0..long.to_u64()]))
+                }
+                break
+            }
+            last_turn = turn
+        }
+        defer keep(owned)
+        for _ in 0..64 {
+            let long = edm.engine.Lib.row_answer(mut answer)
+            if long <= 0 { break }
+            // It names its rows, which can be many: asked for again with room for them.
+            if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
+            s.hear_answer(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
+        }
+        for _ in 0..2 {
+            let long = edm.engine.Lib.to_copy(mut answer)
+            if long <= 0 { break }
+            if long.to_u64() > answer.len() { answer.resize_u8(long.to_u64(), 0u8); continue }
+            let text = std.text.from_utf8_lossy(answer[0..long.to_u64()])
+            let there = false
+            let _ = r.with_window(.Main, { mut w => there = w.clipboard_write(text) })
+            if !there { s.say("Couldn’t copy it.") }
+        }
+        if s.row_menu is .Some(_) {
+            let long = edm.engine.Lib.row_menu(std.bytes.of_str(listed(s.menu_rows)), mut answer)
+            if long <= 0 { s.hear_row_menu("") } else if long.to_u64() <= answer.len() {
+                s.hear_row_menu(std.text.from_utf8_lossy(answer[0..long.to_u64()]))
+            }
+        }
+        defer keep(answer)
+        if s.has_sheet(.Properties { id: s.props.id }) {
+            let told = Vec.new<u8>()
+            told.resize_u8(1048576u64, 0u8)
+            let long = edm.engine.Lib.properties(s.props.id, std.bytes.of_str(s.props.against), mut told)
+            if long <= 0 { s.hear_properties("") } else if long.to_u64() <= told.len() {
+                s.hear_properties(std.text.from_utf8_lossy(told[0..long.to_u64()]))
+            }
+            defer keep(told)
+        }
+        if r.window(.Main) is .Some(info) {
+            let _ = r.with_window(.Main, { mut w =>
+                if w.panel_origin() is .Some((x, y)) { edm.engine.Lib.frame_stands(x, y, info.w, info.h, edm.engine.displays()) }
+            })
+        }
+        if s.link_wanted {
+            s.link_wanted = false
+            let copied = Vec.new<u8>()
+            copied.resize_u8(65536u64, 0u8)
+            let long = edm.engine.Lib.clipboard_link(mut copied)
+            if long > 0 && long.to_u64() <= copied.len() { s.hear_link(std.text.from_utf8_lossy(copied[0..long.to_u64()])) }
+            defer keep(copied)
+        }
+        if s.has_sheet(.Options) && !s.settings_loaded {
+            let buf = Vec.new<u8>()
+            // Room for every folder and category: what did not fit would show, and then save, defaults.
+            buf.resize_u8(1048576u64, 0u8)
+            let needed = edm.engine.Lib.settings_read(mut buf)
+            if needed > 0 && needed.to_u64() <= buf.len() {
+                s.hear_settings(std.text.from_utf8_lossy(buf[0..needed.to_u64()]))
+            }
+            s.settings_loaded = true
+            defer keep(buf)
+        }
+        let hours = s.has_sheet(.Scheduler) && !s.hours_loaded
+        let limits = s.has_sheet(.Limiter) && !s.limits_loaded
+        if hours || limits {
+            let told = Vec.new<u8>()
+            told.resize_u8(65536u64, 0u8)
+            let long = edm.engine.Lib.hours_read(mut told)
+            if long > 0 && long.to_u64() <= told.len() {
+                let text = std.text.from_utf8_lossy(told[0..long.to_u64()])
+                if hours { s.hear_hours(text) }
+                if limits { s.hear_limits(text) }
+            }
+            defer keep(told)
+        }
+        if !s.has_sheet(.Options) {
+            s.settings_loaded = false
+        }
+        if s.props.focus && s.apart {
+            let _ = r.send(mut s, Win.Sheet { which: .Properties { id: s.props.id } }, Msg.DoFocus, on)
+        }
+    }
+    if r.open_error_count() > 0u64 { 2u8 } else { 0u8 }
+}
+
+/// Reads the language in force, whose words the bridge first says the length of.
+priv fn read_words(mut s: State) needs { edm.engine.Lib } {
+    let none = Vec.new<u8>()
+    let long = edm.engine.Lib.words(mut none)
+    if long <= 0 { return }
+    let told = Vec.new<u8>()
+    told.resize_u8(long.to_u64(), 0u8)
+    if edm.engine.Lib.words(mut told) == long { s.hear_words(std.text.from_utf8_lossy(told)) }
+    defer keep(told)
+}
+
+/// Asks the engine for rows, resizing the buffer if needed.
+priv fn ask_rows_buf(mut buf: Vec<u8>) -> i64 needs { edm.engine.Lib } {
+    edm.engine.Lib.rows(mut buf)
+}
+
+priv fn ask_rows(mut s: State, mut buf: Vec<u8>, turn: i64, last_turn: i64) -> i64 needs { edm.engine.Lib } {
+    let needed = 0i64
+    if turn != last_turn {
+        for _ in 0..64 {
+            let needed_rows = rows_whole(mut buf)
+            // Asked to end by a signal or Exit.
+            if needed_rows == 0u64 { break }
+            if needed_rows <= buf.len() {
+                s.take_rows(parse_rows(buf, needed_rows))
+            }
+            break
+        }
+    }
+    needed
+}

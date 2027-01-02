@@ -44,6 +44,14 @@ use crate::{category, retry, Error};
 /// Whether this is an FTP address EDM fetches itself: `ftp://`, or
 /// `ftps://` for FTP over TLS.
 pub fn is_ftp(url: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::is_ftp(url);
+    #[cfg(not(feature = "blood"))]
+    is_ftp_in_rust(url)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn is_ftp_in_rust(url: &str) -> bool {
     url.get(..6)
         .is_some_and(|s| s.eq_ignore_ascii_case("ftp://"))
         || url
@@ -58,6 +66,12 @@ mod socks;
 mod target;
 mod transfer;
 mod transport;
+#[cfg(test)]
+pub(crate) use listing::{parse_list_in_rust, parse_mlsd_in_rust};
+#[cfg(test)]
+pub(crate) use reply::{
+    epsv_port_in_rust, number_in_in_rust, pasv_port_in_rust, reply_code_in_rust,
+};
 
 pub use listing::*;
 use reply::*;

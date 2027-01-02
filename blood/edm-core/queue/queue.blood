@@ -1,0 +1,484 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Queue row rules: holds, queue names, row adoption, forgetting, moved
+//! files, row redaction, add options and the journal base name. The pure
+//! rules from `crates/edm-core/src/queue.rs` and `queue/{adopt,edit,files,
+//! forget,inspect,journal,list,persist,query,queues,rare,recheck,settings,
+//! slots,waits}.rs`.
+//!
+//! File I/O, JSON, network probes, URL host normalization (`lookalike`),
+//! header filtering (`cookies::kept_headers`), `FailKind` and the queue
+//! runner stay with the Rust layer until their own modules are ported.
+
+namespace edm.core.queue
+
+/// The queue EDM has from the start, and that "Add for later" puts rows in.
+pub const MAIN_QUEUE: str = "Main queue"
+
+/// The queue EDM keeps finished files in to check them again for changes.
+pub const RECHECK_QUEUE: str = "Recheck queue"
+
+/// What a row says when its address has expired and it waits for the browser
+/// to hand over a fresh one.
+pub const LINK_EXPIRED: str = "the link has expired: EDM is waiting for the browser to hand over a new one"
+
+/// Rows up to which the queue file is indented, and written whole at every save.
+pub const PRETTY_UP_TO: u64 = 500
+
+/// Where a row's unfinished parts go in a folder a person chose for it.
+pub const UNFINISHED: str = ".dm-unfinished"
+
+/// What a preview's file is called, before its extension.
+pub const PREVIEW: str = "preview"
+
+/// Seconds in a day.
+pub const DAY: u64 = 86400
+
+/// What of the computer's state holds every download.
+@derive(Copy, Eq, Show)
+pub enum Hold {
+    /// The connection is metered.
+    Metered
+    /// The battery is low.
+    Battery
+    /// The phone is not on Wi-Fi.
+    NotWifi
+    /// The phone is roaming.
+    Roaming
+    /// Data Saver is on.
+    DataSaver
+}
+
+/// Every hold, for what lists their words.
+pub const ALL: [Hold; 5] = [
+    Hold.Metered,
+    Hold.Battery,
+    Hold.NotWifi,
+    Hold.Roaming,
+    Hold.DataSaver,
+]
+
+/// Why the rows wait, in English, as a waiting row says it after "Waiting: ".
+pub fn Hold.said(this: Hold) -> str {
+    match this {
+        .Metered => "the connection is metered"
+        .Battery => "the battery is low"
+        .NotWifi => "the phone is not on Wi-Fi"
+        .Roaming => "the phone is roaming"
+        .DataSaver => "Data Saver is on"
+    }
+}
+
+/// One queue row, with the fields the pure queue rules read and write.
+pub struct Row {
+    /// The row's number, never reused.
+    pub id: u64
+    /// The address it is downloaded from.
+    pub url: str
+    /// Where it has got to.
+    pub state: edm.core.state.State
+    /// Bytes on disk so far.
+    pub downloaded: u64
+    /// Total bytes, where known.
+    pub total: Option<u64>
+    /// Bytes per second, smoothed.
+    pub speed: f64
+    /// Seconds left, where known.
+    pub eta: Option<f64>
+    /// The file's name.
+    pub filename: str
+    /// When it finished, in Unix seconds.
+    pub finished_at: Option<u64>
+    /// The named queue it waits in; empty is the main queue.
+    pub queue: str
+    /// Where the finished file was written.
+    pub path: str
+    /// The page the link was found on.
+    pub referrer: str
+    /// Whether the schedule or a spent limit stopped it.
+    pub paused_by_schedule: bool
+    /// Whether its connector cannot be asked now.
+    pub needs_connector: bool
+    /// Whether a person said yes to saving an HTML answer as the file.
+    pub accept_page: bool
+    /// The server's ETag or Last-Modified for the file fetched.
+    pub validator: Option<str>
+    /// Where this row's parts are staged.
+    pub parts_dir: str
+    /// The download folder in force when it first started.
+    pub began_in: str
+    /// Whether its cookies are for this download alone.
+    pub cookies_once: bool
+    /// Whether it waits for a fresh address from the browser.
+    pub fresh_link: bool
+    /// Whether it is a form's answer.
+    pub posted: bool
+    /// The form's address, where it is a form's answer.
+    pub post_url: Option<str>
+    /// "Keep no record": the row goes once its file is whole.
+    pub keep_no_record: bool
+    /// Whether the same file as one already here was let through.
+    pub accept_same: bool
+    /// "Delete file after", in seconds.
+    pub delete_after: Option<u64>
+    /// The finished file a recheck's new version replaces.
+    pub replaces: Option<str>
+    /// A person's note on the row.
+    pub description: str
+    /// The folder chosen for this download alone.
+    pub save_dir: Option<str>
+    /// The name chosen for this download alone.
+    pub save_name: Option<str>
+    /// The title of the page the link was found on.
+    pub title_hint: Option<str>
+    /// The quality picked in the browser's video panel.
+    pub quality: Option<str>
+    /// The address of a separate sound track.
+    pub sound: Option<str>
+    /// This download's own speed limit, in KB/s; zero for none.
+    pub speed_limit: u64
+    /// Its own range slices; zero is the setting's.
+    pub slices: u64
+    /// The `Cookie` header the browser handed over.
+    pub cookies: str
+    /// The request headers the browser sent.
+    pub headers: Vec<(str, str)>
+    /// Why a paused row stopped by itself.
+    pub stalled: str
+}
+
+/// What a caller may say when it adds a download: the "Download details"
+/// dialog's fields and the browser hand-over flags.
+pub struct AddOptions {
+    /// The page the link was found on.
+    pub referrer: str
+    /// The person's note on the download.
+    pub description: str
+    /// The queue to add it to; empty is the main queue.
+    pub queue: str
+    /// The folder to save in, in place of the default.
+    pub save_dir: Option<str>
+    /// The name to save under, in place of the one found.
+    pub save_name: Option<str>
+    /// The title of the page the link was found on.
+    pub title_hint: Option<str>
+    /// "Add for later": added paused.
+    pub later: bool
+    /// The quality picked in the browser's video panel.
+    pub quality: Option<str>
+    /// The address of a separate sound track.
+    pub sound: Option<str>
+    /// "Delete file after", in seconds.
+    pub delete_after: Option<u64>
+    /// The browser's cookies for this download's site.
+    pub cookies: str
+    /// Those cookies are for this download alone.
+    pub cookies_once: bool
+    /// The request headers the browser sent.
+    pub headers: Vec<(str, str)>
+    /// A file this download replaces once it is whole.
+    pub replaces: Option<str>
+    /// This download's own speed limit, in KB/s.
+    pub speed_limit: u64
+    /// Its own range slices.
+    pub slices: u64
+    /// Handed over by the browser: may take a waiting row's place.
+    pub fresh_link_ok: bool
+    /// The form's address, where the browser sent one.
+    pub post: Option<str>
+    /// "Keep no record".
+    pub keep_no_record: bool
+    /// Not asked about as the same file again.
+    pub accept_same: bool
+}
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// The byte index of the first `needle` in `s`, if any.
+priv fn find_byte(s: str, needle: u8) -> Option<u64> {
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// Whether `url` starts with `prefix` without regard to case, as the
+/// extension reads a scheme.
+pub fn web_scheme(url: str) -> bool {
+    let head = ascii_lower(url)
+    head.starts_with("http://") || head.starts_with("https://")
+}
+
+/// The queues `rows` name: the main queue and the recheck queue first, then
+/// each other one where it first appears.
+pub fn queue_names(rows: Vec<Row>) -> Vec<str> {
+    let names: Vec<str> = Vec.new<str>()
+    names.push(MAIN_QUEUE.clone())
+    names.push(RECHECK_QUEUE.clone())
+    for i in 0..rows.len() {
+        let name = rows[i].queue.clone()
+        if !name.is_empty() && !names.contains(name) {
+            names.push(name)
+        }
+    }
+    names
+}
+
+/// `entry` as a row of this list numbered `id`, made so that it touches no
+/// file here: a finished row keeps where its file was written but not "Delete
+/// file after"; an unfinished one starts again from nothing, paused; and a
+/// newer version a recheck was fetching replaces nothing.
+pub fn adopted(move row: Row, id: u64) -> Row {
+    row.id = id
+    if row.state != edm.core.state.State.Completed {
+        if row.state == edm.core.state.State.Running || row.state == edm.core.state.State.Queued {
+            row.state = edm.core.state.State.Paused
+        }
+        row.downloaded = 0
+        row.parts_dir = ""
+        row.began_in = ""
+        row.stalled = ""
+    }
+    row.paused_by_schedule = false
+    row.needs_connector = false
+    row.delete_after = Option<u64>.None
+    row.replaces = Option<str>.None
+    row.post_url = Option<str>.None
+    row.speed = 0.0
+    row.eta = Option<f64>.None
+    row
+}
+
+/// Seconds until "Delete file after" is due for this row, as of `now`
+/// (Unix seconds): 0 once it is; `None` for a row with none, or one not
+/// finished well.
+pub fn Row.delete_due_in(row: Row, now: u64) -> Option<u64> {
+    let after = row.delete_after
+    let finished = row.finished_at
+    let state = row.state.clone()
+    let .Some(seconds) = after else {
+        return Option.None
+    }
+    if state != edm.core.state.State.Completed {
+        return Option.None
+    }
+    let .Some(at) = finished else {
+        return Option.None
+    }
+    let due = at.saturating_add(seconds)
+    Option.Some(due.saturating_sub(now))
+}
+
+/// Whether `row` is a finished download to forget for having finished before
+/// `before` (Unix seconds): not one in the Recheck queue, nor one "Delete
+/// file after" will take.
+pub fn forgettable(row: Row, before: u64) -> bool {
+    let old = match row.finished_at {
+        .Some(at) => at < before,
+        .None => false,
+    }
+    let not_recheck = row.queue != RECHECK_QUEUE
+    let no_delete = row.delete_after.is_none()
+    match row.state.clone() {
+        .Completed => old && not_recheck && no_delete,
+        _ => false,
+    }
+}
+
+/// Where the finished row's file went, if it is one of `moved` (as `(from,
+/// to)`).
+pub fn moved_to(row: Row, moved: Vec<(str, str)>) -> Option<str> {
+    if row.state != edm.core.state.State.Completed {
+        return Option.None
+    }
+    let path = row.path.clone()
+    for i in 0..moved.len() {
+        let pair = moved[i].clone()
+        let from = pair.0.clone()
+        if path == from {
+            return Option.Some(pair.1.clone())
+        }
+    }
+    Option.None
+}
+
+/// Whether the server's file is no longer the one a finished row fetched.
+/// Only what both sides know is compared; nothing known is no change.
+pub fn differs(row: Row, validator: Option<str>, size: Option<u64>) -> bool {
+    let by_validator = match (row.validator, validator) {
+        (.Some(a), .Some(b)) => a != b,
+        _ => false,
+    }
+    let by_length = match (row.total, size) {
+        (.Some(a), .Some(b)) => a != b,
+        _ => false,
+    }
+    by_validator || by_length
+}
+
+/// Whether the row holds a sign-in: cookies or request headers.
+pub fn has_sign_in(row: Row) -> bool {
+    let cookies = !row.cookies.is_empty()
+    cookies || row.headers.len() > 0
+}
+
+/// A download's address as a window shows it: a password in it is replaced by
+/// dots, the rest kept. Host punctuation in another alphabet (`lookalike`)
+/// still passes through `lookalike::honest` in Rust until that module is
+/// ported.
+pub fn shown_url(url: str) -> str {
+    let scheme_end = 0u64
+    let found = false
+    for i in 0..url.len() {
+        if i + 3 <= url.len()
+            && url.byte(i) == 58
+            && url.byte(i + 1) == 47
+            && url.byte(i + 2) == 47
+        {
+            found = true
+            scheme_end = i + 3
+            break
+        }
+    }
+    if !found {
+        return url.clone()
+    }
+    let rest = url[scheme_end..].clone()
+    let auth_end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 {
+            auth_end = i
+            break
+        }
+    }
+    let authority = rest[0..auth_end].clone()
+    let at = find_byte(authority, 64) ?? return url.clone()
+    let userinfo = authority[0..at].clone()
+    let colon = find_byte(userinfo, 58) ?? return url.clone()
+    let user = userinfo[0..colon].clone()
+    let head = url[0..scheme_end].clone()
+    let tail = rest[at + 1..].clone()
+    "${head}${user}:•••@${tail}"
+}
+
+/// This row as it may be shown or sent anywhere but its own server: its
+/// sign-in (cookies and request headers) and its form body taken out, and a
+/// password in its address masked.
+pub fn redacted(move row: Row) -> Row {
+    let url = row.url.clone()
+    row.url = shown_url(url)
+    let secret = !row.cookies.is_empty() || row.headers.len() > 0 || row.post_url.is_some()
+    if secret {
+        row.cookies = ""
+        row.headers.clear()
+        row.post_url = Option<str>.None
+    }
+    row
+}
+
+/// An optional text kept only where its trimmed form is not empty.
+priv fn keep_nonempty(value: Option<str>) -> Option<str> {
+    match value {
+        .Some(text) => {
+            if edm.core.space.trim(text).is_empty() {
+                Option.None
+            } else {
+                Option.Some(text.clone())
+            }
+        }
+        .None => Option.None,
+    }
+}
+
+/// The sound address as a row keeps it: trimmed, and HTTP or HTTPS only.
+priv fn sound_of(value: Option<str>) -> Option<str> {
+    match value {
+        .Some(raw) => {
+            let trimmed = edm.core.space.trim(raw)
+            if trimmed.starts_with("https://") || trimmed.starts_with("http://") {
+                Option.Some(trimmed.clone())
+            } else {
+                Option.None
+            }
+        }
+        .None => Option.None,
+    }
+}
+
+/// Applies "Download details" options to a new row, as `add_unsaved` does
+/// before the row is put on the list. Request header filtering
+/// (`cookies::kept_headers`) and WebDAV address rewriting stay in Rust.
+pub fn apply_options(move row: Row, move with: AddOptions) -> Row {
+    row.referrer = edm.core.space.trim(with.referrer).clone()
+    row.speed_limit = with.speed_limit
+    row.slices = with.slices
+    row.description = with.description.clone()
+    row.queue = with.queue.clone()
+    row.save_dir = keep_nonempty(with.save_dir)
+    row.save_name = keep_nonempty(with.save_name)
+    row.title_hint = keep_nonempty(with.title_hint)
+    row.quality = keep_nonempty(with.quality)
+    row.sound = sound_of(with.sound)
+    row.delete_after = match with.delete_after {
+        .Some(seconds) if seconds > 0 => Option.Some(seconds),
+        _ => Option<u64>.None,
+    }
+    row.cookies = edm.core.space.trim(with.cookies).clone()
+    row.headers = with.headers.clone()
+    let signed_in = !row.cookies.is_empty() || row.headers.len() > 0
+    row.cookies_once = with.cookies_once && signed_in
+    row.replaces = keep_nonempty(with.replaces)
+    row.keep_no_record = with.keep_no_record
+    row.accept_same = with.accept_same
+    // A form's answer: the form for its own address only.
+    match with.post.clone() {
+        .Some(form) => {
+            if form == row.url {
+                row.posted = true
+                row.post_url = Option.Some(form.clone())
+            }
+        }
+        .None => {}
+    }
+    if with.later {
+        row.state = edm.core.state.State.Paused
+        row.speed = 0.0
+        row.eta = Option<f64>.None
+        row.paused_by_schedule = false
+    }
+    row
+}
+
+/// What names a queue file's contents: its length and a hash of its bytes
+/// (FNV-1a, which is the same on every build and every computer).
+pub fn base_of(bytes: Vec<u8>) -> str {
+    let hash: u64 = 0xcbf29ce484222325
+    for i in 0..bytes.len() {
+        hash = hash ^ bytes[i].to_u64()
+        hash = hash.wrapping_mul(0x100000001b3)
+    }
+    let raw: Vec<u8> = Vec.new<u8>()
+    for i in 0..8u64 {
+        let shift = 56 - i * 8
+        raw.push(((hash >> shift) & 255).to_u8())
+    }
+    let hex = std.enc.hex_str(std.Vec.view_of(raw))
+    "${bytes.len()}:${hex}"
+}

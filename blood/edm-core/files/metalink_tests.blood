@@ -1,0 +1,74 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for Metalink rules, ported from
+//! `crates/edm-core/src/metalink/tests.rs`.
+
+namespace edm.core.metalink_tests
+
+priv fn blank() -> edm.core.checksum.Checksum {
+    edm.core.checksum.Checksum {
+        algorithm: edm.core.checksum.Algorithm.Md5
+        expected: ""
+    }
+}
+
+/// A URL or a content type can say it is a mirror list.
+test "a url or a content type can say it is a mirror list" {
+    assert edm.core.metalink.is_metalink("https://e.com/a.meta4", Option<str>.None)
+    assert edm.core.metalink.is_metalink("https://e.com/a.metalink?x=1", Option<str>.None)
+    assert edm.core.metalink.is_metalink("https://e.com/a", Option.Some("application/metalink4+xml"))
+    assert !edm.core.metalink.is_metalink("https://e.com/a.iso", Option.Some("application/octet-stream"))
+}
+
+/// Priority ranks smallest first, preference largest first, none in between.
+test "mirror ranks turn both rankings into one" {
+    assert edm.core.metalink.rank_of(Option.Some("1"), Option<str>.None) == 1
+    assert edm.core.metalink.rank_of(Option.Some("10"), Option<str>.None) == 10
+    assert edm.core.metalink.rank_of(Option<str>.None, Option.Some("90")) == 910
+    assert edm.core.metalink.rank_of(Option<str>.None, Option.Some("10")) == 990
+    assert edm.core.metalink.rank_of(Option<str>.None, Option<str>.None) == edm.core.metalink.UNRANKED
+    assert edm.core.metalink.rank_of(Option<str>.None, Option.Some("-9223372036854775808")) == std.i64.MAX
+    // Priority wins where both are written.
+    assert edm.core.metalink.rank_of(Option.Some("5"), Option.Some("90")) == 5
+}
+
+/// Only HTTP and HTTPS mirrors can be fetched in ranges.
+test "only http and https mirrors are usable" {
+    assert edm.core.metalink.usable("https://fast.example.com/a.iso")
+    assert edm.core.metalink.usable("http://h/a.iso")
+    assert !edm.core.metalink.usable("ftp://ftp.example.com/a.iso")
+    assert !edm.core.metalink.usable("HTTPS://E.COM/a") == false
+}
+
+/// Namespaced tags read by their local name.
+test "a namespaced tag keeps its local name" {
+    assert edm.core.metalink.local_name("metalink:file") == "file"
+    assert edm.core.metalink.local_name("m:URL") == "url"
+    assert edm.core.metalink.local_name("file") == "file"
+}
+
+/// A hyphenated algorithm name is still that algorithm, and whitespace goes.
+test "a hyphenated algorithm name is still that algorithm" {
+    let hash = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+    let found = edm.core.metalink.hash_from("sha-256", "ba7816bf 8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") ?? blank()
+    assert found.algorithm == edm.core.checksum.Algorithm.Sha256
+    assert found.expected == hash
+    assert edm.core.metalink.hash_from("sha-256", "") == Option<edm.core.checksum.Checksum>.None
+}
+
+/// The strongest digest offered is the one kept.
+test "the strongest digest offered is the one kept" {
+    let hashes: Vec<edm.core.checksum.Checksum> = Vec.new<edm.core.checksum.Checksum>()
+    let md5 = edm.core.metalink.hash_from("md5", "900150983cd24fb0d6963f7d28e17f72") ?? blank()
+    let sha = edm.core.metalink.hash_from("sha-256", "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad") ?? md5.clone()
+    hashes.push(md5.clone())
+    hashes.push(sha.clone())
+    let strongest = edm.core.metalink.strongest(hashes) ?? md5
+    assert strongest.algorithm == edm.core.checksum.Algorithm.Sha256
+    assert strongest.expected.len() == 64
+    let empty: Vec<edm.core.checksum.Checksum> = Vec.new<edm.core.checksum.Checksum>()
+    assert edm.core.metalink.strongest(empty) == Option<edm.core.checksum.Checksum>.None
+}

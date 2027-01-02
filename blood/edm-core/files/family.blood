@@ -1,0 +1,290 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Whether two addresses are of the same family of servers: the same host, or
+//! hosts that share their registered name (`cdn1.example.com` and
+//! `dl.example.com`). A signed address often moves between a site's own
+//! servers when it is issued again; it does not move to another site.
+//!
+//! Phase 2 port of `same_family` and `same_path` from
+//! `crates/edm-core/src/queue/family.rs`.
+
+namespace edm.core.family
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// The byte index of the first `needle` in `s`, if any.
+priv fn find_str(s: str, needle: str) -> Option<u64> {
+    let n = needle.len()
+    if n == 0 || s.len() < n {
+        return Option.None
+    }
+    for i in 0..(s.len() - n + 1) {
+        let ok = true
+        for j in 0..n {
+            if s.byte(i + j) != needle.byte(j) {
+                ok = false
+            }
+        }
+        if ok {
+            return Option.Some(i)
+        }
+    }
+    Option.None
+}
+
+/// The byte index of the last `needle` in `s`, if any.
+priv fn rfind_byte(s: str, needle: u8) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..s.len() {
+        if s.byte(i) == needle {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// Whether `url` has a scheme followed by `://`, as `Url::parse` needs.
+priv fn has_scheme(url: str) -> bool {
+    let at = find_str(url, "://") ?? return false
+    if at == 0 {
+        return false
+    }
+    let first = url.byte(0)
+    let alpha = (first >= 65 && first <= 90) || (first >= 97 && first <= 122)
+    if !alpha {
+        return false
+    }
+    for i in 0..at {
+        let b = url.byte(i)
+        let ok = (b >= 65 && b <= 90)
+            || (b >= 97 && b <= 122)
+            || (b >= 48 && b <= 57)
+            || b == 43 || b == 45 || b == 46
+        if !ok {
+            return false
+        }
+    }
+    true
+}
+
+/// The host of `url`, without user signs, port or final dots, lowercased; `None`
+/// for a text that is not an address.
+priv fn host(url: str) -> Option<str> {
+    if !has_scheme(url) {
+        return Option.None
+    }
+    let at = find_str(url, "://") ?? return Option.None
+    let rest = url[at + 3..].clone()
+    let end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 {
+            end = i
+            break
+        }
+    }
+    let authority = rest[0..end].clone()
+    let hostport = match rfind_byte(authority, 64) {
+        .Some(pos) => authority[pos + 1..].clone()
+        .None => authority.clone(),
+    }
+    let raw = if hostport.starts_with("[") {
+        match rfind_byte(hostport, 93) {
+            .Some(pos) => hostport[0..pos + 1].clone()
+            .None => hostport.clone(),
+        }
+    } else {
+        match rfind_byte(hostport, 58) {
+            .Some(pos) => hostport[0..pos].clone()
+            .None => hostport.clone(),
+        }
+    }
+    if raw.is_empty() {
+        return Option.None
+    }
+    let lower = ascii_lower(raw)
+    let short = lower.clone()
+    while short.ends_with(".") && short.len() > 0 {
+        short = short[0..short.len() - 1].clone()
+    }
+    Option.Some(short)
+}
+
+/// The path of `url` with the query and fragment removed; `None` if `url` is
+/// not an address.
+priv fn path(url: str) -> Option<str> {
+    if !has_scheme(url) {
+        return Option.None
+    }
+    let at = find_str(url, "://") ?? return Option.None
+    let rest = url[at + 3..].clone()
+    let auth_end = rest.len()
+    for i in 0..rest.len() {
+        let b = rest.byte(i)
+        if b == 47 || b == 63 || b == 35 {
+            auth_end = i
+            break
+        }
+    }
+    if auth_end == rest.len() || rest.byte(auth_end) != 47 {
+        return Option.Some("/")
+    }
+    let tail = rest[auth_end..].clone()
+    let end = tail.len()
+    for i in 0..tail.len() {
+        let b = tail.byte(i)
+        if b == 63 || b == 35 {
+            end = i
+            break
+        }
+    }
+    Option.Some(tail[0..end].clone())
+}
+
+/// Names under which each customer of a host has a name of their own.
+priv fn shared_hosting() -> Vec<str> {
+    let list: Vec<str> = Vec.new<str>()
+    for s in [
+        "amazonaws.com",
+        "cloudfront.net",
+        "blob.core.windows.net",
+        "azureedge.net",
+        "azurewebsites.net",
+        "azurefd.net",
+        "github.io",
+        "githubusercontent.com",
+        "gitlab.io",
+        "herokuapp.com",
+        "appspot.com",
+        "firebaseapp.com",
+        "web.app",
+        "netlify.app",
+        "vercel.app",
+        "pages.dev",
+        "workers.dev",
+        "r2.dev",
+        "r2.cloudflarestorage.com",
+        "b-cdn.net",
+        "digitaloceanspaces.com",
+        "backblazeb2.com",
+        "wasabisys.com",
+        "onrender.com",
+        "fly.dev",
+        "ngrok.io",
+        "ngrok-free.app",
+        "glitch.me",
+        "blogspot.com",
+        "sharepoint.com",
+    ] {
+        list.push(s.clone())
+    }
+    list
+}
+
+/// Whether the host begins with a numeric address (all labels are digits).
+priv fn looks_like_ipv4(host: str) -> bool {
+    if host.is_empty() {
+        return false
+    }
+    let digits = false
+    for i in 0..host.len() {
+        let b = host.byte(i)
+        if b >= 48 && b <= 57 {
+            digits = true
+        } else if b == 46 {
+            if !digits {
+                return false
+            }
+            digits = false
+        } else {
+            return false
+        }
+    }
+    digits
+}
+
+/// Whether `host` ends with `suffix` as a whole ending (after a dot boundary
+/// when stripped).
+priv fn ends_with_shared(host: str, shared: str) -> bool {
+    if shared.len() > host.len() {
+        return false
+    }
+    let start = host.len() - shared.len()
+    for i in 0..shared.len() {
+        if host.byte(start + i) != shared.byte(i) {
+            return false
+        }
+    }
+    if start == 0 {
+        return true
+    }
+    host.byte(start - 1) == 46
+}
+
+/// The server family of `url`: its registered name, or the whole host for an
+/// IP address, a two-label host, or a customer of a shared host.
+priv fn family(url: str) -> Option<str> {
+    let host = host(url) ?? return Option.None
+    let labels = host.split(".")
+    if labels.len() < 3 || looks_like_ipv4(host) {
+        return Option.Some(host)
+    }
+    for shared in shared_hosting() {
+        if ends_with_shared(host, shared) {
+            return Option.Some(host)
+        }
+    }
+    let n = labels.len()
+    let last = labels[n - 1].clone()
+    let second = labels[n - 2].clone()
+    let registry = last.len() == 2
+        && (second == "co" || second == "com" || second == "org" || second == "net"
+            || second == "gov" || second == "edu" || second == "ac")
+    let keep = if registry { 3u64 } else { 2u64 }
+    let out = ""
+    for i in (n - keep)..n {
+        if i > n - keep {
+            out.push(".")
+        }
+        out.push(labels[i].clone())
+    }
+    Option.Some(out)
+}
+
+/// Whether two addresses are of the same family of servers: the same host, or
+/// hosts that share their registered name (`cdn1.example.com` and
+/// `dl.example.com`).
+pub fn same_family(a: str, b: str) -> bool {
+    match (family(a), family(b)) {
+        (.Some(x), .Some(y)) => x == y
+        _ => false
+    }
+}
+
+/// Whether two addresses are on one family of servers and have the very same
+/// path (their queries may differ: a signature is in the query).
+pub fn same_path(a: str, b: str) -> bool {
+    if !same_family(a, b) {
+        return false
+    }
+    let pa = path(a) ?? return false
+    let pb = path(b) ?? return false
+    if pa.len() <= 1 || pb.len() <= 1 {
+        return false
+    }
+    pa == pb
+}

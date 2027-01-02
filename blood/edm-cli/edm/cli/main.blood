@@ -1,0 +1,125 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.cli.main
+
+/// Fetches one link, without a window: 0 once its file is whole.
+pub fn main() -> u8 needs { std.sys.Stdio } {
+    let home = ""
+    let link = ""
+    let do_catalog = false
+    let catalog_json = false
+    let do_inspect = false
+    provide { std.sys.Host } {
+        home = std.sys.Env.var_non_empty("EDM_HOME") ?? ""
+        let words = std.os.args()
+        if words.len() == 1u64 && words[0] == "catalog" { do_catalog = true }
+        if words.len() == 2u64 && words[0] == "catalog" && words[1] == "--json" { do_catalog = true; catalog_json = true }
+        if !do_catalog {
+            if home.is_empty() || words.len() < 1u64 { std.sys.Stdio.eprintln("usage: EDM_HOME=<folder> edm-cli <link>"); return 2u8 }
+            let i = 0u64
+            while i < words.len() {
+                if words[i] == "--set" && i + 1u64 < words.len() {
+                    // Validate the setting
+                    match edm.cli.knobs.setting(words[i + 1u64]) {
+                        .Ok((_name, _value)) => {}
+                        .Err(msg) => { std.sys.Stdio.eprintln(msg); return 2u8 }
+                    }
+                    i = i + 2u64
+                    continue
+                }
+                if words[i] == "--inspect" {
+                    do_inspect = true
+                    i = i + 1u64
+                    continue
+                }
+                if !words[i].is_empty() && words[i] != "--set" {
+                    link = words[i].clone()
+                }
+                i = i + 1u64
+            }
+            if link.is_empty() { std.sys.Stdio.eprintln("usage: EDM_HOME=<folder> edm-cli <link>"); return 2u8 }
+        }
+    }
+    if do_catalog {
+        if catalog_json {
+            let list = Vec.new<str>()
+            for one in edm.cli.knobs.KNOBS {
+                list.push("{\"name\":\"${one.name}\",\"least\":${one.least},\"most\":${one.most},\"usual\":${one.usual},\"about\":\"${one.about}\"}")
+            }
+            let joined = std.text.join(list, ",")
+            std.sys.Stdio.write_out(std.bytes.of_str("[${joined}]\n")) ?? return 1u8
+        } else {
+            for one in edm.cli.knobs.KNOBS {
+                std.sys.Stdio.write_out(std.bytes.of_str("${one.name}\t${one.least}\t${one.most}\t${one.usual}\t${one.about}\n")) ?? return 1u8
+            }
+        }
+        return 0u8
+    }
+    let web = http.ClientReactorConfig.default().with_allow_http(true).with_allow_private_ips(true)
+    provide { std.sys.Host, std.tasks.PoolTasks, http.DnsLookup, tls.awslc.Sys, tls.awslc.Live, http.Client.Reactor(web), edm.engine.Lib.Live(home.clone(), false) } {
+        if edm.engine.Lib.open() != 0 { return 1u8 }
+        // Apply --set flags
+        let i2 = 0u64
+        let words2 = std.os.args()
+        while i2 < words2.len() {
+            if words2[i2] == "--set" && i2 + 1u64 < words2.len() {
+                match edm.cli.knobs.setting(words2[i2 + 1u64]) {
+                    .Ok((name, value)) => { edm.engine.Lib.override(std.bytes.of_str(name), value) }
+                    .Err(_) => {}
+                }
+                i2 = i2 + 2u64
+                continue
+            }
+            i2 = i2 + 1u64
+        }
+        if edm.engine.Lib.add(std.bytes.of_str(link)) != 0 { return 1u8 }
+        let code = 1u8
+        let print_every = 0u64
+        scope {
+            let work = fork { edm.engine.Lib.work() }
+            loop {
+                std.tasks.sleep(std.time.millis(50i64)) ?? break
+                let rows = edm.engine.read_list(home).rows
+                if rows.is_empty() { break }
+
+                if do_inspect {
+                    print_every = print_every + 1u64
+                    if print_every >= 20u64 {
+                        print_every = 0u64
+                        let id = edm.engine.row_id(rows[rows.len() - 1]) ?? 0u64
+                        let buf = Vec.new<u8>()
+                        buf.resize_u8(65536u64, 0u8)
+                        let long = edm.engine.Lib.inspect(id, mut buf).to_u64()
+                        if long > 0u64 {
+                            let _ = std.sys.Stdio.write_out(std.bytes.of_str(std.text.from_utf8_lossy(buf[0..long]))) ?? ()
+                        }
+                    }
+                }
+
+                let state = edm.engine.row_state(rows[rows.len() - 1])
+                if state == "completed" { code = 0u8; break }
+                if state == "failed" { break }
+            }
+            edm.engine.Lib.finish()
+            std.tasks.Task.cancel(move work)
+        }
+        // Print once at the end if inspect is on
+        if do_inspect {
+            let rows = edm.engine.read_list(home).rows
+            if !rows.is_empty() {
+                let id = edm.engine.row_id(rows[rows.len() - 1]) ?? 0u64
+                let buf = Vec.new<u8>()
+                buf.resize_u8(65536u64, 0u8)
+                let long = edm.engine.Lib.inspect(id, mut buf).to_u64()
+                if long > 0u64 {
+                    let _ = std.sys.Stdio.write_out(std.bytes.of_str(std.text.from_utf8_lossy(buf[0..long]))) ?? ()
+                }
+            }
+        }
+        edm.engine.Lib.close()
+        code
+    }
+}

@@ -1,0 +1,38 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Pure normalization of the wanted sound language.
+
+namespace edm.core.sound_language
+
+/// Lowercases ASCII letters only.
+priv fn ascii_lower(s: str) -> str {
+    let out = ""
+    for c in s.chars() {
+        if c >= 65 && c <= 90 {
+            std.text.push_char(mut out, std.text.Char(c + 32))
+        } else {
+            std.text.push_char(mut out, std.text.Char(c))
+        }
+    }
+    out
+}
+
+/// Trims both ends (ASCII spaces).
+priv fn trim(s: str) -> str {
+    edm.core.space.trim(s)
+}
+
+/// The language tag to keep, if any: `None` for "original" or empty.
+pub fn normalize(tag: str) -> Option<str> {
+    let t = edm.core.space.trim(tag)
+    if t.is_empty() {
+        return Option.None
+    }
+    if ascii_lower(t) == "original" {
+        return Option.None
+    }
+    Option.Some(t.replace("_", "-"))
+}

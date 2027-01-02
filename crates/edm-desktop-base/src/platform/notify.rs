@@ -3,13 +3,12 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The GPUI window's notifier (`edm_desktop_base::desktop::WindowServices`
-//! takes a window's own, 2026-11-10): a notification
-//! posted to the system's own notification centre (macOS's, a Linux
-//! desktop's), "Download finished", "Download failed". On Windows EDM posts
-//! its own toasts (`edm_desktop_base::platform::toast`), so this is not used there.
+//! The notifier both windows hand to their services (`crate::desktop::WindowServices`): a
+//! notification posted to the system's own notification centre (macOS's, a Linux desktop's),
+//! "Download finished", "Download failed". On Windows EDM posts its own toasts
+//! (`platform/toast.rs`), and on a phone the app posts them, so this is not built there.
 
-use edm_desktop_base::quiet::Note;
+use crate::quiet::Note;
 
 /// Claims EDM's own name in the notification centre, once at start: on macOS
 /// notifications are posted as the app with this bundle id.
@@ -101,7 +100,7 @@ pub fn say(note: Note) {
 /// click as the `default` action, which some draw as a button of its own;
 /// macOS draws one button, and a click on the body is its own answer.
 fn buttons() -> Vec<(&'static str, &'static str)> {
-    use edm_desktop_base::i18n::t;
+    use crate::i18n::t;
     if cfg!(target_os = "macos") {
         vec![("folder", t("Open folder"))]
     } else {
@@ -114,7 +113,7 @@ fn buttons() -> Vec<(&'static str, &'static str)> {
 /// the click is heard on a thread of its own, which has no queue to ask
 ///. Waited on as a finished file's is, within the same few.
 fn say_failed(title: String, body: String, id: u64) {
-    let words = edm_desktop_base::i18n::t("Retry");
+    let words = crate::i18n::t("Retry");
     std::thread::spawn(move || {
         let mut notification = notify_rust::Notification::new();
         notification

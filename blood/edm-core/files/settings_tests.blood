@@ -1,0 +1,29 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for settings, ported from `crates/edm-connector/src/settings.rs`.
+
+namespace edm.core.settings_tests
+
+test "check missing" {
+    assert edm.core.settings.check(edm.core.settings.Tag.Bool, edm.core.settings.Given.Nothing, true) == Result.Err(edm.core.settings.Wrong.Missing)
+}
+
+test "check kind" {
+    assert edm.core.settings.check(edm.core.settings.Tag.Bool, edm.core.settings.Given.Int, true) == Result.Err(edm.core.settings.Wrong.Kind)
+}
+
+test "check range" {
+    assert edm.core.settings.check(edm.core.settings.Tag.Int, edm.core.settings.Given.Int, false) == Result.Err(edm.core.settings.Wrong.Range)
+}
+
+test "check ok" {
+    assert edm.core.settings.check(edm.core.settings.Tag.Int, edm.core.settings.Given.Int, true) == Result.Ok(edm.core.settings.Tag.Int)
+}
+
+test "redact" {
+    assert edm.core.settings.redact_for_log(edm.core.settings.Tag.Secret) == edm.core.settings.Shown.Hidden
+    assert edm.core.settings.redact_for_log(edm.core.settings.Tag.Bool) == edm.core.settings.Shown.Value
+}

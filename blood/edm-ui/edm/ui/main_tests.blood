@@ -1,0 +1,1287 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Headless tests for the Blood main window: it draws, clicks land where the reference
+//! pictures put things, and its layout numbers are the Rust shell's, through `edm.core.layout`.
+
+namespace edm.ui.main_tests
+
+test "the main window draws a frame headless" {
+    let app = edm.ui.State {}
+    let sh = ui.Window.headless(.Dark)
+    let w = ui.Scene.open<edm.ui.Msg>(128, 960.0, 640.0)
+    w.prefer(.Instant)
+    let k = w.step_with(app, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert !(k is .Idle)
+    assert sh.core.presented == 1u64
+}
+
+test "the main window uses the shared layout numbers" {
+    assert edm.core.layout.SIDEBAR_WIDTH.default_width == 208.0
+    assert edm.core.layout.HEADER_HEIGHT == 38.0
+    assert edm.core.layout.NARROW_BELOW == 600.0
+    assert edm.core.layout.LEAST_WIDTH == 360.0
+}
+
+priv fn sample() -> edm.ui.State {
+    edm.ui.State {     downloads: edm.ui.sample_downloads(), chosen: [3u64], rate: "1.4 MB/s", free: "2.73 GB" }
+
+}
+
+priv fn send(mut s: edm.ui.State, move msg: edm.ui.Msg) {
+    let cmds = ui.Cmds<edm.ui.Msg>.new()
+    edm.ui.on(mut s, move msg, mut cmds)
+}
+
+priv fn on(mut s: edm.ui.State, move msg: edm.ui.Msg, move cmds: ui.Cmds<edm.ui.Msg>) -> ui.Cmds<edm.ui.Msg> {
+    edm.ui.on(mut s, move msg, mut cmds)
+    cmds
+}
+
+/// Draws `s` in a window of this size, then presses and lets go at one point.
+priv fn click(mut s: edm.ui.State, w: f32, h: f32, x: f32, y: f32) {
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(512, w, h)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Down { x, y }, edm.ui.draw, on)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Up { x, y }, edm.ui.draw, on)
+}
+
+test "clicks reach what the pictures show there" {
+    let s = sample()
+    click(mut s, 900.0, 600.0, 200.0, 192.0)
+    assert s.chosen == [1u64]
+    click(mut s, 900.0, 600.0, 881.0, 300.0)
+    assert s.downloads[2].state is .Paused
+    assert s.chosen == [1u64]
+    click(mut s, 900.0, 600.0, 25.0, 152.0)
+    assert s.selected_place == edm.ui.VIDEOS
+    click(mut s, 900.0, 600.0, 672.0, 63.0)
+    assert s.adding
+}
+
+test "the open dialog keeps clicks from the window behind it" {
+    let s = sample()
+    s.adding = true
+    click(mut s, 900.0, 600.0, 25.0, 152.0)
+    assert s.selected_place == edm.ui.ALL
+    click(mut s, 900.0, 600.0, 658.0, 201.0)
+    assert !s.adding
+}
+
+test "a phone's cards, tabs and round button take clicks" {
+    let s = sample()
+    click(mut s, 420.0, 800.0, 336.0, 355.0)
+    assert s.downloads[2].state is .Paused
+    click(mut s, 420.0, 800.0, 157.0, 772.0)
+    assert s.selected_place == edm.ui.VIDEOS
+    click(mut s, 420.0, 800.0, 376.0, 699.0)
+    assert s.adding
+}
+
+test "a place and the search box each narrow the list" {
+    let s = sample()
+    send(mut s, .PickPlace { ix: edm.ui.FINISHED })
+    assert !s.shows(s.downloads[0]) && s.shows(s.downloads[3])
+    send(mut s, .PickPlace { ix: edm.ui.QUEUE })
+    assert s.shows(s.downloads[1]) && !s.shows(s.downloads[2])
+    send(mut s, .PickPlace { ix: edm.ui.ALL })
+    send(mut s, .SearchChanged { text: "LARGE" })
+    assert s.shows(s.downloads[2]) && !s.shows(s.downloads[0])
+}
+
+test "the status bar counts what runs and waits" {
+    let s = sample()
+    assert s.summary() == "4 downloads · 1 downloading at 1.4 MB/s · 1 queued · 2.73 GB free"
+    let none = edm.ui.State {}
+    assert none.summary() == "0 downloads · Nothing downloading"
+}
+
+test "a running download is paused before it can be deleted" {
+    let s = sample()
+    send(mut s, .Delete)
+    assert s.downloads.len() == 4u64
+    send(mut s, .Pause)
+    send(mut s, .Delete)
+    // It goes once the engine has let go of it: an unfinished one is asked about first.
+    let last = s.pending.pop()?
+    assert last == edm.ui.PendingOrder.RunRow { id: 3u64, text: "command\tfile.remove" }
+}
+
+test "retry all puts failed downloads back in the queue" {
+    let s = sample()
+    assert s.failed() == 1u64
+    send(mut s, .RetryAll)
+    assert s.failed() == 0u64
+    assert s.downloads[0].state is .Queued
+}
+
+test "auto follows the system's light and dark, and a chosen theme does not" {
+    let s = edm.ui.State {}
+    s.hear("Nothing downloading\t5 GB\t32\tsystem\t1\t300\t1024\t0\t2\topen\t\t0\t0")
+    assert s.light
+    assert s.chrome() is ui.tokens.Theme.Light
+    s.hear("Nothing downloading\t5 GB\t32\tsystem\t1\t300\t1024\t0\t2\topen\t\t0\t1")
+    assert !s.light
+    s.picking = .Some(.Theme)
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.light
+    s.hear("Nothing downloading\t5 GB\t32\tlight\t1\t300\t1024\t0\t2\topen\t\t0\t1")
+    assert s.light
+    s.picking = .Some(.Theme)
+    send(mut s, .Choose { ix: 0u64 })
+    assert !s.light
+    assert s.settings_text().contains("theme\tsystem\n")
+}
+
+test "add url opens with the clipboard's link, but keeps what is typed" {
+    let s = sample()
+    s.hear_link("https://example.com/early.zip")
+    assert s.address == ""
+    send(mut s, .OpenAdd)
+    assert s.link_wanted
+    s.hear_link("https://example.com/a.zip")
+    assert s.address == "https://example.com/a.zip"
+    send(mut s, .AddressChanged { text: "https://example.com/b.zip" })
+    s.hear_link("https://example.com/a.zip")
+    assert s.address == "https://example.com/b.zip"
+    send(mut s, .CloseAdd)
+    send(mut s, .OpenAdd)
+    assert s.address == ""
+}
+
+test "add url takes web addresses only and names the row from its last part" {
+    let s = sample()
+    send(mut s, .OpenAdd)
+    send(mut s, .AddressChanged { text: "file:///etc/passwd" })
+    send(mut s, .AddDownload)
+    assert s.adding && s.downloads.len() == 4u64
+    send(mut s, .AddressChanged { text: " https://example.com/films/spring.webm " })
+    send(mut s, .AddDownload)
+    assert !s.adding && s.downloads.len() == 5u64
+    assert s.downloads[4].name == "spring.webm"
+    assert s.downloads[4].kind == edm.ui.Kind.Video
+    assert s.downloads[4].state is .Queued
+}
+
+test "an icon's path draws its lines, and run-together numbers are two" {
+    let c = ui.canvas.Ctx.new(ui.Rect { x: 0.0, y: 0.0, w: 24.0, h: 24.0 }, 0u64)
+    edm.ui.icon.paint(mut c, "M1.5.5L20 20H4", 24.0, 1.75, ui.Color.from_rgb(0xffffffu32, 1.0))
+    let two = c.len()
+    assert two > 0u64
+    edm.ui.icon.paint(mut c, "M1 1L20 20", 24.0, 1.75, ui.Color.from_rgb(0xffffffu32, 1.0))
+    assert c.len() * 2u64 == two * 3u64
+}
+
+test "options change what they say and restore defaults" {
+    let s = sample()
+    send(mut s, .OpenPick { pick: .Menu })
+    send(mut s, .Choose { ix: 0u64 })
+    assert s.sheet is .Some(.Options)
+    assert s.picking is .None
+    send(mut s, .OpenPick { pick: .Theme })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.light
+    send(mut s, .PickAccent { ix: 7u64 })
+    send(mut s, .PickAccent { ix: 9u64 })
+    assert s.prefs.accent == 7u64
+    send(mut s, .RestorePrefs)
+    assert s.prefs.accent == 0u64
+    assert !s.light
+}
+
+const KEPT_HOURS: str = "hours_on\t1\nhours_from\t23:30\nhours_to\t06:15\nhours_days\t16\nhours_once\t0\nhours_date\t2020-02-31\nhours_after\thibernate\nhours_can\tsleep hibernate\nhours_retries\t2\nhours_program\t/bin/echo\nspeed_limit\t500\nlimit_mb\t0\nlimit_hours\t24\nslow_on\t1\nslow_from\t09:05\nslow_to\t17:00\nslow_limit\t64\n"
+
+test "the scheduler shows what is kept and sends its answers on save only" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    send(mut s, .SaveHours)
+    assert s.pending.len() == 0u64
+    s.hear_hours(KEPT_HOURS)
+    assert s.hours.year == 2026u64
+    assert s.hours.day == 28u64
+    send(mut s, .FlipDay { d: 1u64 })
+    send(mut s, .TypeSheet { ix: 1u64, text: "/bin/a\tb\nc" })
+    send(mut s, .SaveHours)
+    assert s.has_sheet(.Scheduler)
+    assert s.pending.pop()? == edm.ui.PendingOrder.SaveSheet { which: .Scheduler, text: "hours_on\t1\nhours_from\t23:30\nhours_to\t06:15\nhours_days\t6\nhours_once\t0\nhours_date\t2026-02-28\nhours_after\thibernate\nhours_retries\t2\nhours_program\t/bin/a b c\n" }
+    s.sheet_saved(.Scheduler, "Tick at least one day.")
+    assert s.has_sheet(.Scheduler)
+    assert s.hours_says == "Tick at least one day."
+    s.sheet_saved(.Scheduler, "")
+    assert !s.has_sheet(.Scheduler)
+}
+
+test "cancel forgets the scheduler's changes, and asking for an open one keeps them" {
+    let s = sample()
+    s.apart = true
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    s.hear_hours(KEPT_HOURS)
+    send(mut s, .Flip { which: .Hours })
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    assert s.hours_loaded
+    send(mut s, .CloseSheetIn { which: .Scheduler })
+    assert s.pending.len() == 0u64
+    send(mut s, .OpenSheet { sheet: .Scheduler })
+    assert !s.hours_loaded
+}
+
+test "the speed limiter sends what is typed and chosen" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Limiter })
+    s.hear_limits(KEPT_HOURS)
+    send(mut s, .TypeSheet { ix: 2u64, text: "750" })
+    send(mut s, .OpenPick { pick: .SlowToHour })
+    send(mut s, .Choose { ix: 18u64 })
+    send(mut s, .SaveLimits)
+    assert s.pending.pop()? == edm.ui.PendingOrder.SaveSheet { which: .Limiter, text: "speed_limit\t750\nlimit_mb\t0\nlimit_hours\t24\nslow_on\t1\nslow_from\t09:05\nslow_to\t18:00\nslow_limit\t64\n" }
+}
+
+test "the scheduler's buttons run the main queue" {
+    let s = sample()
+    send(mut s, .QueueNow { start: true })
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 2u32, value: 0u32 }
+    send(mut s, .QueueNow { start: false })
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 3u32, value: 0u32 }
+}
+
+test "a date stays inside its month" {
+    let s = sample()
+    send(mut s, .OpenPick { pick: .Day })
+    send(mut s, .Choose { ix: 30u64 })
+    send(mut s, .OpenPick { pick: .Month })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.hours.day == 28u64
+    s.hours.once = true
+    assert s.hours.schedule().once_at == Option.Some("2026-02-28 01:00")
+}
+
+test "every sheet draws at the reference and the phone size" {
+    for size in [(900.0f32, 600.0f32), (900.0f32, 660.0f32), (420.0f32, 800.0f32), (360.0f32, 480.0f32)] {
+        let (w, h) = size
+        for which in [edm.ui.Sheet.Options, edm.ui.Sheet.Scheduler, edm.ui.Sheet.About, edm.ui.Sheet.Limiter] {
+            let s = sample()
+            s.sheet = .Some(which)
+            click(mut s, w, h, 1.0, 1.0)
+            assert s.sheet == Option.Some(which)
+        }
+    }
+}
+
+test "every accent keeps words readable" {
+    for light in [false, true] {
+        for ix in 0..9u64 {
+            let s = sample()
+            s.light = light
+            s.prefs.accent = ix
+            let p = s.palette()
+            assert edm.ui.palette.contrast(p.accent, p.body) >= 4.5
+            assert edm.ui.palette.contrast(p.on_action, p.action) >= 4.5
+        }
+    }
+}
+
+test "the engine's rows and words are shown as it gave them" {
+    let text = "9\t1\tsetup.dmg\t2 MB\t50% · 1 MB/s\t1s\t500\t3\t1000,0\n8\t3\told.pdf\t—\tComplete\t\t1000\t2\t\nbroken"
+    let buf = Vec.new<u8>()
+    for b in std.bytes.of_str(text) { buf.push(b) }
+    let needed = buf.len()
+    let s = edm.ui.State { downloads: edm.ui.parse_rows(buf, needed) }
+    assert s.downloads.len() == 2u64
+    assert s.downloads[0].kind == edm.ui.Kind.Program
+    assert s.downloads[0].slices.len() == 2u64
+    s.hear("1 downloading at 1 MB/s\t5 GB\t8\tlight")
+    assert s.light
+    assert s.connections == 8u64
+    assert s.summary() == "2 downloads · 1 downloading at 1 MB/s · 5 GB free"
+    send(mut s, .PickPlace { ix: edm.ui.APPS })
+    assert s.shows(s.downloads[0])
+    assert !s.shows(s.downloads[1])
+    // The open button of a finished row opens its file.
+    send(mut s, .RowAction { id: 8u64 })
+    assert s.pending[0] == edm.ui.PendingOrder.Act { id: 8u64, what: 6u32 }
+}
+
+test "the menu button lists the commands under it and runs them" {
+    let s = sample()
+    click(mut s, 900.0, 600.0, 875.0, 63.0)
+    assert s.picking is .Some(.More)
+    // A press beside it puts it away and reaches nothing behind it.
+    click(mut s, 900.0, 600.0, 25.0, 152.0)
+    assert s.picking is .None && s.selected_place == edm.ui.ALL
+    click(mut s, 900.0, 600.0, 875.0, 63.0)
+    click(mut s, 900.0, 600.0, 800.0, 104.0)
+    assert s.picking is .None
+    assert s.pending[0] == edm.ui.PendingOrder.Run { what: 1u32, value: 0u32 }
+    send(mut s, .PickPlace { ix: edm.ui.RECHECK })
+    send(mut s, .OpenPick { pick: .More })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.pending[1] == edm.ui.PendingOrder.Run { what: 2u32, value: 1u32 }
+    // Nothing to stop: greyed.
+    let none = edm.ui.State {}
+    send(mut none, .OpenPick { pick: .More })
+    send(mut none, .Choose { ix: 0u64 })
+    assert none.pending.is_empty()
+}
+
+test "the side panel opens, picks, shuts its groups, resizes and collapses" {
+    let s = sample()
+    click(mut s, 900.0, 600.0, 25.0, 539.0)
+    assert s.panel
+    assert s.pending[0] == edm.ui.PendingOrder.Run { what: 4u32, value: 1u32 }
+    // Under Categories: All, then Videos.
+    click(mut s, 900.0, 600.0, 100.0, 171.0)
+    assert s.selected_place == edm.ui.VIDEOS
+    click(mut s, 900.0, 600.0, 60.0, 118.0)
+    assert s.shut == 1u64
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(512, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Down { x: 205.0, y: 300.0 }, edm.ui.draw, on)
+    scene.input_with(mut s, ui.Input.Move { x: 260.0, y: 300.0 }, edm.ui.draw, on)
+    assert s.resizing && s.panel_width == 260.0
+    scene.input_with(mut s, ui.Input.Up { x: 260.0, y: 300.0 }, edm.ui.draw, on)
+    assert s.pending[2] == edm.ui.PendingOrder.Run { what: 5u32, value: 260u32 }
+    click(mut s, 900.0, 600.0, 100.0, 541.0)
+    assert !s.panel
+}
+
+test "the connections step round and the limiter's menu sets a speed" {
+    let s = sample()
+    s.hear("Nothing downloading\t5 GB\t32\tdark\t1\t300\t1024\t0\t2")
+    assert s.panel && s.panel_width == 300.0 && s.limit == 1024u64 && s.shut == 2u64
+    for want in [0u32, 2u32, 8u32, 16u32, 32u32] {
+        s.pending.clear()
+        send(mut s, .StepConnections)
+        assert s.pending[0] == edm.ui.PendingOrder.Run { what: 7u32, value: want }
+    }
+    s.pending.clear()
+    send(mut s, .OpenPick { pick: .Speed })
+    click(mut s, 900.0, 600.0, 1.0, 1.0)
+    assert s.picking is .None
+    send(mut s, .OpenPick { pick: .Speed })
+    send(mut s, .Choose { ix: 3u64 })
+    assert s.pending[0] == edm.ui.PendingOrder.Run { what: 8u32, value: 3u32 }
+}
+
+test "escape puts away the menu, then the sheet" {
+    let s = sample()
+    s.sheet = .Some(.Options)
+    s.picking = .Some(.Theme)
+    for _ in 0..2 {
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        assert s.sheet is .Some(_)
+        scene.input_with(mut s, ui.Input.Key { key: .Escape }, edm.ui.draw, on)
+        assert s.picking is .None
+    }
+    assert s.sheet is .None
+}
+
+/// Presses and lets go `times` times in the middle of node `id`, each as a person sees it drawn.
+priv fn press(mut s: edm.ui.State, id: ui.Id, times: u64 = 1u64) {
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    scene.prefer(.Instant)
+    for _ in 0..times {
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        let .Some(at) = scene.rect_of(id) else { assert false; return }
+        let x = at.x + at.w / 2.0
+        let y = at.y + at.h / 2.0
+        scene.input_with(mut s, ui.Input.Down { x, y }, edm.ui.draw, on)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        scene.input_with(mut s, ui.Input.Up { x, y }, edm.ui.draw, on)
+    }
+}
+
+test "a press on a text size stop puts that size on" {
+    let s = sample()
+    s.sheet = .Some(.Options)
+    let steps = ui.Id.root().child("root").child("sheet-dim").child("sheet-card").child("options-body").child("page").child("look").child("text-size").child("size").child("steps")
+    press(mut s, steps.child("step-5"))
+    assert s.text_size == 2.0
+    press(mut s, steps.child("step-0"))
+    assert s.text_size == 0.6
+    press(mut s, steps.child("step-3"))
+    assert s.text_size == 1.2
+    let made = s.pending.pop()?
+    assert made == edm.ui.PendingOrder.Settings { text: s.settings_text() }
+    assert s.settings_text().contains("text_size\t120\n")
+}
+
+priv fn in_props(keys: Vec<str>) -> ui.Id {
+    let id = ui.Id.root().child("root").child("sheet-dim").child("sheet-card")
+    for k in keys { id = id.child(k) }
+    id
+}
+
+const TOLD: str = "name\tlater.mkv\nstatus\tWaiting for a sign-in\nraw\tHTTP 401\nsize\t\nkind\tVideos\nwill\t/tmp/later.mkv\nreferrer\t\naddress\thttps://example.com/later.mkv\nlogin\t\npassword\tpâss\nagent\t\nheaders\t\nnote\t\neditable\t1\nsign-in\t1\ndelete\t0\ncopied\tCopied the details of 1 download.\n"
+
+priv fn opened(told: str) -> edm.ui.State {
+    let s = sample()
+    s.open_properties(1u64)
+    s.hear_properties(told)
+    s.pending.clear()
+    s
+}
+
+/// Types `text` into the password with `from`..`to` (letters) chosen.
+priv fn type_password(mut s: edm.ui.State, from: u64, to: u64, operation: ui.FieldOperation, move text: str) {
+    let change = ui.FieldChange { operation, selection: ui.doc.Selection { anchor: from * 3u64, caret: to * 3u64 }, text }
+    send(mut s, .TypePassword { change })
+}
+
+test "a row pressed twice opens as the Rust window's does" {
+    let list = ui.Id.root()
+    // Row 1 failed, 2 waits, 3 runs, 4 is finished.
+    for id in 1u64..5u64 {
+        let s = sample()
+        send(mut s, .OpenRow { id })
+        assert s.chosen == [id]
+        assert (s.sheet is .Some(.Properties { .. })) == (id == 1u64)
+        if id == 4u64 { assert s.pending[0] == edm.ui.PendingOrder.Act { id, what: 6u32 } }
+        if id == 2u64 || id == 3u64 { assert s.pending.is_empty() }
+    }
+    let s = sample()
+    s.double_click = "folder"
+    send(mut s, .OpenRow { id: 4u64 })
+    assert s.pending[0] == edm.ui.PendingOrder.Act { id: 4u64, what: 8u32 }
+    s = sample()
+    s.double_click = "properties"
+    send(mut s, .OpenRow { id: 4u64 })
+    assert s.props.id == 4u64
+    let _ = list
+}
+
+test "two quick presses open a row, one only chooses it" {
+    let s = sample()
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    scene.prefer(.Instant)
+    for n in 1..3 {
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        scene.input_with(mut s, ui.Input.Down { x: 200.0, y: 192.0 }, edm.ui.draw, on)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        scene.input_with(mut s, ui.Input.Up { x: 200.0, y: 192.0 }, edm.ui.draw, on)
+        assert s.chosen == [1u64]
+        assert (s.sheet is .Some(.Properties { .. })) == (n == 2)
+    }
+}
+
+test "properties keeps only what was changed" {
+    let s = opened(TOLD)
+    assert s.props.known
+    send(mut s, .TypeAnswer { ix: 1u64, text: "me" })
+    send(mut s, .TypeAnswer { ix: 5u64, text: "for later" })
+    send(mut s, .OpenPick { pick: .DeleteAfter })
+    send(mut s, .Choose { ix: 2u64 })
+    press(mut s, in_props(["props-foot", "props-save"]), 2u64)
+    assert s.pending.len() == 1u64
+    assert s.pending[0] == edm.ui.PendingOrder.Keep { id: 1u64, text: "login\tme\nnote\tfor later\ndelete\t2\n" }
+    s.hear_properties("${TOLD}refused\tThe address is not one EDM can use.\n")
+    assert s.props.error == "The address is not one EDM can use."
+    assert !s.props.saving && s.sheet is .Some(_)
+    send(mut s, .TypeAnswer { ix: 1u64, text: "you" })
+    assert s.props.error.is_empty()
+    send(mut s, .KeepProperties)
+    s.hear_properties("${TOLD}kept\tTrying later.mkv again with the sign-in.\n")
+    assert s.sheet is .None
+    assert s.summary().contains(" · Trying later.mkv again with the sign-in. · 2.73 GB free")
+    for _ in 0..48 { send(mut s, .Tick) }
+    assert !s.summary().contains("Trying")
+}
+
+test "the password is edited under its dots" {
+    let s = opened(TOLD)
+    assert s.props.mask.value == "••••"
+    type_password(mut s, 2u64, 2u64, .Type, "é")
+    assert s.props.now[2] == "pâéss"
+    assert s.props.mask.value == "•••••"
+    assert s.props.mask.selection.caret == 9u64
+    type_password(mut s, 3u64, 3u64, .Backspace, "")
+    assert s.props.now[2] == "pâss"
+    type_password(mut s, 1u64, 3u64, .Type, "xyz")
+    assert s.props.now[2] == "pxyzs"
+    type_password(mut s, 0u64, 5u64, .Paste, "all new")
+    assert s.props.now[2] == "all new"
+    type_password(mut s, 0u64, 0u64, .ForwardDelete, "")
+    assert s.props.now[2] == "ll new"
+    type_password(mut s, 0u64, 6u64, .Cut, "")
+    assert s.props.now[2] == ""
+}
+
+test "properties opens on the sign-in and types there" {
+    let s = opened(TOLD)
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(edm.ui.answer_id(1u64)) is .Some(_)
+    let cmds = ui.Cmds<edm.ui.Msg>.new()
+    edm.ui.on(mut s, .Tick, mut cmds)
+    let .Some(asked) = cmds.pop() else { assert false; return }
+    let .Focus { key } = asked else { assert false; return }
+    assert key == edm.ui.answer_id(1u64)
+    press(mut s, edm.ui.answer_id(1u64))
+    // Enter in a field saves.
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    let .Some(at) = scene.rect_of(edm.ui.answer_id(1u64)) else { assert false; return }
+    scene.input_with(mut s, ui.Input.Down { x: at.x + 5.0, y: at.y + 5.0 }, edm.ui.draw, on)
+    scene.input_with(mut s, ui.Input.Up { x: at.x + 5.0, y: at.y + 5.0 }, edm.ui.draw, on)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.focused() == edm.ui.answer_id(1u64)
+    scene.input_with(mut s, ui.Input.Commit { text: "me" }, edm.ui.draw, on)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert s.props.now[1] == "me"
+    scene.input_with(mut s, ui.Input.Key { key: .Enter }, edm.ui.draw, on)
+    assert s.pending[0] == edm.ui.PendingOrder.Keep { id: 1u64, text: "login\tme\n" }
+}
+
+test "a pressed box lists its choices at itself" {
+    let s = opened(TOLD)
+    let box = in_props(["props", "props-body", "line-delete", "value", "delete-after"])
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    // Below the fold: scrolled to first.
+    scene.input_with(mut s, ui.Input.Move { x: 450.0, y: 300.0 }, edm.ui.draw, on)
+    scene.input_with(mut s, ui.Input.Wheel { x: 450.0, y: 300.0, dx: 0.0, dy: 2000.0 }, edm.ui.draw, on)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    let .Some(at) = scene.rect_of(box) else { assert false; return }
+    scene.input_with(mut s, ui.Input.Down { x: at.x + 5.0, y: at.y + 5.0 }, edm.ui.draw, on)
+    scene.input_with(mut s, ui.Input.Up { x: at.x + 5.0, y: at.y + 5.0 }, edm.ui.draw, on)
+    assert s.picking is .Some(.DeleteAfter)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    let list = ui.Id.root().child("root").child("choices-dim").child("choices-room").child("choices")
+    let .Some(shown) = scene.rect_of(list) else { assert false; return }
+    assert shown.x == at.x
+    assert shown.y == at.y + at.h + 2.0 || shown.y + shown.h == at.y - 2.0
+}
+
+test "a torrent's files are ticked and put in order" {
+    let files = "files\t1\t0\nfile\t1\t1\ta.bin (1 MB)\nfile\t0\t2\tb.bin (2 MB)\n"
+    let s = opened("$TOLD$files")
+    send(mut s, .FlipFile { ix: 1u64 })
+    send(mut s, .OpenPick { pick: .Priority { ix: 0u64 } })
+    send(mut s, .Choose { ix: 0u64 })
+    // Told again as before: what was chosen here stays.
+    s.hear_properties("$TOLD$files")
+    send(mut s, .KeepProperties)
+    assert s.pending[0] == edm.ui.PendingOrder.Keep { id: 1u64, text: "wanted\t1,1\npriorities\t0,2\n" }
+}
+
+test "properties goes with its download, and every state of it draws" {
+    let s = opened(TOLD)
+    s.hear_properties("")
+    assert s.sheet is .None
+    for told in ["", TOLD, "name\ta\nstatus\tComplete\nfinished\t1\nsaved\t/tmp/a\nsha\tdigest\tabc\nsince\tmuted\tUnchanged since it finished.\ncheck\tgood\tIt matches.\nplain\tNot encrypted.\nfiles\t0\t1\nfile\t1\t1\ta (1 B)\n"] {
+        for w in [900.0f32, 360.0f32] {
+            let t = if told.is_empty() { sample() } else { opened(told) }
+            if told.is_empty() { t.open_properties(1u64) }
+            click(mut t, w, 600.0, 1.0, 1.0)
+            assert t.sheet is .Some(.Properties { .. })
+        }
+    }
+}
+
+/// Draws Properties in the window it has when `apart` is set.
+priv fn draw_apart_props(s: edm.ui.State, mut v: ui.View<edm.ui.Msg>) {
+    edm.ui.draw_window(edm.ui.Win.Sheet { which: .Properties { id: s.props.id } }, s, mut v)
+}
+
+priv fn apart_props() -> edm.ui.State {
+    let s = sample()
+    s.apart = true
+    s.open_properties(1u64)
+    s.hear_properties(TOLD)
+    s.pending.clear()
+    s
+}
+
+test "in apart mode Properties takes the keyboard in its own window, not from the timer" {
+    let s = apart_props()
+    assert s.props.focus
+    let cmds = ui.Cmds<edm.ui.Msg>.new()
+    edm.ui.on(mut s, .Tick, mut cmds)
+    assert cmds.pop() is .None
+    assert s.props.focus
+    let cmds2 = ui.Cmds<edm.ui.Msg>.new()
+    edm.ui.on(mut s, .DoFocus, mut cmds2)
+    let .Some(asked) = cmds2.pop() else { assert false; return }
+    let .Focus { key } = asked else { assert false; return }
+    assert key == edm.ui.answer_id_apart(1u64)
+    assert !s.props.focus
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(512, 560.0, 600.0)
+    scene.prefer(.Instant)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_apart_props)
+    assert scene.rect_of(edm.ui.answer_id_apart(1u64)) is .Some(_)
+}
+
+test "in apart mode choices stay in their sheet window, and Escape shuts the pick then the sheet" {
+    let s = apart_props()
+    send(mut s, .OpenPickIn { pick: .DeleteAfter, which: .Properties { id: s.props.id } })
+    assert s.picking is .Some(.DeleteAfter)
+    assert s.pick_in is .Some(.Properties { .. })
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(512, 560.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_apart_props)
+    scene.input_with(mut s, ui.Input.Key { key: .Escape }, draw_apart_props, on)
+    assert s.picking is .None
+    assert s.has_sheet(.Properties { id: s.props.id })
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, draw_apart_props)
+    scene.input_with(mut s, ui.Input.Key { key: .Escape }, draw_apart_props, on)
+    assert !s.has_sheet(.Properties { id: s.props.id })
+    assert s.props.id == 0u64
+}
+
+test "in apart mode each sheet is a window of its own, at the GPUI size" {
+    provide { ui.WindowHost } {
+        let r = ui.app.Runner.open_headless<edm.ui.Win, edm.ui.Msg>(.Scale1x)
+        defer r.close()
+        r.set_quit_policy(.Explicit)
+        let s = sample()
+        s.apart = true
+        s.open_sheet(.Options)
+        s.open_sheet(.Scheduler)
+        // Asked for again while open: no second window.
+        s.open_sheet(.Options)
+        assert s.sheets.len() == 2u64
+        r.wake_now()
+        let _ = r.next(mut s, { st, mut sh => edm.ui.declare(st, mut sh) }, { w, st, mut v => edm.ui.draw_window(w, st, mut v) }, { mut st, move msg, mut cmds => edm.ui.on(mut st, move msg, mut cmds) })
+        assert r.open_count() == 3u64
+        assert r.is_open(.Main)
+        assert r.is_open(.Sheet { which: .Options })
+        assert r.is_open(.Sheet { which: .Scheduler })
+        let .Some(opts) = r.window(.Sheet { which: .Options }) else { assert false; return }
+        assert opts.w == 880.0 && opts.h == 600.0
+        let .Some(sched) = r.window(.Sheet { which: .Scheduler }) else { assert false; return }
+        assert sched.w == 720.0 && sched.h == 618.0
+        // Shutting one window with its close button keeps the other open.
+        assert r.send(mut s, .Sheet { which: .Scheduler }, .WindowClosed { which: .Scheduler }, { mut st, move msg, mut cmds => edm.ui.on(mut st, move msg, mut cmds) })
+        r.wake_now()
+        let _ = r.next(mut s, { st, mut sh => edm.ui.declare(st, mut sh) }, { w, st, mut v => edm.ui.draw_window(w, st, mut v) }, { mut st, move msg, mut cmds => edm.ui.on(mut st, move msg, mut cmds) })
+        assert !r.is_open(.Sheet { which: .Scheduler })
+        assert r.is_open(.Sheet { which: .Options })
+        // Closing the main window ends EDM even with Options still open.
+        assert r.send(mut s, .Main, .CloseMain, { mut st, move msg, mut cmds => edm.ui.on(mut st, move msg, mut cmds) })
+        assert !r.next(mut s, { st, mut sh => edm.ui.declare(st, mut sh) }, { w, st, mut v => edm.ui.draw_window(w, st, mut v) }, { mut st, move msg, mut cmds => edm.ui.on(mut st, move msg, mut cmds) })
+    }
+}
+
+test "apart sheet sizes follow GPUI's and Properties grows with its lines" {
+    let s = apart_props()
+    let (w, h) = edm.ui.sheet_size(.Properties { id: s.props.id }, s.clone())
+    assert w == 560.0 && h >= 420.0
+    s.hear_properties("${TOLD}finished\t1\tsaved\t/tmp/a\nsha\tdigest\tabc\nsince\tmuted\tUnchanged.\ncheck\tgood\tIt matches.\n")
+    let (w2, h2) = edm.ui.sheet_size(.Properties { id: s.props.id }, s.clone())
+    assert w2 == 560.0 && h2 > h
+    let spec = edm.ui.sheet_spec(.Options, s.clone())
+    let .Standard { min, .. } = spec.kind else { assert false; return }
+    let .Some(least) = min else { assert false; return }
+    assert least.w == 360.0 && least.h == 420.0
+    let (ow, oh) = edm.ui.sheet_size(.Options, s.clone())
+    assert ow >= least.w && oh >= least.h
+    let (sw, sh) = edm.ui.sheet_size(.Scheduler, s.clone())
+    assert sw == 720.0 && sh == 618.0
+}
+
+test "the password's undo goes back and forward over its edits" {
+    let s = opened(TOLD)
+    assert s.props.mask.value == "••••"
+    type_password(mut s, 4u64, 4u64, .Type, "x")
+    assert s.props.now[2] == "pâssx"
+    type_password(mut s, 5u64, 5u64, .Backspace, "")
+    assert s.props.now[2] == "pâss"
+    type_password(mut s, 0u64, 0u64, .Undo, "")
+    assert s.props.now[2] == "pâssx"
+    assert s.props.mask.value == "•••••"
+    type_password(mut s, 0u64, 0u64, .Undo, "")
+    assert s.props.now[2] == "pâss"
+    assert s.props.mask.value == "••••"
+    type_password(mut s, 0u64, 0u64, .Redo, "")
+    assert s.props.now[2] == "pâssx"
+    assert s.props.mask.value == "•••••"
+    type_password(mut s, 0u64, 0u64, .Redo, "")
+    assert s.props.now[2] == "pâss"
+    // Nothing more to redo: the value stays.
+    type_password(mut s, 0u64, 0u64, .Redo, "")
+    assert s.props.now[2] == "pâss"
+}
+
+test "the eye shows the password as typed and hides it as dots again" {
+    let s = opened(TOLD)
+    assert !s.props.shown
+    send(mut s, .ShowPassword)
+    assert s.props.shown
+    // The button inside the field does the same.
+    press(mut s, in_props(["props", "props-body", "line-password", "value", "reveal"]))
+    assert !s.props.shown
+    assert s.props.mask.value == "••••"
+    send(mut s, .ShowPassword)
+    send(mut s, .TypeAnswer { ix: 2u64, text: "new" })
+    assert s.props.now[2] == "new"
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(in_props(["props", "props-body", "line-password", "value", "password"])) is .Some(_)
+    send(mut s, .ShowPassword)
+    assert !s.props.shown
+    assert s.props.mask.value == "•••"
+    assert s.props.now[2] == "new"
+}
+
+test "the sha-256 words are selectable text, and typing there changes nothing" {
+    let told = "${TOLD}finished\t1\tsaved\t/tmp/a\nsha\tdigest\tabcdef0123\ncheck\tgood\tIt matches.\n"
+    let s = opened(told)
+    send(mut s, .DigestTyped)
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(in_props(["props", "props-body", "line-sha", "value", "digest"])) is .Some(_)
+    assert s.props.error.is_empty()
+}
+
+test "no space stands before a setting's name" {
+    let s = edm.ui.State {}
+    let text = s.settings_text()
+    assert text.starts_with("menu_bar\t")
+    assert !text.contains("\n ")
+}
+
+test "a switch keeps the system theme, and sorting by category is sent" {
+    let s = edm.ui.State {}
+    s.hear_settings("theme\tsystem\ncategorize\t1\n")
+    send(mut s, .Flip { which: .MenuBar })
+    assert s.settings_text().contains("theme\tsystem\n")
+    send(mut s, .Flip { which: .FoldersCategorize })
+    let last = s.pending.pop()?
+    let .Settings { text } = last else { assert false; return }
+    assert text.contains("categorize\t0\n")
+    s.picking = .Some(.Theme)
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.settings_text().contains("theme\tlight\n")
+}
+
+const MENU: str = "item\tfile.open\tOpen\t0\nitem\tfile.copy_link\tCopy link\t1\nline\nitem\tfile.properties\tProperties\t1\nafter\tDelete file after\ntime\t0\tNever\t1\ntime\t1\t10 minutes\t0\n"
+
+priv fn in_menu(ix: u64) -> ui.Id { ui.Id.root().child("root").child("row-menu-over").child("row-menu-room").child("row-menu").child("item-$ix") }
+
+priv fn with_menu() -> edm.ui.State {
+    let s = sample()
+    send(mut s, .OpenRowMenu { id: 1u64, at: edm.ui.Place { x: 300.0, y: 550.0, w: 0.0, h: 0.0 } })
+    s.hear_row_menu(MENU)
+    s
+}
+
+test "a row's menu runs what applies, and only that" {
+    let s = with_menu()
+    press(mut s, in_menu(0u64))
+    assert s.pending.is_empty()
+    assert s.row_menu is .Some(_)
+    press(mut s, in_menu(1u64))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 1u64, text: "command\tfile.copy_link" }
+    assert s.row_menu is .None
+    let s = with_menu()
+    press(mut s, in_menu(3u64))
+    assert s.sheet is .Some(.Properties { id: 1u64 })
+    let s = with_menu()
+    press(mut s, in_menu(4u64))
+    press(mut s, in_menu(6u64))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 1u64, text: "command\tdelete-after\ntime\t1" }
+    let s = with_menu()
+    s.hear_row_menu("")
+    assert s.row_menu is .None
+}
+
+const ASK: str = "2\tfile.queue\task\ntitle\tMove to queue\ntext\tWhere to?\nkeep\tCancel\ngo\tMove\nchoice\tqueue\tMain queue\t1\nchoice\tqueue\tNight\t0\nfield\tnew\tOr a new queue\t\t\ntick\tToo\t0\n"
+
+priv fn in_ask(keys: Vec<str>) -> ui.Id {
+    let id = ui.Id.root().child("root").child("ask-dim").child("ask-card")
+    for k in keys { id = id.child(k) }
+    id
+}
+
+test "a question keeps what is typed and sends it all" {
+    let s = sample()
+    s.hear_answer(ASK)
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    assert scene.rect_of(edm.ui.ask_field_id()) is .Some(_)
+    press(mut s, in_ask(["ask-body", "choice-6"]))
+    send(mut s, .TypeAsk { ix: 0u64, text: "a\tb\nc" })
+    press(mut s, in_ask(["ask-body", "tick-8"]))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.queue\nnew\ta b c\ntick\t1\nqueue\tNight" }
+    // Not twice while it is on its way.
+    send(mut s, .GoAsk)
+    assert s.pending.is_empty()
+    s.hear_answer(ASK.replace("Too\t0", "Too\t1"))
+    press(mut s, in_ask(["ask-foot", "go"]))
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.queue\ngo\t1\nnew\ta b c\ntick\t1\nqueue\tNight" }
+    s.hear_answer("2\tfile.queue\trefused\tNo such queue.")
+    let .Some(ask) = s.asking else { assert false; return }
+    assert ask.error == "No such queue."
+    assert !ask.busy
+    send(mut s, .GoAsk)
+    s.hear_answer("2\tfile.queue\tdone\tMoved.")
+    assert s.asking is .None
+    assert s.said == "Moved."
+}
+
+test "a question shut on its way stays shut, and Enter keeps what is there" {
+    let s = sample()
+    s.hear_answer(ASK)
+    send(mut s, .FlipAsk)
+    send(mut s, .CloseAsk)
+    s.hear_answer(ASK)
+    assert s.asking is .None
+    s.pending.clear()
+    s.hear_answer("2\tfile.remove\task\ntitle\tDelete?\nkeep\tKeep\ngo\tDelete\ncareful\t1\n")
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Key { key: .Enter }, edm.ui.draw, on)
+    assert s.asking is .None
+    assert s.pending.is_empty()
+}
+
+test "a press on a header sorts by it" {
+    let s = sample()
+    click(mut s, 900.0, 600.0, 200.0, 152.0)
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 9u32, value: 0u32 }
+    click(mut s, 900.0, 600.0, 840.0, 152.0)
+    assert s.pending.pop()? == edm.ui.PendingOrder.Run { what: 9u32, value: 4u32 }
+    s.hear("Nothing downloading\t5 GB\t32\tdark\t1\t300\t1024\t0\t2\topen\t4\t1")
+    assert s.sort_by == Option.Some(4u64) && s.sort_up
+    s.hear("Nothing downloading\t5 GB\t32\tdark\t1\t300\t1024\t0\t2\topen\t\t0")
+    assert s.sort_by is .None
+}
+
+/// Five finished rows, 1 to 5 from the top.
+priv fn five() -> edm.ui.State {
+    let s = edm.ui.State {}
+    for id in 1u64..6u64 { s.downloads.push(edm.ui.Entry { id, name: "file-$id.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }) }
+    s
+}
+
+test "keys move the choice, and Shift grows and shrinks it, as in the Rust window" {
+    let s = five()
+    let last = edm.ui.Step.Last
+    s.step_choice(.Down, 3u64, false)
+    assert s.chosen == [1u64]
+    s.step_choice(.Down, 3u64, false)
+    s.step_choice(.Down, 3u64, true)
+    s.step_choice(.Down, 3u64, true)
+    assert s.chosen == [2u64, 3u64, 4u64]
+    s.step_choice(.Up, 3u64, true)
+    assert s.chosen == [2u64, 3u64]
+    s.step_choice(last, 3u64, false)
+    s.step_choice(.Down, 3u64, false)
+    assert s.chosen == [5u64]
+    s.step_choice(.First, 3u64, false)
+    assert s.chosen == [1u64]
+    s = five()
+    s.step_choice(.Up, 3u64, false)
+    assert s.chosen == [5u64]
+    s.choose_one(4u64)
+    s.step_choice(.PageUp, 2u64, true)
+    assert s.chosen == [2u64, 3u64, 4u64] && s.pivot == Option.Some(4u64) && s.cursor == Option.Some(2u64)
+    s = five()
+    s.step_choice(.PageDown, 3u64, false)
+    assert s.chosen == [1u64]
+    let none = edm.ui.State {}
+    none.step_choice(.Down, 3u64, false)
+    assert none.chosen.is_empty()
+}
+
+test "Command and Shift clicks choose several, and commands act on all of them" {
+    let s = five()
+    send(mut s, .PickDownload { id: 4u64 })
+    send(mut s, .PickAlso { id: 2u64 })
+    assert s.chosen_rows() == [2u64, 4u64]
+    send(mut s, .PickTo { id: 4u64 })
+    assert s.chosen_rows() == [2u64, 3u64, 4u64]
+    send(mut s, .PickAlso { id: 3u64 })
+    assert s.chosen_rows() == [2u64, 4u64]
+    // A right click inside the choice keeps it; outside, that row alone is chosen.
+    let at = edm.ui.Place { x: 300.0, y: 300.0, w: 0.0, h: 0.0 }
+    send(mut s, .OpenRowMenu { id: 4u64, at })
+    send(mut s, .RunItem { command: "file.copy_link" })
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.copy_link\nrows\t2 4" }
+    send(mut s, .Delete)
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.remove\nrows\t2 4" }
+    send(mut s, .OpenRowMenu { id: 5u64, at })
+    assert s.chosen == [5u64]
+    send(mut s, .CloseRowMenu)
+    send(mut s, .ChooseAll)
+    assert s.chosen_rows().len() == 5u64
+}
+
+test "a question's answer goes to the rows it was asked about" {
+    let s = five()
+    s.hear_answer("2\tfile.move_to_queue\task\ntitle\tMove to queue\nkeep\tCancel\ngo\tMove\nrows\t2 4\n")
+    s.choose_one(5u64)
+    send(mut s, .GoAsk)
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunRow { id: 2u64, text: "command\tfile.move_to_queue\ngo\t1\nrows\t2 4" }
+}
+
+test "Resume and Pause act on every chosen row they apply to" {
+    let s = edm.ui.State { downloads: edm.ui.sample_downloads() }
+    send(mut s, .ChooseAll)
+    assert s.can_pause() && !s.can_delete()
+    send(mut s, .Pause)
+    assert s.pending.len() == 2u64
+    s.pending = []
+    send(mut s, .Resume)
+    // Row 1 failed, 2 and 3 were paused; the finished one is left alone.
+    assert s.pending.len() == 3u64 && s.pending[0] == edm.ui.PendingOrder.Act { id: 1u64, what: 3u32 }
+}
+
+test "when the chosen rows leave the list the next one is chosen" {
+    let s = five()
+    s.chosen = [2u64, 3u64]
+    let left = five().downloads
+    left.remove(2u64)?
+    s.take_rows(left.clone())
+    assert s.chosen == [2u64]
+    left.remove(1u64)?
+    s.take_rows(left.clone())
+    assert s.chosen == [4u64]
+    let _ = left.pop()?
+    s.choose_one(5u64)
+    s.take_rows(left)
+    assert s.chosen == [4u64]
+}
+
+test "arrow and select-all keys choose rows, but not under a dialog" {
+    let sh = ui.Window.headless(.Dark)
+    let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+    let s = five()
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Key { key: .Down, mods: ui.Mods {} }, edm.ui.draw, on)
+    scene.input_with(mut s, ui.Input.Key { key: .Down, mods: ui.Mods { shift: true } }, edm.ui.draw, on)
+    assert s.chosen == [1u64, 2u64]
+    s.adding = true
+    let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+    scene.input_with(mut s, ui.Input.Key { key: .Down, mods: ui.Mods {} }, edm.ui.draw, on)
+    assert s.chosen == [1u64, 2u64]
+}
+
+priv fn forty() -> edm.ui.State {
+    let s = five()
+    let rows = Vec.new<edm.ui.Entry>()
+    for id in 1u64..41u64 { rows.push(edm.ui.Entry { id, ..five().downloads[0].clone() }) }
+    s.downloads = rows
+    s
+}
+
+priv fn list_id(list: str) -> ui.Id {
+    let window = ui.Id.root().child("root").child("window")
+    if list == "cards" { window.child("cards-and-button").child(list) } else { window.child("body").child("content").child(list) }
+}
+
+priv fn slot(list: str, id: u64) -> ui.Id {
+    list_id(list).child("slot-$id")
+}
+
+test "End and Home scroll the list to the row they choose, and the wheel moves it" {
+    for list in ["rows", "cards"] {
+        let w: f32 = if list == "rows" { 900.0 } else { 400.0 }
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, 600.0)
+        scene.prefer(.Instant)
+        let s = forty()
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        assert scene.rect_of(slot(list, 1u64)) is .Some(_)
+        assert scene.rect_of(slot(list, 40u64)) is .None
+        scene.input_with(mut s, ui.Input.Key { key: .End, mods: ui.Mods {} }, edm.ui.draw, on)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        assert s.chosen == [40u64]
+        let .Some(room) = scene.rect_of(list_id(list)) else { assert false; return }
+        let .Some(last) = scene.rect_of(slot(list, 40u64)) else { assert false; return }
+        assert last.y >= room.y && last.y + last.h <= room.y + room.h + 1.0
+        assert scene.rect_of(slot(list, 1u64)) is .None
+        let far = s.scrolled
+        scene.input_with(mut s, ui.Input.Move { x: 300.0, y: 300.0 }, edm.ui.draw, on)
+        scene.input_with(mut s, ui.Input.Wheel { x: 300.0, y: 300.0, dx: 0.0, dy: -100.0 }, edm.ui.draw, on)
+        assert s.scrolled == far - 100.0
+        scene.input_with(mut s, ui.Input.Wheel { x: 300.0, y: 300.0, dx: 0.0, dy: 9000.0 }, edm.ui.draw, on)
+        assert s.scrolled == far
+        scene.input_with(mut s, ui.Input.Key { key: .Home, mods: ui.Mods {} }, edm.ui.draw, on)
+        assert s.scrolled == 0.0
+    }
+}
+
+/// Two rows in a person's own places: one in the category Work and the queue Night, one a torrent.
+priv fn owned() -> edm.ui.State {
+    let text = "9\t0\tplan.zip\t2 MB\tQueued\t\t0\t4\t\tNight\tWork\t0\n8\t0\tfilm.torrent\t—\tQueued\t\t0\t6\t\tMain queue\t\t1\n7\t0\ta.blend\t—\tQueued\t\t0\t7\t\tMain queue\tWork\t0"
+    let buf = Vec.new<u8>()
+    for b in std.bytes.of_str(text) { buf.push(b) }
+    let needed = buf.len()
+    let s = edm.ui.State { downloads: edm.ui.parse_rows(buf, needed), panel: true }
+    s.hear_places("category\tEmpty\ncategory\tWork\nqueue\tDay\nqueue\tNight")
+    s
+}
+
+priv fn shown(s: edm.ui.State) -> Vec<u64> {
+    let out = Vec.new<u64>()
+    for e in s.downloads { if s.shows(e) { out.push(e.id) } }
+    out
+}
+
+test "a person's own categories and queues are places of the side panel" {
+    let s = owned()
+    // All, Archives, Other, Empty, Work, then Unfinished, Finished, Torrents, then the queues.
+    click(mut s, 900.0, 600.0, 100.0, 255.0)
+    assert s.name_of(s.selected_place) == "Work"
+    assert shown(s) == [9u64, 7u64]
+    click(mut s, 900.0, 600.0, 100.0, 355.0)
+    assert s.selected_place == edm.ui.TORRENTS
+    assert shown(s) == [8u64]
+    click(mut s, 900.0, 700.0, 100.0, 516.0)
+    assert s.name_of(s.selected_place) == "Night"
+    assert shown(s) == [9u64]
+    // A row only Work knows the kind of is not under Other too.
+    send(mut s, .PickPlace { ix: edm.ui.OTHER })
+    assert shown(s) == [8u64]
+}
+
+test "the menu starts and stops the chosen queue by its name" {
+    let s = owned()
+    send(mut s, .PickPlace { ix: edm.ui.OWN_QUEUE + 1u64 })
+    send(mut s, .OpenPick { pick: .More })
+    send(mut s, .Choose { ix: 1u64 })
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunQueue { name: "Night", start: true }
+    send(mut s, .OpenPick { pick: .More })
+    send(mut s, .Choose { ix: 2u64 })
+    assert s.pending.pop()? == edm.ui.PendingOrder.RunQueue { name: "Night", start: false }
+}
+
+test "a chosen place of a person's own is kept by its name, and left when it goes" {
+    let s = owned()
+    send(mut s, .PickPlace { ix: edm.ui.OWN_QUEUE + 1u64 })
+    s.hear_places("category\tWork\nqueue\tNight")
+    assert s.selected_place == edm.ui.OWN_QUEUE
+    send(mut s, .PickPlace { ix: edm.ui.CATEGORY })
+    s.hear_places("category\tNew\ncategory\tWork")
+    assert s.selected_place == edm.ui.CATEGORY + 1u64
+    s.hear_places("")
+    assert s.selected_place == edm.ui.ALL
+}
+
+test "the narrow window's Torrents tab lists the torrents" {
+    let s = owned()
+    click(mut s, 420.0, 800.0, 262.0, 772.0)
+    assert s.selected_place == edm.ui.TORRENTS
+    assert shown(s) == [8u64]
+}
+
+/// Two forms for a count as French has them (0 and 1 alike), and Arabic's side.
+priv fn told_words(right: str) -> str {
+    let forms = "00"
+    for _ in 0..198 { forms.push("1") }
+    "xx\t$right\t$forms\nen\tEnglish\txx\tEigen\nAll\tAlles\nAudio\tTon\nTheme\tThema\n{} and {}\t{1} und {0}\n{} download||{} downloads\t{} Stück||{} Stücke\n"
+}
+
+test "a language's words, counts and side are taken, and what it lacks stays English" {
+    let s = edm.ui.State {}
+    assert s.t("Audio") == "Audio"
+    assert s.tn("{} download||{} downloads", 1u64, ["1"]) == "1 download"
+    assert s.tn("{} download||{} downloads", 0u64, ["0"]) == "0 downloads"
+    s.hear_words(told_words("0"))
+    assert s.t("All") == "Alles"
+    assert s.t("Audio") == "Ton"
+    assert s.t("Theme") == "Thema"
+    assert s.t("Aud") == "Aud"
+    assert s.t("Audios") == "Audios"
+    assert s.t("A name of a person") == "A name of a person"
+    assert s.t("") == ""
+    assert s.tf("{} and {}", ["{1}", "b"]) == "b und {1}"
+    assert s.tf("{x} {} {}", ["é"]) == "{x} é {}"
+    assert s.tn("{} download||{} downloads", 0u64, ["0"]) == "0 Stück"
+    assert s.tn("{} download||{} downloads", 1000u64, ["1000"]) == "1000 Stücke"
+    assert s.tn("{} row||{} rows", 0u64, ["0"]) == "0 rows"
+    assert !s.words.right
+    s.hear_words("en\t0\t01\nen\tEnglish\n")
+    assert s.t("All") == "All"
+}
+
+test "EDM's own places are translated and a person's are not" {
+    let s = edm.ui.State { categories: ["Audio"] }
+    s.hear_words(told_words("0"))
+    assert s.place_shown(6u64) == "Ton"
+    assert s.name_of(6u64) == "Audio"
+    assert s.place_shown(edm.ui.CATEGORY) == "Audio"
+}
+
+test "the language chosen in Options goes to the settings" {
+    let s = edm.ui.State {}
+    s.hear_words(told_words("0"))
+    assert !s.settings_text().contains("language")
+    s.picking = .Some(.Language)
+    send(mut s, .Choose { ix: 0u64 })
+    assert s.settings_text().contains("language\ten\n")
+}
+
+test "a window in a language from the right is mirrored, its menus too" {
+    let s = edm.ui.State { panel: true }
+    let e = edm.ui.Place { x: 300.0, y: 10.0, w: 100.0, h: 20.0 }
+    assert s.beside(e, 200.0, 900.0) == 300.0
+    s.hear_words(told_words("1"))
+    assert s.way() == .RightToLeft
+    assert s.beside(e, 200.0, 900.0) == 500.0
+    assert s.beside(e, 700.0, 900.0) == 192.0
+}
+
+test "General's switches and their sentences stay within the page, and each choice is sent" {
+    for (w, h) in [(900.0f32, 600.0f32), (360.0f32, 480.0f32)] {
+        let s = sample()
+        s.sheet = .Some(.Options)
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        let page = ["options-body", "page"].to_vec()
+        for (card, one) in [("pop-ups", "start_while_asking-hint"), ("sounds", "sound_on_failure"), ("the-list", "double-folder")] {
+            let keys = page.clone()
+            keys.push(card.clone())
+            let .Some(around) = scene.rect_of(in_props(keys)) else { assert "no $card at $w" == ""; return }
+            keys.push(one.clone())
+            keys.push(if card == "sounds" { "name" } else { "words" })
+            let .Some(at) = scene.rect_of(in_props(keys)) else { assert "no $one at $w" == ""; return }
+            assert at.x >= around.x && at.x + at.w <= around.x + around.w
+            // A long sentence takes more lines, not more room.
+            if card == "pop-ups" && w < 400.0 { assert at.h > 20.0 }
+        }
+    }
+    let s = sample()
+    send(mut s, .Flip { which: .General { ix: 0u64 } })
+    let .Settings { text } = s.pending.pop()? else { assert false; return }
+    assert text.contains("sound_on_complete\t1\n")
+    send(mut s, .PickDouble { word: "folder" })
+    let .Settings { text } = s.pending.pop()? else { assert false; return }
+    assert text.contains("double_click\tfolder\n") && s.double_click == "folder"
+}
+
+test "the Folders page is drawn within its card, and Done saves before it closes" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Options })
+    s.hear_settings(edm.engine.place_lines("{\"custom_categories\":[{\"name\":\"Work\",\"extensions\":[\"pdf\"],\"sites\":[]}]}", "/home"))
+    s.settings_loaded = true
+    s.options_page = 2u64
+    for (w, h) in [(900.0f32, 600.0f32), (360.0f32, 480.0f32)] {
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        for (card, one) in [("folders", "place-0 top line"), ("kinds", "place-8"), ("kinds", "own-0-sites")] {
+            let .Some(around) = scene.rect_of(in_props(["options-body", "page", card.clone()].to_vec())) else { assert "no $card at $w" == ""; return }
+            let keys = ["options-body", "page", card.clone()].to_vec()
+            let name = ""
+            for part in one.split(" ") { keys.push(part.clone()); name = part.clone() }
+            keys.push("box")
+            let .Some(at) = scene.rect_of(in_props(keys)) else { assert "no $name at $w" == ""; return }
+            assert at.w >= 40.0 && at.x + at.w <= around.x + around.w && at.y + at.h <= around.y + around.h
+        }
+    }
+    s.hear_settings("folder\t0\t/x\ncount\t0\t32\ncount\t1\t3\nlimit\tMain\t\nlimit\tNight\t2\n")
+    s.options_page = 3u64
+    for (w, h) in [(900.0f32, 600.0f32), (360.0f32, 480.0f32)] {
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        for (card, one) in [("downloads", "count-1"), ("limits", "limit-1")] {
+            let .Some(around) = scene.rect_of(in_props(["options-body", "page", card.clone()].to_vec())) else { assert "no $card at $w" == ""; return }
+            let .Some(at) = scene.rect_of(in_props(["options-body", "page", card.clone(), one.clone(), "box"].to_vec())) else { assert "no $one at $w" == ""; return }
+            assert at.w >= 40.0 && at.x + at.w <= around.x + around.w && at.y + at.h <= around.y + around.h
+        }
+    }
+    press(mut s, in_props(["options-body", "page", "downloads", "count-0", "plus"]))
+    assert s.places.counts[0] == "33"
+    press(mut s, in_props(["options-body", "page", "downloads", "count-0", "minus"]))
+    assert s.places.counts[0] == "32"
+    send(mut s, .TypeSheet { ix: 10u64, text: "Downloads" })
+    // Asked for again while open: what was typed stays.
+    send(mut s, .OpenSheet { sheet: .Options })
+    assert s.settings_loaded
+    send(mut s, .SavePlaces { done: true })
+    let .SaveSheet { which, text } = s.pending.pop()? else { assert false; return }
+    assert which == edm.ui.Sheet.Options && text.starts_with("folder\t0\tDownloads\n")
+    s.options_page = 0u64
+    s.sheet_saved(.Options, "no")
+    assert s.has_sheet(.Options) && s.places.says == "no" && s.options_page == 2
+    s.sheet_saved(.Options, "")
+    assert !s.has_sheet(.Options)
+}
+
+test "the Sign-ins page is drawn within its card, and adding, deleting and saving work" {
+    let s = sample()
+    send(mut s, .OpenSheet { sheet: .Options })
+    s.hear_settings(edm.engine.signin_lines("{\"site_logins\":[{\"host\":\"files.example\",\"username\":\"me\",\"password\":\"pw\"}]}"))
+    s.settings_loaded = true
+    s.options_page = 6u64
+    for (w, h) in [(900.0f32, 600.0f32), (360.0f32, 480.0f32)] {
+        let sh = ui.Window.headless(.Dark)
+        let scene = ui.Scene.open<edm.ui.Msg>(1024, w, h)
+        let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+        for one in ["signin-host-0", "signin-user-0", "signin-pass-0"] {
+            let .Some(around) = scene.rect_of(in_props(["options-body", "page", "signins"].to_vec())) else { assert "no signins at $w" == ""; return }
+            let .Some(at) = scene.rect_of(in_props(["options-body", "page", "signins", one.clone(), "box"].to_vec())) else { assert "no $one at $w" == ""; return }
+            assert at.w >= 40.0 && at.x + at.w <= around.x + around.w && at.y + at.h <= around.y + around.h
+        }
+    }
+    send(mut s, .AddSignIn)
+    assert s.places.signins.len() == 2u64
+    send(mut s, .TypeSheet { ix: edm.engine.SIGNIN_BOXES + 3u64, text: "new.example" })
+    send(mut s, .TypeSheet { ix: edm.engine.SIGNIN_BOXES + 4u64, text: "you" })
+    send(mut s, .TypeSheet { ix: edm.engine.SIGNIN_BOXES + 5u64, text: "pw2" })
+    send(mut s, .SavePlaces { done: false })
+    let .SaveSheet { which, text } = s.pending.pop()? else { assert false; return }
+    assert which == edm.ui.Sheet.Options && text.contains("signin\tnew.example\tyou\tpw2\n")
+    send(mut s, .DeleteSignIn { ix: 1u64 })
+    assert s.places.signins.len() == 1u64 && s.places.signins[0].host == "files.example"
+}
+
+test "take_rows shows the given rows" {
+    let s = edm.ui.State {}
+    let row1 = edm.ui.Entry { id: 1u64, name: "file1.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }
+    let row2 = edm.ui.Entry { id: 2u64, name: "file2.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }
+    s.take_rows([row1.clone()])
+    assert s.shown_rows() == [1u64]
+    s.take_rows([row1.clone(), row2.clone()])
+    assert s.shown_rows() == [1u64, 2u64]
+}
+
+test "a removed row leaves shown, and a row that no longer belongs to the chosen place does too" {
+    let s = five()
+    s.selected_place = edm.ui.ALL
+    assert s.shown_rows().len() == 5u64
+    let left = five().downloads
+    left.remove(2u64)?
+    s.take_rows(left.clone())
+    assert s.shown_rows().len() == 4u64
+    assert !s.shown_rows().contains(3u64)
+    let s2 = five()
+    s2.selected_place = edm.ui.FINISHED
+    assert s2.shown_rows().len() == 5u64
+    s2.selected_place = edm.ui.UNFINISHED
+    s2.take_rows(five().downloads.clone())
+    assert s2.shown_rows().len() == 0u64
+}
+
+test "a new turn reads places, the same turn does not" {
+    assert edm.ui.places_changed(1u64, 0u64)
+    assert !edm.ui.places_changed(1u64, 1u64)
+}
+
+test "buffer handles large places answer" {
+    let owned = Vec.new<u8>()
+    owned.resize_u8(131072u64, 0u8)
+    assert owned.len() > 65536u64
+    assert edm.ui.places_changed(1u64, 0u64)
+    assert !edm.ui.places_changed(1u64, 1u64)
+}

@@ -1,0 +1,80 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+namespace edm.core.layout_prop_tests
+
+test "width_class_at never crashes" {
+    verify.property(seed: 1, trials: 200) { mut t =>
+        let width = t.uint_span(0, 2000).to_f32()
+        let _ = edm.core.layout.width_class_at(width)
+        true
+    }
+}
+
+test "PanelWidths.held never crashes" {
+    verify.property(seed: 2, trials: 200) { mut t =>
+        let width = t.uint_span(0, 1000).to_f32()
+        let _ = edm.core.layout.PanelWidths.held(edm.core.layout.SIDEBAR_WIDTH, width)
+        true
+    }
+}
+
+test "width_of never crashes" {
+    verify.property(seed: 3, trials: 200) { mut t =>
+        let cols = [edm.core.layout.Column.Name, edm.core.layout.Column.Size, edm.core.layout.Column.Status]
+        let c = cols[t.pick(cols.len())]
+        let given = if t.pick(2) == 1 { Option.Some(t.uint_span(0, 1000).to_f32()) } else { Option.None<f32> }
+        let _ = edm.core.layout.width_of(c, given)
+        true
+    }
+}
+
+test "status_growth never crashes" {
+    verify.property(seed: 4, trials: 200) { mut t =>
+        let columns = [edm.core.layout.Column.Name, edm.core.layout.Column.Status, edm.core.layout.Column.Size]
+        let status_given = if t.pick(2) == 1 { Option.Some(t.uint_span(0, 1000).to_f32()) } else { Option.None<f32> }
+        let free = t.uint_span(0, 1000).to_f32()
+        let _ = edm.core.layout.status_growth(columns, status_given, free)
+        true
+    }
+}
+
+test "numeric never crashes" {
+    verify.property(seed: 5, trials: 200) { mut t =>
+        let cols = [edm.core.layout.Column.Name, edm.core.layout.Column.Size, edm.core.layout.Column.Status, edm.core.layout.Column.Rate]
+        let c = cols[t.pick(cols.len())]
+        let _ = edm.core.layout.numeric(c)
+        true
+    }
+}
+
+test "priority never crashes" {
+    verify.property(seed: 6, trials: 200) { mut t =>
+        let cols = [edm.core.layout.Column.Name, edm.core.layout.Column.Size, edm.core.layout.Column.Status]
+        let c = cols[t.pick(cols.len())]
+        let _ = edm.core.layout.priority(c)
+        true
+    }
+}
+
+test "card_height never crashes" {
+    verify.property(seed: 7, trials: 200) { mut t =>
+        let on_phone = t.pick(2) == 1
+        let _ = edm.core.layout.card_height(on_phone)
+        true
+    }
+}
+
+test "any values at all are handled" {
+    verify.property(seed: 8, trials: 100) { mut t =>
+        let width = t.uint_span(0, 2000).to_f32()
+        let _ = edm.core.layout.width_class_at(width)
+        let _ = edm.core.layout.PanelWidths.held(edm.core.layout.SIDEBAR_WIDTH, width)
+        let _ = edm.core.layout.numeric(edm.core.layout.Column.Name)
+        let _ = edm.core.layout.priority(edm.core.layout.Column.Name)
+        let _ = edm.core.layout.card_height(t.pick(2) == 1)
+        true
+    }
+}

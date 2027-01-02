@@ -1,0 +1,216 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! The name of every file and folder EDM keeps in its home, each written once.
+//! These are names on disk: changing one strands what an EDM before it wrote.
+//!
+//! Phase 2 port of the names and pure path helpers from
+//! `crates/edm-core/src/paths.rs`. Moving or deleting folders stays with the
+//! effects layer.
+
+namespace edm.core.paths
+
+/// The folder in the system's place for a program's data that is EDM's home
+/// when nothing says otherwise.
+pub const HOME_FOLDER: str = "edm-engine"
+
+/// The folder beside the program that is a portable EDM's home.
+pub const PORTABLE_HOME_FOLDER: str = "edm-data"
+
+/// `HOME_FOLDER`'s name before the app was renamed EDM.
+pub const OLD_HOME_FOLDER: str = "dm-engine"
+
+/// `PORTABLE_HOME_FOLDER`'s name before the rename.
+pub const OLD_PORTABLE_HOME_FOLDER: str = "dm-data"
+
+/// Everything a person sets in EDM (`Settings`).
+pub const SETTINGS: str = "settings.json"
+
+/// The list of downloads.
+pub const QUEUE: str = "queue.json"
+
+/// What changed in a long list since its file was last written whole.
+pub const JOURNAL_EXTENSION: str = "journal"
+
+/// The rows' logins, cookies and headers, kept out of the queue file.
+pub const SECRETS: str = "secrets.json"
+
+/// What the download limit has used in its period.
+pub const QUOTA: str = "quota"
+
+/// When the recheck queue last ran.
+pub const RECHECK_AT: str = "recheck-at"
+
+/// The extension a JSON file that could not be read is kept under.
+pub const UNREADABLE_EXTENSION: str = "json.unreadable"
+
+/// The extension a file of secrets that could not be opened is kept under.
+pub const UNOPENED_EXTENSION: str = "json.unopened"
+
+/// What the window is fetching, for the browser's toolbar pop-up.
+pub const GOING: str = "going.json"
+
+/// A newer document of site rules than the one EDM ships.
+pub const RULES: str = "rules.json"
+
+/// The DHT nodes a torrent session last knew.
+pub const DHT_NODES: str = "dht-nodes.txt"
+
+/// The passwords tried on a finished archive that has one.
+pub const ARCHIVE_PASSWORDS: str = "archive-passwords"
+
+/// A page's video formats, kept a while.
+pub const FORMATS_CACHE: str = "formats.cache.json"
+
+/// What the last browser extension to say hello said of itself.
+pub const EXTENSION: str = "extension.json"
+
+/// The browsers whose extension has talked to EDM.
+pub const BROWSER_SEEN: str = "browser.seen"
+
+/// The folder work is handed to a running EDM in.
+pub const INBOX: str = "inbox"
+
+/// In the inbox: asks a running EDM to bring its window forward.
+pub const INBOX_SHOW: str = "show"
+
+/// In the inbox: asks a running EDM to start the main queue.
+pub const INBOX_START_QUEUE: str = "start-queue"
+
+/// In the inbox: the loopback port a running EDM's doorbell listens on.
+pub const INBOX_BELL: str = "bell"
+
+/// In the inbox: asks a running EDM to end.
+pub const INBOX_QUIT: str = "quit"
+
+/// In the inbox: carries `--when-done` to the window.
+pub const INBOX_WHEN_DONE: str = "when-done"
+
+/// In the inbox: carries `--new-download` to the window.
+pub const INBOX_NEW_DOWNLOAD: str = "new-download"
+
+/// In the inbox: the start of a file that asks a running EDM to try a failed
+/// download again.
+pub const INBOX_RETRY_PREFIX: str = "retry-"
+
+/// In the inbox: asks a running EDM to stop every download.
+pub const INBOX_STOP_ALL: str = "stop-all"
+
+/// The folder of a person's own connectors.
+pub const CONNECTORS: str = "connectors"
+
+/// Which connectors are on, in what order, and how they are set.
+pub const CONNECTORS_FILE: str = "connectors.json"
+
+/// The file whose lock says EDM is running.
+pub const INSTANCE_LOCK: str = "instance.lock"
+
+/// What another program had for magnet links, kept while EDM has them.
+pub const MAGNET_BACKUP: str = "magnet-before-EDM.reg"
+
+/// What another program had for `.torrent` files, kept while EDM has them.
+pub const TORRENT_BACKUP: str = "torrent-before-EDM.reg"
+
+/// The folder unfinished downloads are staged in when Options names none.
+pub const PARTS: str = "parts"
+
+/// The port the control port listens on.
+pub const CONTROL_PORT: str = "control.port"
+
+/// The control port's token.
+pub const CONTROL_TOKEN: str = "control.token"
+
+/// The token that may only read.
+pub const CONTROL_READ_TOKEN: str = "control.read.token"
+
+/// The token that may read and add downloads.
+pub const CONTROL_ADD_TOKEN: str = "control.add.token"
+
+/// The folder the control port's pictures of the window are put in.
+pub const SCREENSHOTS: str = "screenshots"
+
+/// Where and how large the main window was left.
+pub const WINDOW: str = "window.json"
+
+/// Its being there says the bar offering the browser's extension was closed.
+pub const BROWSER_HINT_HIDDEN: str = "browser-hint.hidden"
+
+/// The start of the file the system's opener writes what it says into.
+pub const OPENER_PREFIX: str = ".opener-"
+
+/// In a download's parts folder: the ranges its parts are being fetched under.
+pub const PLAN: str = "plan.json"
+
+/// The byte index of the last `/` in `path`, if any.
+priv fn last_slash(path: str) -> Option<u64> {
+    let found: Option<u64> = Option.None
+    for i in 0..path.len() {
+        if path.byte(i) == 47 {
+            found = Option.Some(i)
+        }
+    }
+    found
+}
+
+/// `path` with its extension replaced by `ext`, as `Path::with_extension`
+/// does: the part after the last `.` of the final name, where a dot is not
+/// the name's first byte.
+priv fn with_extension(path: str, ext: str) -> str {
+    let slash = last_slash(path)
+    let dir_end = match slash {
+        .Some(pos) => pos + 1,
+        .None => 0u64
+    }
+    let name = path[dir_end..].clone()
+    let dot: Option<u64> = Option.None
+    for i in 0..name.len() {
+        if name.byte(i) == 46 && i > 0 {
+            dot = Option.Some(i)
+        }
+    }
+    let stem = match dot {
+        .Some(pos) => name[0..pos].clone(),
+        .None => name.clone()
+    }
+    let head = path[0..dir_end].clone()
+    if ext.is_empty() {
+        "${head}${stem}"
+    } else {
+        "${head}${stem}.${ext}"
+    }
+}
+
+/// The queue's journal, beside `queue_file`.
+pub fn journal(queue_file: str) -> str {
+    with_extension(queue_file, JOURNAL_EXTENSION)
+}
+
+/// The secrets of the queue at `queue_file`, beside it.
+pub fn secrets(queue_file: str) -> str {
+    beside(queue_file, SECRETS)
+}
+
+/// What the download limit has used, beside `queue_file`.
+pub fn quota(queue_file: str) -> str {
+    beside(queue_file, QUOTA)
+}
+
+/// When the recheck queue last ran, beside `queue_file`.
+pub fn recheck_at(queue_file: str) -> str {
+    beside(queue_file, RECHECK_AT)
+}
+
+/// Where a JSON file at `path` that could not be read is kept.
+pub fn unreadable(path: str) -> str {
+    with_extension(path, UNREADABLE_EXTENSION)
+}
+
+/// `name` in the folder that holds `path`.
+priv fn beside(path: str, name: str) -> str {
+    match last_slash(path) {
+        .Some(pos) => "${path[0..pos + 1]}${name}"
+        .None => "${name}"
+    }
+}

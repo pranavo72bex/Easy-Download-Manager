@@ -1,0 +1,27 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for EDM's file names, ported from
+//! `crates/edm-core/src/paths.rs`.
+
+namespace edm.core.paths_tests
+
+/// The queue's companions sit beside the queue file under their old names.
+test "the queue companions sit beside the queue file under their old names" {
+    let queue = "home/queue.json"
+    assert edm.core.paths.journal(queue) == "home/queue.journal"
+    assert edm.core.paths.secrets(queue) == "home/secrets.json"
+    assert edm.core.paths.quota(queue) == "home/quota"
+    assert edm.core.paths.recheck_at(queue) == "home/recheck-at"
+    assert edm.core.paths.unreadable(queue) == "home/queue.json.unreadable"
+    assert edm.core.paths.unreadable("home/settings.json") == "home/settings.json.unreadable"
+}
+
+/// A name without a folder keeps the file name alone.
+test "a name without a folder keeps the file name alone" {
+    assert edm.core.paths.journal("queue.json") == "queue.journal"
+    assert edm.core.paths.secrets("queue.json") == "secrets.json"
+    assert edm.core.paths.unreadable("queue.json") == "queue.json.unreadable"
+}

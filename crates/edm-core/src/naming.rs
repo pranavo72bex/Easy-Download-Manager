@@ -26,6 +26,14 @@
 ///   letters and digits, and 25–75 % of its letters are uppercase —
 ///   the fingerprint of a content hash masquerading as a filename.
 pub fn is_meaningless(name: &str) -> bool {
+    #[cfg(feature = "blood")]
+    return crate::blood::is_meaningless(name);
+    #[cfg(not(feature = "blood"))]
+    is_meaningless_in_rust(name)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn is_meaningless_in_rust(name: &str) -> bool {
     let stem = match name.rfind('.') {
         Some(pos) => &name[..pos],
         None => name,
@@ -99,6 +107,14 @@ const RESERVED: &[&str] = &[
 /// Returns `None` when the title is empty or consists only of characters that
 /// make a safe name impossible.
 pub fn title_name(title: &str, extension: &str) -> Option<String> {
+    #[cfg(feature = "blood")]
+    return crate::blood::title_name(title, extension);
+    #[cfg(not(feature = "blood"))]
+    title_name_in_rust(title, extension)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn title_name_in_rust(title: &str, extension: &str) -> Option<String> {
     // Trim whitespace.
     let s = title.trim();
     // Replace `:` with ` -`.
@@ -127,7 +143,11 @@ pub fn title_name(title: &str, extension: &str) -> Option<String> {
     let out = out.trim_end_matches(['.', ' ']).to_string();
     // Cut to 120 characters at a word boundary.
     let out = if out.len() > 120 {
-        let cut = &out[..120];
+        let mut end = 120;
+        while !out.is_char_boundary(end) {
+            end -= 1;
+        }
+        let cut = &out[..end];
         // Step back to the last space.
         match cut.rfind(' ') {
             Some(pos) => cut[..pos].trim_end_matches(['.', ' ']).to_string(),

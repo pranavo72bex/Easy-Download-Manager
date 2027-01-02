@@ -112,6 +112,14 @@ pub fn now_local() -> (i64, u32) {
 
 /// Minutes past local midnight, or `None` if that is not a time.
 pub fn minutes(text: &str) -> Option<u32> {
+    #[cfg(feature = "blood")]
+    return crate::blood::minutes(text);
+    #[cfg(not(feature = "blood"))]
+    minutes_in_rust(text)
+}
+
+#[cfg_attr(feature = "blood", allow(dead_code))]
+pub(crate) fn minutes_in_rust(text: &str) -> Option<u32> {
     let (h, m) = text.split_once(':')?;
     let (h, m): (u32, u32) = (h.trim().parse().ok()?, m.trim().parse().ok()?);
     (h < 24 && m < 60).then(|| h * 60 + m)

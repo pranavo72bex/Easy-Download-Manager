@@ -1,0 +1,68 @@
+// Copyright (C) 2026 pranavo72bex and the EDM contributors.
+// SPDX-License-Identifier: GPL-3.0-or-later
+// Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
+// with the attribution term in NOTICE. See the LICENSE and NOTICE files.
+
+//! Unit tests for the pure lookalike rules, ported from
+//! `crates/edm-core/src/lookalike.rs`. IDNA/Punycode conversion
+//! (`lookalike_host`, `honest`) stays with the Rust layer, so it is not tested
+//! here.
+
+namespace edm.core.lookalike_tests
+
+test "script tells apart the alphabets" {
+    assert edm.core.lookalike.script_of(0x61u64) == edm.core.lookalike.Script.Latin
+    assert edm.core.lookalike.script_of(0x41u64) == edm.core.lookalike.Script.Latin
+    assert edm.core.lookalike.script_of(0x430u64) == edm.core.lookalike.Script.Cyrillic
+    assert edm.core.lookalike.script_of(0x3b1u64) == edm.core.lookalike.Script.Greek
+    assert edm.core.lookalike.script_of(0x531u64) == edm.core.lookalike.Script.Armenian
+    assert edm.core.lookalike.script_of(0x31u64) == edm.core.lookalike.Script.Other
+    assert edm.core.lookalike.script_of(0x2du64) == edm.core.lookalike.Script.Other
+    assert edm.core.lookalike.script_of(0x400u64) == edm.core.lookalike.Script.Cyrillic
+    assert edm.core.lookalike.script_of(0x52Fu64) == edm.core.lookalike.Script.Cyrillic
+    assert edm.core.lookalike.script_of(0x1C80u64) == edm.core.lookalike.Script.Cyrillic
+}
+
+test "the Latin-lookalike letters are known" {
+    assert edm.core.lookalike.is_lookalike_latin(0x430u64)  // Cyrillic small a
+    assert edm.core.lookalike.is_lookalike_latin(0x410u64)  // Cyrillic capital A
+    assert edm.core.lookalike.is_lookalike_latin(0x3bfu64)  // Greek omicron
+    assert !edm.core.lookalike.is_lookalike_latin(0x70u64)  // Latin p is not in the list
+    assert !edm.core.lookalike.is_lookalike_latin(0x434u64)  // Cyrillic д is not a Latin double
+}
+
+test "a Latin label mixed with a lookalike alphabet is disguised" {
+    // A Cyrillic "а" in "apple".
+    assert edm.core.lookalike.label_disguised("\u{430}pple", edm.core.lookalike.Script.Latin)
+    // A Greek omicron in "google".
+    assert edm.core.lookalike.label_disguised("g\u{3bf}ogle", edm.core.lookalike.Script.Latin)
+    // Wholly Cyrillic, every letter a Latin one's double, under ".com".
+    assert edm.core.lookalike.label_disguised("\u{440}\u{430}\u{443}\u{440}\u{430}\u{4cf}", edm.core.lookalike.Script.Latin)
+}
+
+test "a disguised label under its own alphabet is not disguised" {
+    // Russian under Russia's own domain.
+    assert !edm.core.lookalike.label_disguised("\u{43f}\u{440}\u{438}\u{43c}\u{435}\u{440}", edm.core.lookalike.Script.Cyrillic)
+    // Cyrillic letters that look like no Latin one ("д", "ж").
+    assert !edm.core.lookalike.label_disguised("\u{434}\u{436}", edm.core.lookalike.Script.Latin)
+    // A plain Latin label.
+    assert !edm.core.lookalike.label_disguised("google", edm.core.lookalike.Script.Latin)
+    // An empty label.
+    assert !edm.core.lookalike.label_disguised("", edm.core.lookalike.Script.Latin)
+}
+
+test "written_host takes the host as written" {
+    assert edm.core.lookalike.written_host("https://example.com/f.zip")
+        == Option.Some("example.com")
+    assert edm.core.lookalike.written_host("https://user@host:8443/f")
+        == Option.Some("host")
+    assert edm.core.lookalike.written_host("https://[::1]:8080/f")
+        == Option.Some("[::1]:8080")
+    assert edm.core.lookalike.written_host("DAVS://host/f?x=1#top")
+        == Option.Some("host")
+    assert edm.core.lookalike.written_host("davs://").is_none()
+    assert edm.core.lookalike.written_host("dav://").is_none()
+    assert edm.core.lookalike.written_host("").is_none()
+    assert edm.core.lookalike.written_host("not an address").is_none()
+    assert edm.core.lookalike.written_host("dávs://x") == Option.Some("x")
+}
