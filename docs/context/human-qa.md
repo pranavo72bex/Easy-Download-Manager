@@ -33,8 +33,9 @@ By hand, as no script reaches them:
 | Windows, macOS | Hide EDM's window, start a download from the browser | Only the small window opens |
 | Windows, macOS | Resize the small window and Options, quit EDM, open both again | Each opens at the size it was left, in the middle of the screen |
 | Linux, Wayland | Start a download | Maximize is there and no pin |
-| macOS, `.deb`, `.rpm` | Open Options › General | No "Install updates automatically" |
+| `.deb`, `.rpm`, macOS run from the disk image | Open Options › General | No "Install updates automatically" |
 | AppImage, one version behind a published release | Turn on "Install updates automatically", with the update check on; wait for the message that EDM is ready; quit and open EDM | The same file now runs the new version (About); downloads and settings are kept |
+| macOS, EDM.app in Applications, one version behind | The same | EDM.app is the new version, with one EDM.app in Applications and no disk image left mounted; downloads and settings are kept |
 | Windows setup, one version behind | The same | The setup shows no window at the next start, and EDM opens as the new version |
 | Either | The same, with the network cut during the update's download | EDM still opens as the old version |
 

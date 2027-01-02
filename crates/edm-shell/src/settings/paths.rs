@@ -89,23 +89,27 @@ pub const PORTABLE_DATA: &str = edm_core::paths::PORTABLE_HOME_FOLDER;
 /// where there is no [`PORTABLE_MARKER`] beside it. On macOS the program is
 /// inside `EDM.app`, so the marker beside the app counts too.
 pub fn portable_home_in(program_dir: &std::path::Path) -> Option<PathBuf> {
-    let mut beside = vec![program_dir.to_path_buf()];
+    portable_marker_dir(program_dir).map(|dir| {
+        edm_core::paths::adopt_old_home(
+            dir.join(PORTABLE_DATA),
+            edm_core::paths::OLD_PORTABLE_HOME_FOLDER,
+        )
+    })
+}
+
+/// The folder with the portable marker, without moving any existing data.
+pub(crate) fn portable_marker_dir(program_dir: &std::path::Path) -> Option<&std::path::Path> {
+    let mut beside = vec![program_dir];
     // EDM.app/Contents/MacOS/edm-desktop: the folder holding EDM.app.
     if let Some(app) = program_dir
         .ancestors()
         .find(|a| a.extension().is_some_and(|e| e == "app"))
     {
-        beside.extend(app.parent().map(std::path::Path::to_path_buf));
+        beside.extend(app.parent());
     }
     beside
         .into_iter()
         .find(|dir| dir.join(PORTABLE_MARKER).is_file())
-        .map(|dir| {
-            edm_core::paths::adopt_old_home(
-                dir.join(PORTABLE_DATA),
-                edm_core::paths::OLD_PORTABLE_HOME_FOLDER,
-            )
-        })
 }
 
 /// Makes this run portable when a [`PORTABLE_MARKER`] is beside the
