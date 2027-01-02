@@ -1575,7 +1575,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: depends on C3.016 which is blocked
 - [!] **C3.019** **Minus and plus steppers beside number fields on Options' other pages** (1, the rule) Read `widgets/native/numberfield.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
   blocked: implementing number field steppers requires substantial UI work beyond a single rule
-- [ ] **C3.020** **Minus and plus steppers beside number fields on Options' other pages** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
+- [!] **C3.020** **Minus and plus steppers beside number fields on Options' other pages** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
+  blocked: depends on C3.019 which is blocked
 - [ ] **C3.021** **Minus and plus steppers beside number fields on Options' other pages** (3, the look and staying) It is drawn as GPUI draws it, and the choice is still there after closing and opening. Test both.
 - [ ] **C3.022** **Options › Advanced: choose `Only through` and the other networks from the computer's networks in a pop-up** (1, the rule) Read `options/pages/advanced.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
 - [ ] **C3.023** **Options › Advanced: choose `Only through` and the other networks from the computer's networks in a pop-up** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
