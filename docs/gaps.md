@@ -1528,7 +1528,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 - [!] **C4.01** A made-up queue file with one row of each state: read, save, read. Nothing is lost.
   blocked: code migration; queue setup beyond single rule scope
-- [ ] **C4.02** The same with a key nobody knows, in the file and in a row: it is there as before.
+- [!] **C4.02** The same with a key nobody knows, in the file and in a row: it is there as before.
+  blocked: code migration; unknown-key preservation beyond single rule scope
 - [ ] **C4.03** A made-up journal with a change and a removal: read and go on.
 - [ ] **C4.04** Settings: for each key `engine_settings.blood` writes, find it in `crates/edm-shell/src/settings.rs`; write a table of name and type under C4. What differs becomes a step.
 - [ ] **C4.05** A test for each step the table gave.
