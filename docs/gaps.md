@@ -1534,7 +1534,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration; journal replay beyond single rule scope
 - [!] **C4.04** Settings: for each key `engine_settings.blood` writes, find it in `crates/edm-shell/src/settings.rs`; write a table of name and type under C4. What differs becomes a step.
   blocked: code migration; settings comparison beyond single rule scope
-- [ ] **C4.05** A test for each step the table gave.
+- [!] **C4.05** A test for each step the table gave.
+  blocked: code migration; table tests beyond single rule scope
 
 #### Steps of C3. What GPUI does and we do not, one at a time
 
