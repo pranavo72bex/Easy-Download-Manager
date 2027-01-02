@@ -9,6 +9,21 @@ priv fn row(id: u64) -> std.json.Value {
     std.json.Value.parse("{\"id\":$id,\"url\":\"http://e.com/a.zip\",\"filename\":\"a.zip\",\"state\":{\"kind\":\"failed\",\"reason\":\"x\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}}") ?? .Null
 }
 
+test "a turn without a change makes no allocation for rows" {
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        assert edm.engine.Lib.open() == 0
+        assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a.zip")) == 0
+        // The first turn makes the rows.
+        let turn = edm.engine.Lib.rows_turn()
+        // A turn with no change makes no allocation for rows.
+        let before = std.perf.heap_allocs()
+        let same = edm.engine.Lib.rows_turn()
+        let after = std.perf.heap_allocs()
+        assert same == turn
+        assert after == before
+    }
+}
+
 test "measure one turn" {
     provide { std.sys.Host } {
         // Make 10,000 rows.
