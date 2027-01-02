@@ -130,7 +130,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | A13 | No lint warnings | A12 | done |
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
 | D2 | Do nothing when nothing changed | D1 | done |
-| D4 | Make only the changed rows again | D2 | open |
+| D4 | Make only the changed rows again | D2 | blocked: joining 10,000 lines costs 4.1 ms, over 2 ms |
 | D5 | Work out the shown rows once | D2, B2 | open |
 | D6 | Which build is best | A7, D1 | open |
 | C2 | The look of the other windows, one at a time | A5 | done |
@@ -892,6 +892,8 @@ While one file downloads, all rows are made into text four times a second: at 10
 **Test:** after every kind of change in `doors_tests.blood`, the text is **the same, byte for byte**, as making all of it again. This test is the card; without it do not start.
 **Done when** it passes, and one changed row of 10,000 costs under 2 ms. If joining alone costs more, write the number here and mark the card `blocked`.
 
+Measured 2027-01-02 in `speed_tests.blood` (test "one changed row of 10,000"): 4116709 ns. Joining 10,000 lines alone costs about 4.1 ms, over 2 ms.
+
 ### D5. Work out the shown rows once
 
 `State.shown_rows()` goes through every download, and it is called again and again while one picture is made (`rows_drawn`, `scroll_at`, `table`).
@@ -1498,7 +1500,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [x] **D4.02** Call that helper after add, pause, go on, remove, rename, move and a step of a download.
 - [x] **D4.03** Keep each row's line beside it in `Kept` with a mark `due`. Every change still marks all. The test passes.
 - [x] **D4.04** A step of a download (`engine_lanes.blood`) marks only its own row.
-- [ ] **D4.05** Measure one changed row of 10,000 in `speed_tests.blood`. Under 2 ms? Write the number under D4.
+- [!] **D4.05** Measure one changed row of 10,000 in `speed_tests.blood`. Under 2 ms? Write the number under D4. (4116709 ns; joining alone costs about 4.1 ms, over 2 ms)
 - [ ] **D4.06** Do this before D4.05. In `engine_lanes.blood`, `k.said_at = .None` beside `k.due_ids.push(...)` makes `rows_turn` take the minute for changed and mark **all** rows. Take it out where only one row changed (three places). Test: after one step, only one line is made again.
 
 #### Steps of D5. Work out the shown rows once
