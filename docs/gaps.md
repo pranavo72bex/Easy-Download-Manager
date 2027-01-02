@@ -129,7 +129,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 - `engine_run.blood:315` - `tend` call: `std.sys.Clock.now() / 1000000000` - passes second to tend
 | A13 | No lint warnings | A12 | done |
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
-| D2 | Do nothing when nothing changed | D1 | open |
+| D2 | Do nothing when nothing changed | D1 | done |
 | D4 | Make only the changed rows again | D2 | open |
 | D5 | Work out the shown rows once | D2, B2 | open |
 | D6 | Which build is best | A7, D1 | open |

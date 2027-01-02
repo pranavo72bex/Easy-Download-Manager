@@ -9,10 +9,21 @@ priv fn row(id: u64) -> std.json.Value {
     std.json.Value.parse("{\"id\":$id,\"url\":\"http://e.com/a.zip\",\"filename\":\"a.zip\",\"state\":{\"kind\":\"failed\",\"reason\":\"x\"},\"progress\":{\"downloaded\":0,\"total\":null,\"speed\":0.0,\"eta\":null}}") ?? .Null
 }
 
+priv fn many_rows() needs { std.sys.Fs } fails { std.sys.IoError } {
+    std.sys.Fs.make_dir_all("/home")?
+    let text = "["
+    for id in 1u64..10001u64 {
+        if id > 1u64 { text.push(",") }
+        text.push(row(id).encode())
+    }
+    text.push("]")
+    std.sys.Fs.write("/home/queue.json", std.bytes.of_str(text))?
+}
+
 test "a turn without a change makes no allocation for rows" {
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
+        many_rows()?
         assert edm.engine.Lib.open() == 0
-        assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a.zip")) == 0
         // The first turn makes the rows.
         let turn = edm.engine.Lib.rows_turn()
         // A turn with no change makes no allocation for rows.
