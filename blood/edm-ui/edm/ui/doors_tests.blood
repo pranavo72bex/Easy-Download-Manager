@@ -52,6 +52,62 @@ test "the rows door matches making all rows again" {
     }
 }
 
+test "rows match making all rows again after each change" {
+    // add, pause, go on and remove.
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
+            assert edm.engine.Lib.add(std.bytes.of_str("http://e.com/a.zip http://e.com/b.zip http://e.com/c.zip")) == 0
+            same_rows_again()
+            assert edm.engine.Lib.act(1u64, 1u32) == 0
+            same_rows_again()
+            assert edm.engine.Lib.act(1u64, 2u32) == 0
+            same_rows_again()
+            assert edm.engine.Lib.act(3u64, 5u32) == 0
+            same_rows_again()
+        }
+    }
+    // rename and move.
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test } {
+        std.sys.Fs.make_dir_all("/home")?
+        std.sys.Fs.make_dir_all("/got")?
+        std.sys.Fs.write("/got/a.zip", std.bytes.of_str("a"))?
+        std.sys.Fs.write("/home/queue.json", std.bytes.of_str("[{\"id\":1,\"url\":\"http://e.com/a.zip\",\"state\":{\"kind\":\"completed\"},\"filename\":\"a.zip\",\"path\":\"/got/a.zip\",\"progress\":{\"downloaded\":1,\"total\":1}}]"))?
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
+            assert asked("command\tfile.move_rename\nrows\t1\ngo\t1\nname\tb.zip\nfolder\t/got") == "1\tfile.move_rename\tdone\t"
+            same_rows_again()
+            assert asked("command\tfile.move_rename\nrows\t1\ngo\t1\nname\tb.zip\nfolder\t/other/") == "1\tfile.move_rename\tdone\t"
+            same_rows_again()
+        }
+    }
+    // a step of a download, until its row is complete.
+    provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Live, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty().with_chunk_size(4u64)), std.sys.Process.Test } {
+        std.sys.Fs.make_dir_all("/home")?
+        http.ClientStubCtrl.on_get("/a.zip", 200u16, "new")
+        provide { edm.engine.Lib.Live("/home", true) } {
+            assert edm.engine.Lib.open() == 0
+            one_download_step()
+            same_rows_again()
+        }
+    }
+}
+
+/// Adds one link and runs it until its row is complete.
+priv fn one_download_step() needs { edm.engine.Lib, std.sys.Fs, std.tasks.Tasks } {
+    assert edm.engine.Lib.add(std.bytes.of_str("http://127.0.0.1/a.zip")) == 0
+    scope {
+        let work = fork { edm.engine.Lib.work() }
+        for _ in 0..200 {
+            std.tasks.sleep(std.time.millis(10i64)) ?? break
+            let rows = edm.engine.read_list("/home").rows
+            if rows.len() == 1u64 && edm.engine.row_state(rows[0]) == "completed" { break }
+        }
+        edm.engine.Lib.finish()
+        std.tasks.Task.cancel(move work)
+    }
+}
+
 test "a door says how much room it needs, and writes only what fits" {
     provide { std.sys.MemFs, std.sys.Random.Fixed, std.sys.Clock.Test, std.sys.Stdio.Capture, std.tasks.PoolTasks, http.Client.Stub(http.ClientStubConfig.empty()), std.sys.Process.Test, edm.engine.Lib.Live("/home", true) } {
         one_download()?
