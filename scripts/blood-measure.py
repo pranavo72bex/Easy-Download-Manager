@@ -24,6 +24,7 @@ LIMITS = {
 }
 
 def build(program_dir, entry, output):
+    # Chosen by D6: --opt z, the fastest build under 5.5 MB (docs/gaps.md).
     subprocess.run(
         [BLOOD, "build", entry, "--release", "--opt", "z", "-o", output],
         cwd=program_dir,

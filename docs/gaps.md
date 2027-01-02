@@ -923,6 +923,8 @@ Measured 2027-01-02: the three builds' `speed_tests` numbers (the same work as "
 
 Choose the fastest under 5.5 MB; if two are within 3%, the smaller. `blood guide perf` explains the flags.
 
+Chosen 2027-01-02: `--opt z`. It is the fastest under 5.5 MB: 1.82 s for 512 MB and 27.7 ms for `rows_said`, against `--opt z --lto thin`'s 1.82 s and 30.9 ms; `--opt 2` and `--opt 3` are faster but over 5.5 MB. `scripts/blood-measure.py` builds with `--opt z`; `scripts/blood-verify.sh` builds no release program.
+
 **Done when** the table is full and the chosen flags are in the scripts of A10 and A11.
 
 ### D7. Beside GPUI's numbers
@@ -1520,7 +1522,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 - [x] **D6.01** Measure 512 MB from this computer with each of the four builds of `edm-cli`. Fill that column.
 - [x] **D6.02** Measure `speed_tests` with the three builds that have no number. Fill that column.
-- [ ] **D6.03** Choose as D6 says, and put the flags in the scripts of A10 and A11.
+- [x] **D6.03** Choose as D6 says, and put the flags in the scripts of A10 and A11.
 
 #### Steps of C4. The files go both ways
 

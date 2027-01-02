@@ -5,6 +5,7 @@
 # with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 #
 # Blood verify: runs the Blood simulations for edm.net, edm.engine and edm-core models.
+# It builds no release program; the chosen release flags (D6) are `--release --opt z`.
 
 set -euo pipefail
 
