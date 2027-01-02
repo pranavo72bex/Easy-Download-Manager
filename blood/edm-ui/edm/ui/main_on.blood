@@ -37,6 +37,7 @@ priv fn State.add(mut s: State) {
     let name = if last.is_empty() { "download" } else { last }
     let kind = kind_of(name)
     s.downloads.push(Entry { id, name, kind, state: .Queued })
+    s.reshow()
     s.pending.push(PendingOrder.Add { text: url.clone() })
     s.choose_one(id)
     s.adding = false
@@ -68,14 +69,12 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
         .PickPlace { ix } => {
             s.selected_place = ix
             s.scrolled = 0.0
-            s.shown.clear()
-            for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
+            s.reshow()
         }
         .SearchChanged { text } => {
             s.search = text
             s.scrolled = 0.0
-            s.shown.clear()
-            for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
+            s.reshow()
         }
         .OptionsSearchChanged { text } => s.options_search = text
         .PickDownload { id } => s.choose_one(id)

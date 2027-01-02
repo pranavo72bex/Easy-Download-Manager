@@ -269,6 +269,8 @@ pub struct State {
     downloads: Vec<Entry> = Vec.new<Entry>()
     /// The rows shown, in the list's order; recomputed when downloads, place or search changes.
     shown: Vec<u64> = Vec.new<u64>()
+    /// `shown` was worked out for the downloads and the place and search text held now.
+    shown_made: bool = false
     pending: Vec<PendingOrder> = Vec.new<PendingOrder>()
     /// "1.4 MB/s", all running downloads together.
     rate: str = ""

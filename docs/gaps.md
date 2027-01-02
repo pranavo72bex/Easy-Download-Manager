@@ -1506,7 +1506,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 #### Steps of D5. Work out the shown rows once
 
 - [x] **D5.01** Test: search, change the place, sort, add, remove; after each, the kept answer is the same as a new one.
-- [ ] **D5.02** Correct what that test finds in `take_rows` and `shown_rows`.
+- [x] **D5.02** Correct what that test finds in `take_rows` and `shown_rows`.
 - [ ] **D5.03** `table` draws from `shown[first..end]` only.
 - [ ] **D5.04** Count the allocations at 100 and at 10,000 rows, and write both under D5.
 

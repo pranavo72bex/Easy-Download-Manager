@@ -28,9 +28,17 @@ priv fn less(a: u64, b: u64) -> u64 { if a > b { a - b } else { 0u64 } }
 
 pub fn State.is_chosen(s: State, id: u64) -> bool { place_in(s.chosen, .Some(id)) is .Some(_) }
 
-/// The rows shown, in the list's order.
+/// Works out the rows shown again from every download and keeps the answer.
+pub fn State.reshow(mut s: State) {
+    s.shown.clear()
+    for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
+    s.shown_made = true
+}
+
+/// The rows shown, in the list's order. The answer is kept in `shown` and made again only
+/// when the rows, the chosen place or the search text change.
 fn State.shown_rows(s: State) -> Vec<u64> {
-    if s.shown.is_empty() {
+    if !s.shown_made {
         let out = Vec.new<u64>()
         for e in s.downloads { if s.shows(e) { out.push(e.id) } }
         return out
@@ -130,8 +138,7 @@ pub fn State.take_rows(mut s: State, move rows: Vec<Entry>) {
         if here || e.queue.is_empty() { left.push(e.id) } else if place_in(was, .Some(e.id)) is .Some(ix) { lost = .Some(ix) }
     }
     s.downloads = rows
-    s.shown.clear()
-    for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
+    s.reshow()
     if left.is_empty() && lost is .Some(from) {
         s.chosen = left
         let now = s.shown_rows()

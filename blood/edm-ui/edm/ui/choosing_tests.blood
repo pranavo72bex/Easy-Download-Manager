@@ -34,7 +34,6 @@ test "the kept answer of the shown rows is the same as a new one" {
     let two = row(2u64, "film.mp4", .Video, .Running)
     let three = row(3u64, "report.pdf", .Document, .Completed)
     let four = row(4u64, "song.mp3", .Audio, .Paused)
-    let five = row(5u64, "extra.bin", .Other, .Queued)
     s.take_rows([one.clone(), two.clone(), three.clone(), four.clone()])
     assert kept_is_the_same(s)
     // Search.
@@ -54,10 +53,13 @@ test "the kept answer of the shown rows is the same as a new one" {
     s.take_rows([four.clone(), three.clone(), two.clone(), one.clone()])
     assert s.shown_rows() == [4u64, 3u64, 2u64, 1u64]
     assert kept_is_the_same(s)
-    // Add a row.
-    s.take_rows([four.clone(), three.clone(), two.clone(), one.clone(), five.clone()])
+    // Add a row, as Add URL does before the engine sends the rows again.
+    s.address = "https://e.com/extra.bin"
+    send(mut s, .AddDownload)
+    assert s.downloads.len() == 5u64 && s.downloads[4].id == 5u64
+    assert s.shown_rows() == [4u64, 3u64, 2u64, 1u64, 5u64]
     assert kept_is_the_same(s)
     // Remove a row.
-    s.take_rows([four.clone(), two.clone(), one.clone(), five.clone()])
+    s.take_rows([four.clone(), two.clone(), one.clone()])
     assert kept_is_the_same(s)
 }
