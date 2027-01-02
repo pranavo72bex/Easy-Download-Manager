@@ -92,7 +92,7 @@ objc2-foundation = { version = "0.3", default-features = false }
 percent-encoding = "2"
 png = "0.18"
 proptest = "1"
-quick-xml = "0.42.0"
+quick-xml = "0.43.0"
 rand = "0.8"
 raw-window-handle = "0.6"
 rcgen = "0.14"
