@@ -1707,7 +1707,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration step; move Rust file to blood/ per step guidelines
 - [!] **C3.085** `crates/edm-gpui/src/dialogs/details.rs` lines 169-284 → `blood/edm-ui/edm/ui/details.blood`. Write: `video_page`, `video`, `offer_folder`, `probed`, `ask_choices`. No Rust test found: write one from what the code says.
   blocked: code migration step; move Rust file to blood/ per step guidelines
-- [ ] **C3.086** `crates/edm-gpui/src/dialogs/details.rs` lines 285-365 → `blood/edm-ui/edm/ui/details.blood`. Write: `becomes_playlist`, `clash`, `clash_shown`. Uses: clock. No Rust test found: write one from what the code says.
+- [!] **C3.086** `crates/edm-gpui/src/dialogs/details.rs` lines 285-365 → `blood/edm-ui/edm/ui/details.blood`. Write: `becomes_playlist`, `clash`, `clash_shown`. Uses: clock. No Rust test found: write one from what the code says.
+  blocked: code migration step; move Rust file to blood/ per step guidelines
 - [ ] **C3.087** `crates/edm-gpui/src/dialogs/details.rs` lines 366-488 → `blood/edm-ui/edm/ui/details.blood`. Name already in Blood, compare: `add`. Uses: clock. No Rust test found: write one from what the code says.
 - [ ] **C3.088** `crates/edm-gpui/src/dialogs/details.rs` lines 489-584 → `blood/edm-ui/edm/ui/details.blood`. Write: `browse`. Name already in Blood, compare: `close`, `cancel`, `pick`. No Rust test found: write one from what the code says.
 - [ ] **C3.089** `crates/edm-gpui/src/dialogs/details.rs` lines 585-721 → `blood/edm-ui/edm/ui/details.blood`. Write: `render`. Tests: `a_dialog_is_never_taller_than_the_screen_has_room_for` in `crates/edm-gpui/src/widgets/fit/tests.rs`, `slices_are_drawn_for_two_ranges_or_more` in `crates/edm-gpui/src/window/table/slices.rs`.
