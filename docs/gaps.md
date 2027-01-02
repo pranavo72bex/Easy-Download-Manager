@@ -131,7 +131,7 @@ A card that says `waits` is not started, even when its "Needs" are done. The car
 | D1 | Measure one turn of the loop *(tried)* | A5 | done |
 | D2 | Do nothing when nothing changed | D1 | done |
 | D4 | Make only the changed rows again | D2 | blocked: joining 10,000 lines costs 4.1 ms, over 2 ms |
-| D5 | Work out the shown rows once | D2, B2 | open |
+| D5 | Work out the shown rows once | D2, B2 | done |
 | D6 | Which build is best | A7, D1 | open |
 | C2 | The look of the other windows, one at a time | A5 | done |
 | C3 | What GPUI does and we do not, one at a time | A5 | open |
