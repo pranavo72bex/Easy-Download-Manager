@@ -555,30 +555,37 @@ mod tests;
 mod tint;
 pub use tint::choose as choose_accent;
 
-/// AMOLED Black keeps the same palette on every platform.
-fn amoled() -> Theme {
-    Theme {
-        background: rgb(0x0a0a0c),
-        text: rgb(0xf2f2f3),
-        muted: rgb(0xb0b0b3),
-        stripe: rgb(0x111112),
-        separator: rgb(0x262628),
-        sidebar: rgb(0x0d0d0f),
-        selection: rgb(0x1a1a1c),
-        on_selection: rgb(0xf2f2f3),
-        menu: rgb(0x111112),
-        warning: rgb(0xff6b6b),
-        control: rgb(0x1c1c1e),
-        control_border: rgb(0x2c2c2e),
-        field: rgb(0x18181a),
-        window: rgb(0x0a0a0c),
-        accent: rgb(0x1b1b6e),
-        on_accent: rgb(0xf2f2f3),
-        accent_text: rgb(0xf2f2f3),
-        // A lighter shade so progress and switches read against the near-black surfaces.
-        bar: rgb(0x7575d6),
-        high_contrast: false,
-        success: rgb(0x3bd97a),
+/// The minimal reference design's colours
+/// (`minimalist_download_manager_ui_reference_sheet.html`, the maintainer, 2026-12-13):
+/// neutral greys, no blue, charcoal (light) or off-white (dark) ink as the one accent.
+/// The same on every system; High Contrast still takes the system's own.
+mod reference {
+    use gpui::{rgba, rgb, Rgba};
+    use crate::window::theme::Theme;
+
+    pub fn amoled() -> Theme {
+        Theme {
+            background: rgb(0x0a0a0c),
+            text: rgba(0xf2f2f3),
+            muted: rgba(0xb0b0b3),
+            stripe: rgb(0x111112),
+            separator: rgb(0x262628),
+            sidebar: rgb(0x0d0d0f),
+            selection: rgb(0x1a1a1c),
+            on_selection: rgba(0xf2f2f3),
+            menu: rgb(0x111112),
+            warning: rgba(0xff6b6b),
+            control: rgb(0x1c1c1e),
+            control_border: rgb(0x2c2c2e),
+            field: rgb(0x18181a),
+            window: rgb(0x0a0a0c),
+            accent: rgba(0x1b1b6e),
+            on_accent: rgba(0xf2f2f3),
+            accent_text: rgba(0xf2f2f3),
+            bar: rgba(0x1b1b6e),
+            high_contrast: false,
+            success: rgba(0x3bd97a),
+        }
     }
 }
 
