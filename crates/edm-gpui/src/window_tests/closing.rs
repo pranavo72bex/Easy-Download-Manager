@@ -251,3 +251,70 @@ fn a_window_in_the_tray_is_kept_while_a_dialog_is_open() {
         !h.cx.update(|cx| cx.windows()).contains(&main)
     });
 }
+
+/// A single click on the tray icon while a download runs and the compact
+/// progress window is on opens that window for the running download; the
+/// main window stays put away.
+#[test]
+fn a_single_click_on_the_tray_icon_opens_the_compact_progress_window_for_a_running_download() {
+    use crate::platform::tray::Asked;
+    let world = world();
+    let mut h = world.harness();
+    h.settings_to(|s| s.general.compact_progress = true);
+    h.add_url(&world.url("ranges-stall.bin"), "Start now");
+    h.until("it to run", |h| {
+        h.rows().iter().any(|r| r.state == State::Running)
+    });
+    assert!(!h.close_window());
+    assert!(h.view(|v| v.system.hidden));
+    // A single click: the compact progress window opens.
+    h.tray(Asked::ShowCompact);
+    h.until("the compact progress window", |h| {
+        h.dialogs().iter().any(|d| d.contains("Download progress"))
+    });
+    assert!(h.view(|v| v.system.hidden), "the main window came back");
+}
+
+/// A double click on the tray icon brings the main window back, even while
+/// a download runs and the compact progress window is on.
+#[test]
+fn a_double_click_on_the_tray_icon_brings_the_main_window_back() {
+    use crate::platform::tray::Asked;
+    let world = world();
+    let mut h = world.harness();
+    h.settings_to(|s| s.general.compact_progress = true);
+    h.add_url(&world.url("ranges-stall.bin"), "Start now");
+    h.until("it to run", |h| {
+        h.rows().iter().any(|r| r.state == State::Running)
+    });
+    assert!(!h.close_window());
+    assert!(h.view(|v| v.system.hidden));
+    // A double click: the main window comes back.
+    h.tray(Asked::Show);
+    assert!(!
+        h.view(|v| v.system.hidden),
+        "the main window did not come back"
+    );
+}
+
+/// With no download running, a single click on the tray icon shows the
+/// main window, not a progress window that has nothing to show.
+#[test]
+fn a_single_click_on_the_tray_icon_with_no_download_shows_the_main_window() {
+    use crate::platform::tray::Asked;
+    let world = world();
+    let mut h = world.harness();
+    h.settings_to(|s| s.general.compact_progress = true);
+    assert!(!h.close_window());
+    assert!(h.view(|v| v.system.hidden));
+    h.tray(Asked::ShowCompact);
+    assert!(!
+        h.view(|v| v.system.hidden),
+        "the main window did not come back"
+    );
+    assert!(
+        h.dialogs().is_empty(),
+        "a progress window opened for nothing: {:?}",
+        h.dialogs()
+    );
+}

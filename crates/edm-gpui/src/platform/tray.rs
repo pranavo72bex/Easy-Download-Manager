@@ -38,6 +38,9 @@ use crate::window::list::Downloads;
 pub enum Asked {
     /// Show EDM, or a click on the icon.
     Show,
+    /// A single click on the icon: show the small progress window if a
+    /// download is running and Options has it on, else the main window.
+    ShowCompact,
     /// Exit EDM.
     Quit,
     /// A command, and whether it needs the window shown (a dialog's).
@@ -143,8 +146,11 @@ impl Tray {
             };
             let _ = to_menu.try_send(asked);
         })));
-        // A left click on the icon is the one gesture everyone tries first;
-        // the menu is on the right button.
+        // A left click on the icon: a double-click shows the main window;
+        // a single click shows the small progress window if a download is
+        // running and Options has it on, else the main window.
+        let asked_for_icon = asked.clone();
+        let mut last_click = std::sync::Mutex::new(Option::<std::time::Instant>::None);
         TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -152,7 +158,23 @@ impl Tray {
                 ..
             } = event
             {
-                let _ = asked.try_send(Asked::Show);
+                let now = std::time::Instant::now();
+                let was_double = {
+                    let mut last = last_click.lock().unwrap();
+                    match *last {
+                        Some(last) if now.duration_since(last) <= std::time::Duration::from_millis(450) => {
+                            true
+                        }
+                        _ => false,
+                    }
+                };
+                *last_click.lock().unwrap() = Some(now);
+                let asked = if was_double {
+                    Asked::Show
+                } else {
+                    Asked::ShowCompact
+                };
+                let _ = asked_for_icon.try_send(asked);
             }
         }));
         // One id across launches: the system remembers an item's place by it.
@@ -349,6 +371,7 @@ impl Downloads {
     pub(crate) fn tray_asked(&mut self, asked: Asked, cx: &mut Context<Self>) {
         match asked {
             Asked::Show => self.show_main(cx),
+            Asked::ShowCompact => self.show_compact_from_tray(cx),
             Asked::Quit => {
                 // Asked in the window, which is shown for it.
                 self.show_main(cx);
@@ -361,6 +384,23 @@ impl Downloads {
                 self.run(command, cx);
             }
         }
+    }
+
+    /// A single click on the tray icon: show the small progress window if
+    /// a download is running and Options has it on, else the main window.
+    pub(crate) fn show_compact_from_tray(&mut self, cx: &mut Context<Self>) {
+        use edm_core::State;
+        // If a download is running, show the compact progress window for it.
+        let running = self
+            .rows
+            .iter()
+            .find(|r| matches!(r.state, State::Running));
+        if let Some(row) = running {
+            self.show_compact(row.id, cx);
+            return;
+        }
+        // No download running: bring the main window forward instead.
+        self.show_main(cx);
     }
 
     /// The tray's tooltip and ticks, as the window has them now.
