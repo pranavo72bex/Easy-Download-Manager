@@ -1494,7 +1494,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 #### Steps of D4. Make only the changed rows again
 
-- [ ] **D4.01** **The test first:** a helper in `doors_tests.blood` that makes the text of all rows again and compares it, byte for byte, with what `rows` gives.
+- [x] **D4.01** **The test first:** a helper in `doors_tests.blood` that makes the text of all rows again and compares it, byte for byte, with what `rows` gives.
 - [ ] **D4.02** Call that helper after add, pause, go on, remove, rename, move and a step of a download.
 - [ ] **D4.03** Keep each row's line beside it in `Kept` with a mark `due`. Every change still marks all. The test passes.
 - [ ] **D4.04** A step of a download (`engine_lanes.blood`) marks only its own row.
