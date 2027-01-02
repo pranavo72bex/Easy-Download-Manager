@@ -1490,7 +1490,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [x] **D2.03** The loop in `main.blood` asks `Lib.rows` only if `rows_turn` changed. Read it: is that so? If not, do it.
 - [x] **D2.04** The same for `places`: B3 does it. Read that it is so.
 - [x] **D2.05** `speed_tests.blood`: a turn without a change makes no allocation for rows.
-- [ ] **D2.06** In `window()`, make `words`, `owned` and `answer` once, before the loop, as `buf` is.
+- [x] **D2.06** In `window()`, make `words`, `owned` and `answer` once, before the loop, as `buf` is.
 
 #### Steps of D4. Make only the changed rows again
 

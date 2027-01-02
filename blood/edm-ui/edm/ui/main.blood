@@ -531,6 +531,12 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
     // One buffer outside the loop.
     let buf = Vec.new<u8>()
     buf.resize_u8(65536u64, 0u8)
+    let words = Vec.new<u8>()
+    words.resize_u8(4096u64, 0u8)
+    let owned = Vec.new<u8>()
+    owned.resize_u8(65536u64, 0u8)
+    let answer = Vec.new<u8>()
+    answer.resize_u8(65536u64, 0u8)
     while r.next(mut s, declare, { w, st, mut v => draw_window(w, st, mut v) }, on) {
         let copied = false
         let refused = false
@@ -567,14 +573,10 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
         if turn.to_i64() != last_turn.to_i64() { needed = ask_rows(mut s, mut buf, turn.to_i64(), last_turn.to_i64()) }
         if needed < 0 { break }
         defer keep(buf)
-        let words = Vec.new<u8>()
-        words.resize_u8(4096u64, 0u8)
         let said = edm.engine.Lib.status(mut words)
         if said > 0 && said.to_u64() <= words.len() { s.hear(std.text.from_utf8_lossy(words[0..said.to_u64()])) }
         defer keep(words)
         if s.language != s.words.code { read_words(mut s) }
-        let owned = Vec.new<u8>()
-        owned.resize_u8(65536u64, 0u8)
         if places_changed(turn, last_turn) {
             for _ in 0..4 {
                 let long = edm.engine.Lib.places(mut owned)
@@ -591,8 +593,6 @@ priv fn window() -> u8 needs { edm.engine.Lib, edm.engine.Screens, ui.WindowHost
             last_turn = turn
         }
         defer keep(owned)
-        let answer = Vec.new<u8>()
-        answer.resize_u8(65536u64, 0u8)
         for _ in 0..64 {
             let long = edm.engine.Lib.row_answer(mut answer)
             if long <= 0 { break }
