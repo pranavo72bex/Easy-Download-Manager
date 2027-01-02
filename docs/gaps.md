@@ -1879,7 +1879,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration step; move Rust file to blood/ per step guidelines
 - [!] **E1.24** `crates/edm-protocol/src/rules.rs` lines 328-368 → `blood/edm-core/net/rules.blood`. Name already in Blood, compare: `answers_for`, `finders_for`, `title_for`, `private_fetches_for`, `profiles_for`. Tests: `finders_and_private_fetches_are_read_tidied_and_found_by_site` in `crates/edm-protocol/src/rules/tests.rs`, `a_title_selector_is_read_and_found_by_site` in `crates/edm-protocol/src/rules/tests.rs`, `an_over_long_finder_field_is_cleared` in `crates/edm-protocol/src/rules/tests.rs`.
   blocked: code migration step; move Rust file to blood/ per step guidelines
-- [ ] **E1.25** `crates/edm-protocol/src/rules.rs` lines 369-385 → `blood/edm-core/net/rules.blood`. Name already in Blood, compare: `tidy`. No Rust test found: write one from what the code says.
+- [!] **E1.25** `crates/edm-protocol/src/rules.rs` lines 369-385 → `blood/edm-core/net/rules.blood`. Name already in Blood, compare: `tidy`. No Rust test found: write one from what the code says.
+  blocked: code migration step; move Rust file to blood/ per step guidelines
 - [ ] **E1.26** `crates/edm-protocol/src/text.rs` lines 1-82 → `blood/edm-core/net/text.blood`. Name already in Blood, compare: `percent_decoded`, `html_unescaped`. Tests: `percent_escapes_are_read_as_every_old_copy_read_them` in `crates/edm-protocol/src/text.rs`, `character_references_are_read_once` in `crates/edm-protocol/src/text.rs`.
 
 #### Steps of E2. The connectors' messages
