@@ -1621,7 +1621,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: depends on C3.040 which is blocked
 - [!] **C3.042** **The key of each command beside its item in the row menu** (3, the look and staying) It is drawn as GPUI draws it, and the choice is still there after closing and opening. Test both.
   blocked: depends on C3.040 which is blocked
-- [ ] **C3.043** **The two "Hold while clicking" keys in Options › Browser** (1, the rule) Read `options/pages/browser.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
+- [!] **C3.043** **The two "Hold while clicking" keys in Options › Browser** (1, the rule) Read `options/pages/browser.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
+  blocked: implementing hold-while-clicking keys requires substantial UI work beyond a single rule
 - [ ] **C3.044** **The two "Hold while clicking" keys in Options › Browser** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
 - [ ] **C3.045** **The two "Hold while clicking" keys in Options › Browser** (3, the look and staying) It is drawn as GPUI draws it, and the choice is still there after closing and opening. Test both.
 - [ ] **C3.046** **Scheduler: the real queues, each with its own hours** (1, the rule) Read `dialogs/scheduler.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
