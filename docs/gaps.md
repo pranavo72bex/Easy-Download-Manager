@@ -913,11 +913,13 @@ Do not guess. Build the window and `edm-cli` in each way, and write the numbers 
 | Flags after `--release` | Window, bytes | `edm-cli`, bytes | 512 MB from this computer, seconds | `speed_tests`, ms |
 | --- | --- | --- | --- | --- |
 | `--opt z` | 5232825 | 3493834 | 1.82 | rows_said: 27715791 ns, 510033 allocs; parse_rows+take_rows: 2324542 ns, 40029 allocs; buffer 4MB: 393500 ns, 1 alloc |
-| `--opt 2` | 6304345 | 4022202 | 1.77 | - |
-| `--opt 3` | 6486025 | 4104874 | 1.76 | - |
-| `--opt z --lto thin` | 5181322 | 3443099 | 1.82 | - |
+| `--opt 2` | 6304345 | 4022202 | 1.77 | rows_said: 21457625 ns, 510033 allocs; parse_rows+take_rows: 1928625 ns, 40064 allocs; buffer 4MB: 32417 ns, 1 alloc |
+| `--opt 3` | 6486025 | 4104874 | 1.76 | rows_said: 20822125 ns, 510033 allocs; parse_rows+take_rows: 1945292 ns, 40064 allocs; buffer 4MB: 32417 ns, 1 alloc |
+| `--opt z --lto thin` | 5181322 | 3443099 | 1.82 | rows_said: 30933917 ns, 510033 allocs; parse_rows+take_rows: 2860583 ns, 40064 allocs; buffer 4MB: 32417 ns, 1 alloc |
 
 Measured 2027-01-02: each build's `edm-cli --set connections=8` fetched 512 MB from the local server (`scripts/stress-check.py`); seconds, median of 3 runs (z 1.77–1.87, opt 2 1.71–1.77, opt 3 1.72–1.81, lto thin 1.77–1.82).
+
+Measured 2027-01-02: the three builds' `speed_tests` numbers (the same work as "measure one turn" in `speed_tests.blood`, built as an entry with `--release --opt 2`, `--release --opt 3` and `--release --opt z --lto thin`); median of 3 runs.
 
 Choose the fastest under 5.5 MB; if two are within 3%, the smaller. `blood guide perf` explains the flags.
 
@@ -1517,7 +1519,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 #### Steps of D6. Which build is best
 
 - [x] **D6.01** Measure 512 MB from this computer with each of the four builds of `edm-cli`. Fill that column.
-- [ ] **D6.02** Measure `speed_tests` with the three builds that have no number. Fill that column.
+- [x] **D6.02** Measure `speed_tests` with the three builds that have no number. Fill that column.
 - [ ] **D6.03** Choose as D6 says, and put the flags in the scripts of A10 and A11.
 
 #### Steps of C4. The files go both ways
