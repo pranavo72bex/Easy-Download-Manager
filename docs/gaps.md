@@ -904,6 +904,8 @@ Measured 2027-01-02 in `speed_tests.blood` (test "one changed row of 10,000"): 4
 **Test:** search, change the place, sort, add and remove: the kept answer is the same as a new one each time.
 **Done when** drawing the list at 10,000 rows allocates about as much as at 100. Put both numbers here.
 
+Measured 2027-01-02 in `speed_tests.blood` (test "count the allocations of drawing the list at 100 and at 10,000 rows"): 70 allocs at 100 rows; 70 allocs at 10,000 rows.
+
 ### D6. Which build is best
 
 Do not guess. Build the window and `edm-cli` in each way, and write the numbers here:
@@ -1508,7 +1510,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [x] **D5.01** Test: search, change the place, sort, add, remove; after each, the kept answer is the same as a new one.
 - [x] **D5.02** Correct what that test finds in `take_rows` and `shown_rows`.
 - [x] **D5.03** `table` draws from `shown[first..end]` only.
-- [ ] **D5.04** Count the allocations at 100 and at 10,000 rows, and write both under D5.
+- [x] **D5.04** Count the allocations at 100 and at 10,000 rows, and write both under D5.
 
 #### Steps of D6. Which build is best
 

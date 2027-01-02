@@ -76,3 +76,25 @@ test "measure one turn" {
         std.sys.Stdio.eprintln("buffer 4MB: ${t5 - t4} ns, ${a5 - a4} allocs")
     }
 }
+
+priv fn entries(n: u64) -> Vec<edm.ui.Entry> {
+    let rows = Vec.new<edm.ui.Entry>()
+    for id in 1u64..n + 1u64 { rows.push(edm.ui.Entry { id, name: "file-${id}.zip", kind: .Archive, state: .Completed, size: "1 KB", done: 1000, queue: "main" }) }
+    rows
+}
+
+test "count the allocations of drawing the list at 100 and at 10,000 rows" {
+    provide { std.sys.Host } {
+        for n in [100u64, 10000u64] {
+            let s = edm.ui.State {}
+            s.take_rows(entries(n))
+            let sh = ui.Window.headless(.Dark)
+            let scene = ui.Scene.open<edm.ui.Msg>(1024, 900.0, 600.0)
+            scene.prefer(.Instant)
+            let a0 = std.perf.heap_allocs()
+            let _ = scene.step_with(s, mut sh, ui.OutlineText {}, edm.ui.draw)
+            let a1 = std.perf.heap_allocs()
+            std.sys.Stdio.eprintln("draw rows=${n}: ${a1 - a0} allocs")
+        }
+    }
+}
