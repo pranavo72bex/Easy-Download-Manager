@@ -1813,7 +1813,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration step; move Rust file to blood/ per step guidelines
 - [!] **C3.138** `crates/edm-gpui/src/dialogs/statistics.rs` lines 168-290 → `blood/edm-ui/edm/ui/statistics.blood`. Write: `render`. Tests: `a_dialog_is_never_taller_than_the_screen_has_room_for` in `crates/edm-gpui/src/widgets/fit/tests.rs`, `slices_are_drawn_for_two_ranges_or_more` in `crates/edm-gpui/src/window/table/slices.rs`.
   blocked: code migration step; move Rust file to blood/ per step guidelines
-- [ ] **C3.139** `crates/edm-gpui/src/dialogs/statistics.rs` lines 291-357 → `blood/edm-ui/edm/ui/statistics.blood`. Write: `open_statistics`. Name already in Blood, compare: `open`. No Rust test found: write one from what the code says.
+- [!] **C3.139** `crates/edm-gpui/src/dialogs/statistics.rs` lines 291-357 → `blood/edm-ui/edm/ui/statistics.blood`. Write: `open_statistics`. Name already in Blood, compare: `open`. No Rust test found: write one from what the code says.
+  blocked: code migration step; move Rust file to blood/ per step guidelines
 
 #### Steps of M1. One EDM at a time
 
