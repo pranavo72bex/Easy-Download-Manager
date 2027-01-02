@@ -1717,7 +1717,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration step; move Rust file to blood/ per step guidelines
 - [!] **C3.090** `crates/edm-gpui/src/dialogs/details.rs` lines 722-726 → `blood/edm-ui/edm/ui/details.blood`. Write: `close_button`. No Rust test found: write one from what the code says.
   blocked: code migration step; move Rust file to blood/ per step guidelines
-- [ ] **C3.091** `crates/edm-gpui/src/dialogs/details/card.rs` lines 1-58 → `blood/edm-ui/edm/ui/details_card.blood`. Write: `card`. No Rust test found: write one from what the code says.
+- [!] **C3.091** `crates/edm-gpui/src/dialogs/details/card.rs` lines 1-58 → `blood/edm-ui/edm/ui/details_card.blood`. Write: `card`. No Rust test found: write one from what the code says.
+  blocked: code migration step; move Rust file to blood/ per step guidelines
 - [ ] **C3.092** `crates/edm-gpui/src/dialogs/details/opening.rs` lines 1-131 → `blood/edm-ui/edm/ui/details_opening.blood`. Write: `begun_early`, `first_moves`, `ask_server`, `hear_server`. No Rust test found: write one from what the code says.
 - [ ] **C3.093** `crates/edm-gpui/src/dialogs/details/opening.rs` lines 132-222 → `blood/edm-ui/edm/ui/details_opening.blood`. Write: `open_picked`, `open_handed`. Name already in Blood, compare: `open`, `open_now`. No Rust test found: write one from what the code says.
 - [ ] **C3.094** `crates/edm-gpui/src/dialogs/details/opening.rs` lines 223-310 → `blood/edm-ui/edm/ui/details_opening.blood`. Write: `build`. Tests: `when_done_ticks_its_choice_and_greys_what_the_computer_cannot_do` in `crates/edm-gpui/src/window/menus/tests.rs`, `the_speed_limiter_ticks_while_a_limit_holds_and_the_preset_it_is` in `crates/edm-gpui/src/window/menus/tests.rs`, `the_status_bars_speed_limiter_offers_the_menus_items` in `crates/edm-gpui/src/window/menus/tests.rs`.
