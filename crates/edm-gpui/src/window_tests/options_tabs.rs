@@ -205,7 +205,7 @@ fn every_page_says_what_it_holds() {
     let mut h = world.harness();
     super::options::open_options(&mut h);
     let said = h.dialog::<crate::options::Options, _>(|o, window, cx| {
-        let theme = crate::window::theme::Theme::of(window.appearance());
+        let theme = crate::window::theme::Theme::for_window(window, cx);
         crate::options::pages::summary(o, Tab::SiteLogins, theme, window, cx)
     });
     assert_eq!(said, "Sites that need a sign-in");

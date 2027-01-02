@@ -42,8 +42,6 @@ mod sections;
 pub use opening::{open, open_handed, open_picked};
 pub(crate) use sections::quality_chip;
 
-use sections::Look;
-
 /// What a browser's hand-off brought with the address; nothing for one
 /// typed in Add URL.
 #[derive(Debug, Clone, Default)]
@@ -583,14 +581,14 @@ pub(super) const SLICES: [u64; 5] = [0, 2, 8, 16, 32];
 
 impl Render for Details {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::for_window(window, cx);
         if self.in_window {
             self.screen
                 .begin_at(crate::window::overlay::inside_width(DETAILS_CARD, window));
         } else {
             self.screen.begin_in(window);
         }
-        let look = Look::new(theme, self.screen.clone());
+        let look = sections::Look::new(theme, self.screen.clone());
         let first = self.first();
         let single = self.urls.len() == 1;
         let folder = self.folder.read(cx).value().trim().to_string();

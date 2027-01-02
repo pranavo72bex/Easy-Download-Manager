@@ -272,6 +272,7 @@ impl OpenWindows {
             compact_id: None,
             compact_in_line: false,
             compact_told: Default::default(),
+            complete_bounds: None,
             properties_windows: Default::default(),
             about_window: None,
             tip_window: None,

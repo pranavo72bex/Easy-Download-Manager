@@ -58,7 +58,7 @@ impl DropTarget {
 
 impl Render for DropTarget {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::for_window(window, cx);
         // How far what is downloading has come, and how fast, for the card
         // to show while EDM's window is out of sight.
         let (fraction, busy) = self
@@ -162,7 +162,11 @@ impl Render for DropTarget {
                         gpui::svg()
                             .path("icons/drop.svg")
                             .size(px(crate::widgets::native::ICON_LARGE))
-                            .text_color(if over { theme.on_accent } else { theme.accent }),
+                            .text_color(if over {
+                                theme.on_accent
+                            } else {
+                                theme.accent_text
+                            }),
                     )
                     .when_some(fraction, |d, f| {
                         let inner = SIDE - 6.0 - 12.0;

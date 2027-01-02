@@ -37,6 +37,13 @@ mod torrents;
 mod trusted_root;
 mod video;
 
+/// The popup and its picker share the same order; saved Classic values follow Auto.
+fn theme_choices() -> impl Iterator<Item = (&'static str, &'static str)> {
+    options::THEMES
+        .into_iter()
+        .filter(|(word, _)| *word != "classic")
+}
+
 /// A field for a number.
 const NUMBER: f32 = native::NUMBER_FIELD;
 /// A field for a name or an address.
@@ -64,9 +71,8 @@ const UNDER_CHECK: f32 = if crate::platform::ON_A_PHONE {
     20.0
 };
 
-/// The looks this window draws: the computer's, light or dark (a `classic`
-/// kept in the settings is drawn as the computer's).
-const THEMES: [&str; 3] = ["system", "light", "dark"];
+/// The looks this window draws: the computer's, light, dark, or AMOLED Black
+/// (a `classic` kept in the settings is drawn as the computer's).
 /// What closing the window does, by the setting's word.
 const ON_CLOSE: [&str; 3] = ["ask", "tray", "exit"];
 /// What an address already listed does, by the setting's word.
@@ -368,7 +374,7 @@ fn input(
     masked: bool,
     value: impl FnOnce(&Options) -> String,
 ) -> AnyElement {
-    let theme = Theme::of(window.appearance());
+    let theme = Theme::for_window(window, cx);
     let field = o.field(key, value, masked, window, cx);
     let not_a_number = o.not_numbers.contains(key);
     let screen = o.screen.clone();
@@ -594,7 +600,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
             }
         }
         "theme" => {
-            if let Some(word) = THEMES.get(i) {
+            if let Some((word, _)) = theme_choices().nth(i) {
                 s.general.theme = word.to_string();
             }
         }

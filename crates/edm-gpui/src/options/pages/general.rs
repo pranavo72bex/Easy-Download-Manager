@@ -79,29 +79,23 @@ fn appearance(
     s: &Settings,
 ) {
     let (theme, screen) = (p.theme, p.screen.clone());
-    let theme_words = |word: &str| {
-        options::THEMES
-            .iter()
-            .find(|(w, _)| *w == word)
-            .map(|(_, words)| t(words))
-            .unwrap_or_else(|| t("Auto"))
+    let current = if s.general.theme == "classic" {
+        "system"
+    } else {
+        &s.general.theme
     };
-    // A phone's own words for following its dark theme.
-    let theme_words = move |word: &str| {
-        if crate::platform::ON_A_PHONE && word == "system" {
-            t("Auto")
-        } else {
-            theme_words(word)
-        }
-    };
+    let selected = theme_choices().position(|(word, _)| word == current);
+    let label = selected
+        .and_then(|i| theme_choices().nth(i))
+        .map_or_else(|| t("Auto"), |(_, label)| t(label));
     p.setting(
         t("Theme"),
         true,
         popup::button(
             "theme",
-            theme_words(&s.general.theme).into(),
-            THEMES.iter().map(|w| theme_words(w).into()).collect(),
-            THEMES.iter().position(|w| *w == s.general.theme),
+            label.into(),
+            theme_choices().map(|(_, label)| t(label).into()).collect(),
+            selected,
             theme,
             &screen,
         ),

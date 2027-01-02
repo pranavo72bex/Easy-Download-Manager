@@ -34,7 +34,7 @@ use crate::window::zoom::px;
 
 mod sections;
 
-use sections::{placed, Look};
+use sections::placed;
 
 /// How often a digest or a ZIP's reading still under way is looked at.
 const POLL: Duration = Duration::from_millis(200);
@@ -329,7 +329,7 @@ fn said(text: &str, theme: Theme, screen: &Screen) -> AnyElement {
 
 impl Render for Properties {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::for_window(window, cx);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let Some(view) = self.view.upgrade() else {
@@ -369,7 +369,7 @@ impl Render for Properties {
         };
         let raw_failure = edm_desktop_base::rows::failure_as_said(&row).map(str::to_string);
 
-        let look = Look::new(theme, screen.clone());
+        let look = sections::Look::new(theme, screen.clone());
         let width = look.width;
         let torrent = self.torrent(&look, &row, cx);
 

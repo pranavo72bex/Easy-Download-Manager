@@ -2650,8 +2650,24 @@ def small_progress_window_kept(origin):
               f"{opened and size()}, left at {wanted}")
         if pins:
             check("B46", "and is still over other windows", opened and until(above), said())
-            edm.click("Always on top")
-            check("B46", "pressed again, it is not", until(lambda: not above()), said())
+            # With the main window in the tray the control port deliberately refuses
+            # synthetic clicks. Click the visible compact window through X11 instead.
+            def pin_rect():
+                words = edm.call("ui.texts").get("result", {}).get("texts", [])
+                return next((item["rect"] for item in words
+                             if item["window"] == "dialog" and item["text"] == "Always on top"), None)
+
+            until(pin_rect)
+            rect, windows = pin_rect(), small()
+            clicked = False
+            if rect and windows:
+                x0, y0, x1, y1 = rect
+                scale = edm.windows().get("pixels_per_point") or 1.0
+                subprocess.run(["xdotool", "mousemove", "--sync", "--window", windows[0],
+                                str(round((x0 + x1) / 2 * scale)), str(round((y0 + y1) / 2 * scale)),
+                                "click", "1"], check=True, timeout=20)
+                clicked = True
+            check("B46", "pressed again, it is not", clicked and until(lambda: not above()), said())
     except Exception as e:   # a step that broke is a failure of its row, and the rest still run
         check("B46", "the steps for what the small window keeps ran to their end", False, repr(e))
     finally:

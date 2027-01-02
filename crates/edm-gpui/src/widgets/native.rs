@@ -105,10 +105,6 @@ pub(crate) enum WindowSize {
     Statistics,
 }
 impl WindowSize {
-    /// The table: each window's size as it opens, width by height in
-    /// points, on each system. Smaller on Windows where a laptop's screen
-    /// asked for it (the maintainer); Windows' sizes are to be
-    /// set again.
     pub(crate) const fn each(self) -> Each<(f32, f32)> {
         match self {
             Self::Main => Each {
@@ -138,7 +134,7 @@ impl WindowSize {
             Self::Playlist => Each::all((560.0, 420.0)),
             // Wide enough for a file's name beside its two buttons (unslop review): at 440 points
             // "Ubuntu-24.04-desktop.iso" was cut.
-            Self::Complete => Each::all((560.0, 220.0)),
+            Self::Complete => Each::all((560.0, 300.0)),
             Self::Compact => Each::all((420.0, 300.0)),
             Self::Properties => Each::all((560.0, 420.0)),
             Self::Scheduler => Each::all((720.0, 520.0)),
@@ -716,7 +712,7 @@ pub fn start_components(cx: &mut gpui::App) {
         theme.light_theme = light;
         theme.dark_theme = dark;
     }
-    gpui_component::Theme::sync_system_appearance(None, cx);
+    crate::window::theme::sync_components(None, cx);
 }
 
 /// The system's own font, as GPUI resolves `.SystemUIFont` there.

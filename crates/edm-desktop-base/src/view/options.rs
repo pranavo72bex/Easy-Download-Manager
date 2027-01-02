@@ -45,11 +45,12 @@ pub const TABS: [(Tab, &str); 7] = [
 ];
 
 /// Options › General's looks: the setting's word, and what the choice says.
-pub const THEMES: [(&str, &str); 4] = [
+pub const THEMES: [(&str, &str); 5] = [
     ("system", "Auto"),
     ("light", "Light"),
     ("dark", "Dark"),
     ("classic", "Classic"),
+    ("amoled_black", "AMOLED Black"),
 ];
 
 /// Options › Downloads' connection presets (B56): the words, and the count.

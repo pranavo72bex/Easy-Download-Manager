@@ -13,6 +13,14 @@
 
 use gpui::{rgb, rgba, Rgba, WindowAppearance};
 
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    System,
+    AmoledBlack,
+}
+
+impl gpui::Global for Look {}
+
 /// The colours a view draws with.
 #[derive(Debug, Clone, Copy)]
 pub struct Theme {
@@ -98,24 +106,44 @@ impl Theme {
     /// The colours for the system's appearance, as this system draws them.
     /// Under Windows' High Contrast, its own colours, whatever the look
     /// (contract B45: "on every look (light, dark, high contrast)").
-    pub fn of(appearance: WindowAppearance) -> Theme {
-        Theme::in_force(appearance, edm_desktop_base::contrast::system())
+    pub fn for_window(window: &gpui::Window, cx: &gpui::App) -> Theme {
+        let look = cx.try_global::<Look>().copied().unwrap_or(Look::System);
+        Theme::of(window.appearance(), look)
     }
 
-    /// The colours for `appearance`, or High Contrast's `palette` where the
-    /// system has one in force.
+    #[cfg(test)]
+    pub(crate) fn light_for_test() -> Theme {
+        Theme::in_force(WindowAppearance::Light, Look::System, None)
+    }
+
+    fn of(appearance: WindowAppearance, look: Look) -> Theme {
+        Theme::in_force(appearance, look, edm_desktop_base::contrast::system())
+    }
+
+    /// Because AMOLED Black is a dark look whatever the system's appearance.
+    fn dark(look: Look, appearance: WindowAppearance) -> bool {
+        matches!(
+            appearance,
+            WindowAppearance::Dark | WindowAppearance::VibrantDark,
+        ) || look == Look::AmoledBlack
+    }
+
+    /// The colours for `appearance`, the chosen `look`, or High Contrast's
+    /// `palette` where the system has one in force.
     fn in_force(
         appearance: WindowAppearance,
+        look: Look,
         palette: Option<edm_desktop_base::contrast::Palette>,
     ) -> Theme {
         if let Some(palette) = palette {
             return high_contrast(&palette);
         }
-        let dark = matches!(
-            appearance,
-            WindowAppearance::Dark | WindowAppearance::VibrantDark
-        );
-        tint::tinted(reference(dark), dark)
+        let dark = Self::dark(look, appearance);
+        let theme = match look {
+            Look::System => reference(dark),
+            Look::AmoledBlack => amoled(),
+        };
+        tint::tinted(theme, dark)
     }
 
     /// These colours with the system's accent where buttons and the selection take it, as the
@@ -467,24 +495,57 @@ pub fn frame(colour: Rgba) -> Rgba {
     }
 }
 
-/// The look Options › General asks for: Light or Dark whatever the
-/// computer's, else the computer's (`classic` is
+fn component_appearance(appearance: WindowAppearance, look: Look, phone: bool) -> WindowAppearance {
+    if phone && look == Look::AmoledBlack {
+        WindowAppearance::Dark
+    } else {
+        appearance
+    }
+}
+
+/// Keeps component inputs in the dark palette on Android, where the platform
+/// does not override the window's appearance.
+pub(crate) fn sync_components(window: Option<&gpui::Window>, cx: &mut gpui::App) {
+    let appearance = window.map_or_else(|| cx.window_appearance(), gpui::Window::appearance);
+    let look = cx.try_global::<Look>().copied().unwrap_or(Look::System);
+    gpui_component::Theme::change(
+        component_appearance(appearance, look, crate::platform::ON_A_PHONE),
+        None,
+        cx,
+    );
+}
+
+/// The look Options › General asks for: Light, Dark, or AMOLED Black
+/// whatever the computer's, else the computer's (`classic` is
 /// drawn as the computer's). Every window follows, as the system's own
 /// setting would have it.
 pub fn follow(choice: &str, cx: &mut gpui::App) {
+    let look = if choice == "amoled_black" {
+        Look::AmoledBlack
+    } else {
+        Look::System
+    };
+    cx.set_global(look);
     let asked = asked(choice);
     // After the update in hand: macOS tells each window of its new look at once, and a window
     // that is being updated (the main window as it opens, Options as a choice is put in force)
     // could not take it, so its look stayed the one it opened with (the maintainer,
     // 2026-12-14: "theme state is not chaging").
-    cx.defer(move |cx| cx.set_window_appearance(asked));
+    cx.defer(move |cx| {
+        cx.set_window_appearance(asked);
+        if crate::platform::ON_A_PHONE {
+            sync_components(None, cx);
+        }
+        cx.refresh_windows();
+    });
 }
 
 /// The appearance `choice` asks for: none for the computer's own.
 fn asked(choice: &str) -> Option<WindowAppearance> {
     match choice {
+        "system" => None,
         "light" => Some(WindowAppearance::Light),
-        "dark" => Some(WindowAppearance::Dark),
+        "dark" | "amoled_black" => Some(WindowAppearance::Dark),
         _ => None,
     }
 }
@@ -493,6 +554,40 @@ fn asked(choice: &str) -> Option<WindowAppearance> {
 mod tests;
 mod tint;
 pub use tint::choose as choose_accent;
+
+/// The minimal reference design's colours
+/// (`minimalist_download_manager_ui_reference_sheet.html`, the maintainer, 2026-12-13):
+/// neutral greys, no blue, charcoal (light) or off-white (dark) ink as the one accent.
+/// The same on every system; High Contrast still takes the system's own.
+mod reference {
+    use gpui::{rgba, rgb, Rgba};
+    use crate::window::theme::Theme;
+
+    pub fn amoled() -> Theme {
+        Theme {
+            background: rgb(0x0a0a0c),
+            text: rgba(0xf2f2f3),
+            muted: rgba(0xb0b0b3),
+            stripe: rgb(0x111112),
+            separator: rgb(0x262628),
+            sidebar: rgb(0x0d0d0f),
+            selection: rgb(0x1a1a1c),
+            on_selection: rgba(0xf2f2f3),
+            menu: rgb(0x111112),
+            warning: rgba(0xff6b6b),
+            control: rgb(0x1c1c1e),
+            control_border: rgb(0x2c2c2e),
+            field: rgb(0x18181a),
+            window: rgb(0x0a0a0c),
+            accent: rgba(0x1b1b6e),
+            on_accent: rgba(0xf2f2f3),
+            accent_text: rgba(0xf2f2f3),
+            bar: rgba(0x1b1b6e),
+            high_contrast: false,
+            success: rgba(0x3bd97a),
+        }
+    }
+}
 
 /// The minimal reference design's colours (`minimalist_download_manager_ui_reference_sheet.html`,
 /// the maintainer, 2026-12-13): neutral greys, no blue, charcoal (light) or off-white (dark) ink

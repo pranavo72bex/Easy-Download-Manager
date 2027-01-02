@@ -521,6 +521,24 @@ fn the_complete_window_scrolls_cuts_long_names_and_closes_on_escape() {
         at[3] <= f32::from(close.top()),
         "the last file is not reachable: {at:?} under {close:?}"
     );
+    let wanted = size + gpui::size(gpui::px(90.0), gpui::px(70.0));
+    h.cx.update(|cx| {
+        window
+            .update(cx, |_, window, _| window.resize(wanted))
+            .unwrap();
+    });
+    for _ in 0..3 {
+        h.step();
+    }
+    let resized = h.cx.update(|cx| {
+        window
+            .update(cx, |_, window, _| window.viewport_size())
+            .unwrap()
+    });
+    assert_eq!(
+        resized, wanted,
+        "the window fitted itself back to its content"
+    );
     h.key("escape", &[]);
     h.until("the window to close", |h| {
         !h.dialog_open("Download complete") && h.dialogs().is_empty()

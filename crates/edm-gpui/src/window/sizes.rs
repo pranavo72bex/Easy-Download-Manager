@@ -11,7 +11,7 @@
 use std::collections::BTreeMap;
 use std::path::Path;
 
-use gpui::{px, App, Entity, Global, Pixels, Size, Window, WindowBounds};
+use gpui::{px, App, DisplayId, Entity, Global, Pixels, Point, Size, Window, WindowBounds};
 
 use crate::window::zoom;
 
@@ -19,8 +19,10 @@ use crate::window::zoom;
 pub const COMPACT: &str = "Download progress";
 
 /// The windows kept by their title, as `screen::open_window` opens them.
-const TITLED: [&str; 4] = [
+const COMPLETE: &str = "Download complete";
+const TITLED: [&str; 5] = [
     "Options",
+    COMPLETE,
     "Statistics",
     "Activity from scripts",
     "What EDM connected to",
@@ -38,6 +40,8 @@ const FORMAT: u32 = 1;
 #[derive(Debug, Default, PartialEq)]
 struct Kept {
     sizes: BTreeMap<String, (f32, f32)>,
+    /// Screen x and y, and the display ID when the platform provides one.
+    complete_position: Option<(f32, f32, Option<u64>)>,
     /// Whether the small progress window is held above every other.
     compact_on_top: bool,
 }
@@ -52,6 +56,9 @@ impl Kept {
             .unwrap_or_default();
         Kept {
             sizes: serde_json::from_value(file["sizes"].clone()).unwrap_or_default(),
+            complete_position: serde_json::from_value(file["complete_position"].clone())
+                .ok()
+                .flatten(),
             compact_on_top: file["compact_on_top"].as_bool().unwrap_or_default(),
         }
     }
@@ -60,6 +67,7 @@ impl Kept {
         let json = serde_json::json!({
             "format": FORMAT,
             "sizes": self.sizes,
+            "complete_position": self.complete_position,
             "compact_on_top": self.compact_on_top,
         });
         let _ = std::fs::create_dir_all(home);
@@ -97,6 +105,15 @@ pub fn left(name: &str, least: Option<Size<Pixels>>, cx: &mut App) -> Option<Siz
     Some(wanted.max(&least.unwrap_or(LEAST)))
 }
 
+/// The last position of the completion window and the display it was on.
+pub fn position(name: &str, cx: &mut App) -> Option<(Point<Pixels>, Option<DisplayId>)> {
+    if name != COMPLETE || crate::platform::ON_A_PHONE {
+        return None;
+    }
+    let (x, y, display) = all(cx).complete_position?;
+    Some((gpui::point(px(x), px(y)), display.map(DisplayId::from)))
+}
+
 /// Keeps the size of `name`'s window as the person changes it from `opened`.
 pub fn watch<V: 'static>(
     name: &'static str,
@@ -119,12 +136,23 @@ pub fn watch<V: 'static>(
             if let WindowBounds::Windowed(now) = window.window_bounds() {
                 // macOS's has the system's title bar in it, which the size a window is opened
                 // at leaves out: kept, each opening was a title bar taller (issue 423).
-                let now = if cfg!(target_os = "macos") {
+                let size = if cfg!(target_os = "macos") {
                     window.viewport_size()
                 } else {
                     now.size
                 };
-                all(cx).saw(name, opened, points(now));
+                let position = (name == COMPLETE).then(|| {
+                    (
+                        f32::from(now.origin.x),
+                        f32::from(now.origin.y),
+                        window.display(cx).map(|display| display.id().into()),
+                    )
+                });
+                let kept = all(cx);
+                kept.saw(name, opened, points(size));
+                if let Some(position) = position {
+                    kept.complete_position = Some(position);
+                }
             }
         })
         .detach();
@@ -160,6 +188,7 @@ mod tests {
         assert!(kept.sizes.is_empty(), "opening it is no change");
 
         kept.saw("Options", (760.0, 560.0), (900.0, 700.0));
+        kept.complete_position = Some((80.0, 120.0, Some(2)));
         kept.write(home.path());
         assert_eq!(Kept::read(home.path()), kept);
 

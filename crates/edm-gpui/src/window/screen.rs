@@ -394,6 +394,12 @@ fn open<V: 'static + gpui::Render>(
         if let Some(left) = sizes::left(name, options.window_min_size, cx) {
             *bounds = gpui::WindowBounds::Windowed(Bounds::centered(None, left, cx));
         }
+        if let (gpui::WindowBounds::Windowed(b), Some((origin, display))) =
+            (bounds, sizes::position(name, cx))
+        {
+            b.origin = origin;
+            options.display_id = display.filter(|id| cx.find_display(*id).is_some());
+        }
     }
     // Not a window opened hidden, which a question is on macOS before it hangs from EDM's window as
     // a sheet: the system places a sheet itself, and one asked for at a corner of its own was
@@ -402,10 +408,14 @@ fn open<V: 'static + gpui::Render>(
         if let Some(bounds) = options.window_bounds.as_mut() {
             *bounds = on_whole_points(*bounds);
             // A dialog is no wider or taller than the display it opens on.
-            if let (true, gpui::WindowBounds::Windowed(b), Some(display)) =
-                (dialog, &mut *bounds, cx.primary_display())
-            {
-                *b = fit_to_display(*b, display.bounds());
+            if let (true, gpui::WindowBounds::Windowed(b)) = (dialog, &mut *bounds) {
+                let display = options
+                    .display_id
+                    .and_then(|id| cx.find_display(id))
+                    .or_else(|| cx.primary_display());
+                if let Some(display) = display {
+                    *b = fit_to_display(*b, display.bounds());
+                }
             }
         }
     }

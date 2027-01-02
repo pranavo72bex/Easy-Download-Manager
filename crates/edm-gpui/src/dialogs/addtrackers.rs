@@ -73,7 +73,7 @@ impl AddTrackers {
 
 impl Render for AddTrackers {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::for_window(window, cx);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let foot = native::buttons(

@@ -196,9 +196,38 @@ impl Compact {
     }
 }
 
+fn category_icon(row: &edm_core::Entry, theme: Theme) -> impl IntoElement {
+    let kind = edm_shell::app::names::kind_of(row);
+    let (path, colour) = crate::window::list::rowline::kind_picture(kind, theme);
+    svg()
+        .path(path)
+        .size(px(22.0))
+        .flex_none()
+        .text_color(colour)
+}
+
+impl Compact {
+    /// In EDM's title bar where it draws one, otherwise beside the name.
+    fn pin_controls(
+        &self,
+        on: bool,
+        theme: Theme,
+        window: &Window,
+        cx: &Context<Self>,
+    ) -> (Option<gpui::AnyElement>, Option<gpui::AnyElement>) {
+        let pin = crate::platform::syswindow::can_keep_above(window)
+            .then(|| self.pin_button(on, theme, cx));
+        if native::draws_bar(window) {
+            (pin, None)
+        } else {
+            (None, pin)
+        }
+    }
+}
+
 impl Render for Compact {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::for_window(window, cx);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let Some(view) = self.view.upgrade() else {
@@ -253,15 +282,8 @@ impl Render for Compact {
             None => format::bytes(p.downloaded),
         };
         let paused = row.state == State::Paused;
-
-        let pin = crate::platform::syswindow::can_keep_above(window)
-            .then(|| self.pin_button(on, theme, cx));
-        // In the title bar where EDM draws it, else beside the name.
-        let (in_bar, beside) = if native::draws_bar(window) {
-            (pin, None)
-        } else {
-            (None, pin)
-        };
+        let icon = category_icon(&row, theme);
+        let (in_bar, beside) = self.pin_controls(on, theme, window, cx);
 
         let line = || {
             div()
@@ -281,6 +303,7 @@ impl Render for Compact {
                     .min_h_0()
                     .child(
                         line()
+                            .child(icon)
                             .child(
                                 native::cut("name", name, true, &screen)
                                     .flex_1()
