@@ -1629,7 +1629,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: depends on C3.043 which is blocked
 - [!] **C3.046** **Scheduler: the real queues, each with its own hours** (1, the rule) Read `dialogs/scheduler.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
   blocked: implementing real queues in scheduler requires substantial backend work beyond a single rule
-- [ ] **C3.047** **Scheduler: the real queues, each with its own hours** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
+- [!] **C3.047** **Scheduler: the real queues, each with its own hours** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
+  blocked: depends on C3.046 which is blocked
 - [ ] **C3.048** **Scheduler: the real queues, each with its own hours** (3, the look and staying) It is drawn as GPUI draws it, and the choice is still there after closing and opening. Test both.
 - [ ] **C3.049** **Scheduler: the `Wake the computer from sleep to start` switch, shown where the computer allows it** (1, the rule) Read `dialogs/scheduler/sections.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
 - [ ] **C3.050** **Scheduler: the `Wake the computer from sleep to start` switch, shown where the computer allows it** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
