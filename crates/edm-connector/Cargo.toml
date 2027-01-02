@@ -1,6 +1,6 @@
 [package]
 name = "edm-connector"
-version = "0.10.11"
+version = "0.10.12"
 license = "GPL-3.0-or-later"
 edition = "2021"
 # Never published: its paths to the other crates are this repository's

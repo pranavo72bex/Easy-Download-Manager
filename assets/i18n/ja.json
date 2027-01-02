@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "AMOLED ブラック",
  "High": "高",
  "Normal": "通常",
  "Low": "低",
@@ -246,6 +247,9 @@
  "Server error": "サーバーエラー",
  "Server not found": "サーバーが見つかりません",
  "Server unreachable": "サーバーに接続できません",
+ "Always on top": "常に手前に表示",
+ "Install updates automatically": "更新を自動的にインストールする",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} の準備ができました。次に EDM を開くと起動します。",
  "Show progress when a download starts": "ダウンロード開始時に進行状況を表示する",
  "Download progress — {}": "ダウンロードの進行状況 — {}",
  "Show a message when a download finishes": "ダウンロード完了時にメッセージを表示する",

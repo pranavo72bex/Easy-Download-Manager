@@ -265,14 +265,37 @@ fn a_single_click_on_the_tray_icon_opens_the_compact_progress_window_for_a_runni
     h.until("it to run", |h| {
         h.rows().iter().any(|r| r.state == State::Running)
     });
+    h.until("the automatically opened progress window", |h| {
+        h.dialogs().iter().any(|d| d.contains("Download progress"))
+    });
     assert!(!h.close_window());
     assert!(h.view(|v| v.system.hidden));
+    // A single click must reopen the window.
+    h.close_dialogs();
+    assert!(h.dialogs().is_empty());
     // A single click: the compact progress window opens.
     h.tray(Asked::ShowCompact);
     h.until("the compact progress window", |h| {
         h.dialogs().iter().any(|d| d.contains("Download progress"))
     });
     assert!(h.view(|v| v.system.hidden), "the main window came back");
+}
+
+#[test]
+fn a_single_click_shows_the_main_window_when_compact_progress_is_off() {
+    use crate::platform::tray::Asked;
+    let world = world();
+    let mut h = world.harness();
+    h.settings_to(|s| s.general.compact_progress = false);
+    h.add_url(&world.url("ranges-stall.bin"), "Start now");
+    h.until("it to run", |h| {
+        h.rows().iter().any(|r| r.state == State::Running)
+    });
+    assert!(!h.close_window());
+    assert!(h.view(|v| v.system.hidden));
+    h.tray(Asked::ShowCompact);
+    assert!(!h.view(|v| v.system.hidden));
+    assert!(h.dialogs().is_empty());
 }
 
 /// A double click on the tray icon brings the main window back, even while
@@ -291,8 +314,8 @@ fn a_double_click_on_the_tray_icon_brings_the_main_window_back() {
     assert!(h.view(|v| v.system.hidden));
     // A double click: the main window comes back.
     h.tray(Asked::Show);
-    assert!(!
-        h.view(|v| v.system.hidden),
+    assert!(
+        !h.view(|v| v.system.hidden),
         "the main window did not come back"
     );
 }
@@ -308,8 +331,8 @@ fn a_single_click_on_the_tray_icon_with_no_download_shows_the_main_window() {
     assert!(!h.close_window());
     assert!(h.view(|v| v.system.hidden));
     h.tray(Asked::ShowCompact);
-    assert!(!
-        h.view(|v| v.system.hidden),
+    assert!(
+        !h.view(|v| v.system.hidden),
         "the main window did not come back"
     );
     assert!(

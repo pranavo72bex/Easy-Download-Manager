@@ -20,7 +20,7 @@ impl World for Nowhere {
     fn app_running(&mut self) -> bool {
         true
     }
-    fn launch(&mut self) -> std::io::Result<()> {
+    fn launch(&mut self, _: bool) -> std::io::Result<()> {
         Ok(())
     }
     fn reachable(

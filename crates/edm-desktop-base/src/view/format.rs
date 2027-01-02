@@ -35,11 +35,8 @@ pub fn bytes_marked(n: u64, regional: Option<char>) -> String {
     // its decimal mark: "3,8 MB" in German and Russian, where "3.8" read
     // as a thousands mark.
     // The computer's regional mark where it has one, as a person set it.
-    let regional = regional.map(|c| c.to_string());
-    let mark = regional
-        .as_deref()
-        .unwrap_or_else(|| unit(crate::i18n::t("unit:.")));
-    let number = |value: f64, places: usize| format!("{value:.places$}").replace('.', mark);
+    let mark = decimal_mark(regional);
+    let number = |value: f64, places: usize| format!("{value:.places$}").replace('.', &mark);
     if n < edm_core::KB {
         return format!("{n} {}", unit(crate::i18n::t("unit:B")));
     }
@@ -70,6 +67,11 @@ pub fn bytes_marked(n: u64, regional: Option<char>) -> String {
         _ => crate::i18n::t("unit:TB"),
     };
     format!("{} {}", number(value, places), unit(word))
+}
+
+/// The decimal mark: the computer's regional one, else the language's.
+pub(crate) fn decimal_mark(regional: Option<char>) -> String {
+    regional.map_or_else(|| unit(crate::i18n::t("unit:.")).into(), |c| c.to_string())
 }
 
 /// A unit's word: its translation, or the key without its `unit:`.

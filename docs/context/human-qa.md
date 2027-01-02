@@ -22,6 +22,23 @@ Scope: Tier 3 sign-off before a PR is opened. Source of truth: `docs/behaviour-c
 - One command gate: `./scripts/verify.sh --qa` (Tier 1 + Tier 2 + `human-qa.py` + sign-off reminder).
 - Never edit `docs/behaviour-contract.md` without the maintainer's approval in words.
 
+## The small progress window and automatic updates (issue 416)
+On Linux under X11 a script checks the window: `python3 scripts/human-qa.py --headed --progress-window on`. It covers the window alone for a browser's download, the title's status, one decimal, the size and the pin after a restart. The pin is checked only on a real X11 desktop, not under Xwayland.
+
+By hand, as no script reaches them:
+
+| Where | Do | Expect |
+|---|---|---|
+| Windows, macOS | Turn on Options › General › Show progress when a download starts, start a download, press the pin, click another program's window | The small window stays over it. Pressed again, it goes behind |
+| Windows, macOS | Hide EDM's window, start a download from the browser | Only the small window opens |
+| Windows, macOS | Resize the small window and Options, quit EDM, open both again | Each opens at the size it was left, in the middle of the screen |
+| Linux, Wayland | Start a download | Maximize is there and no pin |
+| `.deb`, `.rpm`, macOS run from the disk image | Open Options › General | No "Install updates automatically" |
+| AppImage, one version behind a published release | Turn on "Install updates automatically", with the update check on; wait for the message that EDM is ready; quit and open EDM | The same file now runs the new version (About); downloads and settings are kept |
+| macOS, EDM.app in Applications, one version behind | The same | EDM.app is the new version, with one EDM.app in Applications and no disk image left mounted; downloads and settings are kept |
+| Windows setup, one version behind | The same | The setup shows no window at the next start, and EDM opens as the new version |
+| Either | The same, with the network cut during the update's download | EDM still opens as the old version |
+
 ## PR sign-off template (generate from `git diff` before opening a PR)
 ```markdown
 ## Tier 3 Human-QA Sign-off

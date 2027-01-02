@@ -66,7 +66,6 @@ const UNDER_CHECK: f32 = if crate::platform::ON_A_PHONE {
 
 /// The looks this window draws: the computer's, light, dark, or AMOLED Black
 /// (a `classic` kept in the settings is drawn as the computer's).
-const THEMES: [&str; 4] = ["system", "light", "dark", "amoled_black"];
 /// What closing the window does, by the setting's word.
 const ON_CLOSE: [&str; 3] = ["ask", "tray", "exit"];
 /// What an address already listed does, by the setting's word.
@@ -368,7 +367,7 @@ fn input(
     masked: bool,
     value: impl FnOnce(&Options) -> String,
 ) -> AnyElement {
-    let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
+    let theme = Theme::for_window(window, cx);
     let field = o.field(key, value, masked, window, cx);
     let not_a_number = o.not_numbers.contains(key);
     let screen = o.screen.clone();
@@ -594,7 +593,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
             }
         }
         "theme" => {
-            if let Some(word) = THEMES.get(i) {
+            if let Some((word, _)) = options::THEMES.get(i) {
                 s.general.theme = word.to_string();
             }
         }

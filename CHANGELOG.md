@@ -3,6 +3,27 @@
 What changed in each release, newest first. The app (`desktop-v*` tags) and
 the browser extension (`v*` tags) are versioned separately.
 
+## Unreleased
+
+- macOS: the small progress window, Options, Statistics, Activity from scripts and What EDM connected to open at the size you left them; each opened a title bar taller than before. A window already too tall keeps that height until you resize it once.
+- macOS: **Install updates automatically** (Options › General, off at first) works for EDM.app too: the newer version is downloaded, checked and put in its place in the background, and starts the next time you open EDM.
+
+## App 0.10.12, extension 3.8.1
+
+### New in the app
+
+- **LinkedIn videos:** a post's video is downloaded in the best quality its page lists, where a smaller copy was taken before. Posts on LinkedIn's newer page design work too.
+- **The small progress window alone:** with Options › General › "Show progress when a download starts" on, a download from the browser opens that window only; the main window stays where it was.
+- The small progress window says what the download is doing (Downloading, Paused, Stopped…) beside its title, gives the percentage to one decimal place, and opens at the size you left it, after a restart too.
+- **Always on top:** a pin in the small progress window keeps it over other programs' windows, in the place of Maximize (double-click the title to maximize). It stays as you set it after a restart. Not under Wayland, where a program cannot ask for it.
+- Options, Statistics, Activity from scripts and What EDM connected to open at the size you left them, after a restart too.
+- **Updates in the background**, off at first: with "Check for updates weekly" on, turn on "Install updates automatically" and EDM downloads and checks a newer version by itself, and is that version the next time it opens. For the AppImage on Linux and EDM installed by its setup on Windows; elsewhere EDM offers the update as before.
+- On Linux, the libraries EDM talks to the desktop with (D-Bus) are updated for two new security advisories.
+
+### New in the extension
+
+- **LinkedIn videos download from the feed:** EDM's panel on a video sends the app the post the video is in. On the feed it sent the feed's own address, and nothing could be downloaded. A post only members can see may still not download.
+
 ## App 0.10.11
 
 ### New in the app

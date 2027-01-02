@@ -42,6 +42,7 @@ fn systems() -> Vec<(String, Theme)> {
 fn every_look() -> Vec<(String, Theme)> {
     use edm_desktop_base::contrast::Palette;
     let mut all = systems();
+    all.push(("AMOLED Black".into(), amoled()));
     all.push(("High Contrast Black".into(), high_contrast(&Palette::BLACK)));
     all.push(("High Contrast White".into(), high_contrast(&Palette::WHITE)));
     all
@@ -56,17 +57,28 @@ fn the_look_chosen_is_light_dark_or_the_computers() {
     for word in ["system", "", "classic", "anything"] {
         assert_eq!(asked(word), None, "{word} is the computer's");
     }
-    let light = Theme::in_force(WindowAppearance::Light, None);
-    let dark = Theme::in_force(WindowAppearance::Dark, None);
+    assert_eq!(asked("amoled_black"), Some(WindowAppearance::Dark));
+    let light = Theme::in_force(WindowAppearance::Light, Look::System, None);
+    let dark = Theme::in_force(WindowAppearance::Dark, Look::System, None);
     assert_ne!(light.background, dark.background);
     assert_eq!(
-        Theme::in_force(WindowAppearance::VibrantDark, None).background,
+        Theme::in_force(WindowAppearance::VibrantDark, Look::System, None).background,
         dark.background
     );
     assert_eq!(
-        Theme::in_force(WindowAppearance::VibrantLight, None).background,
+        Theme::in_force(WindowAppearance::VibrantLight, Look::System, None).background,
         light.background
     );
+}
+
+#[test]
+fn amoled_uses_opaque_colours_even_with_a_light_system_appearance() {
+    let t = Theme::in_force(WindowAppearance::Light, Look::AmoledBlack, None);
+    assert_eq!(t.background, rgb(0x0a0a0c));
+    assert_eq!(t.text, rgb(0xf2f2f3));
+    assert_eq!(t.warning, rgb(0xff6b6b));
+    assert_eq!(t.success, rgb(0x3bd97a));
+    assert!(words_on(amoled().bar, t.background) >= 3.0);
 }
 
 /// Windows 11's palette is WinUI 3's brushes.
@@ -252,12 +264,14 @@ fn a_system_high_contrast_theme_is_the_look_whatever_was_chosen() {
         WindowAppearance::VibrantLight,
         WindowAppearance::VibrantDark,
     ] {
-        let t = Theme::in_force(appearance, Some(Palette::BLACK));
-        assert_eq!(
-            (t.background, t.text, t.selection, t.accent),
-            (black.background, black.text, black.selection, black.accent),
-            "{appearance:?}"
-        );
+        for look in [Look::System, Look::AmoledBlack] {
+            let t = Theme::in_force(appearance, look, Some(Palette::BLACK));
+            assert_eq!(
+                (t.background, t.text, t.selection, t.accent),
+                (black.background, black.text, black.selection, black.accent),
+                "{appearance:?}"
+            );
+        }
     }
     let white = high_contrast(&Palette::WHITE);
     assert_ne!(black.background, white.background);

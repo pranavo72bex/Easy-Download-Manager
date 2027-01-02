@@ -98,7 +98,7 @@ impl Complete {
 
 impl Render for Complete {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
+        let theme = Theme::for_window(window, cx);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let Some(view) = self.view.upgrade() else {
@@ -108,9 +108,73 @@ impl Render for Complete {
         self.listed = rows.clone();
         let several = rows.len() > 1;
         let never = self.never;
+        let phone = crate::platform::ON_A_PHONE;
+        let body = native::body(theme)
+            .when(several, |d| {
+                d.child(screen.label(tf("{} downloads finished.", &[&rows.len()])))
+            })
+            .child(
+                div()
+                    .id("finished")
+                    .when(phone, |d| d.max_h(px(360.0)))
+                    .when(!phone, |d| d.flex_1().min_h_0())
+                    .overflow_y_scroll()
+                    .flex()
+                    .flex_col()
+                    .gap(px(space::L))
+                    .children(
+                        rows.iter()
+                            .enumerate()
+                            .map(|(i, row)| file_row(i, row, theme, &screen, cx)),
+                    ),
+            );
+        let foot = native::buttons(
+            vec![native::switch_inline(
+                "never",
+                t("Don’t show this window again").into(),
+                never,
+                theme,
+                &screen,
+            )
+            .on_click(cx.listener(|this, _, _, cx| {
+                this.never = !this.never;
+                cx.notify();
+            }))
+            .into_any_element()],
+            vec![
+                native::button("close", t("Close").into(), false, theme, &screen)
+                    .on_click(cx.listener(|this, _, window, cx| this.close(window, cx)))
+                    .into_any_element(),
+            ],
+        );
+        // On desktop, the file list takes the space the person gives the window,
+        // scrolling above its buttons without resizing the window to its content.
+        let content = if phone {
+            crate::widgets::fit::fitted_with_foot(body, foot, theme)
+        } else {
+            div()
+                .flex_1()
+                .min_h_0()
+                .w_full()
+                .flex()
+                .flex_col()
+                .child(body.flex_1().min_h_0().pb(px(0.0)))
+                .child(
+                    div()
+                        .flex_none()
+                        .px(px(native::MARGIN))
+                        .pt(px(native::ROW_GAP))
+                        .pb(px(native::MARGIN))
+                        .text_size(px(native::TEXT))
+                        .text_color(theme.text)
+                        .child(foot),
+                )
+                .into_any_element()
+        };
         let root =
             crate::widgets::native::dialog("complete", t("Download complete"), theme, cx, window)
                 .track_focus(&self.focus)
+                .when(!phone, |d| d.flex().flex_col())
                 // Return presses Close, the default, as Escape does: the window
                 // opens of its own accord, over whatever has the keys, and a
                 // Return meant for another dialog must not run the file that just
@@ -122,46 +186,7 @@ impl Render for Complete {
                         this.close(window, cx);
                     }
                 }))
-                .child(crate::widgets::fit::fitted_with_foot(
-                    native::body(theme)
-                        .when(several, |d| {
-                            d.child(screen.label(tf("{} downloads finished.", &[&rows.len()])))
-                        })
-                        .child(
-                            div()
-                                .id("finished")
-                                .max_h(px(360.0))
-                                .overflow_y_scroll()
-                                .flex()
-                                .flex_col()
-                                .gap(px(space::L))
-                                .children(
-                                    rows.iter()
-                                        .enumerate()
-                                        .map(|(i, row)| file_row(i, row, theme, &screen, cx)),
-                                ),
-                        ),
-                    native::buttons(
-                        vec![native::switch_inline(
-                            "never",
-                            t("Don’t show this window again").into(),
-                            never,
-                            theme,
-                            &screen,
-                        )
-                        .on_click(cx.listener(|this, _, _, cx| {
-                            this.never = !this.never;
-                            cx.notify();
-                        }))
-                        .into_any_element()],
-                        vec![
-                            native::button("close", t("Close").into(), false, theme, &screen)
-                                .on_click(cx.listener(|this, _, window, cx| this.close(window, cx)))
-                                .into_any_element(),
-                        ],
-                    ),
-                    theme,
-                ));
+                .child(content);
         crate::window::safe::kept_clear(root, window).into_any_element()
     }
 }
@@ -268,7 +293,7 @@ fn homely(path: &str, home: Option<std::path::PathBuf>) -> String {
     }
 }
 
-/// Opens "Download complete", in the corner above the status bar.
+/// Opens "Download complete", with its last size and position where available.
 pub fn open(
     view: WeakEntity<Downloads>,
     cx: &mut App,
@@ -291,8 +316,8 @@ pub fn open(
                 ..Default::default()
             }),
             focus: true,
-            is_resizable: false,
-            window_min_size: Some(size(px(width), px(300.0))),
+            is_resizable: true,
+            window_min_size: Some(size(px(width), px(height))),
             ..Default::default()
         },
         move |window, cx| {

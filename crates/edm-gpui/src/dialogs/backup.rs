@@ -236,7 +236,7 @@ impl BackupDialog {
 
 impl Render for BackupDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
+        let theme = Theme::for_window(window, cx);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let width = native::label_width(&[t(PASSPHRASE), t(AGAIN), t(PATH), t(FROM)]);

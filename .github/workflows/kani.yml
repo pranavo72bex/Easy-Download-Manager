@@ -52,7 +52,8 @@ jobs:
       - name: Install Kani 0.68.0
         if: steps.kani-cache.outputs.cache-hit != 'true'
         run: |
-          cargo install --locked --version =0.68.0 kani-verifier
+          # rust-cache may have put the binaries back without cargo's record of them.
+          cargo install --force --locked --version =0.68.0 kani-verifier
           cargo kani setup
 
       # Every proof, one at a time with a timeout each; any failure, or a

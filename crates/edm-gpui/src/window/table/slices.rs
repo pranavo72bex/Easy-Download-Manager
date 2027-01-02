@@ -390,7 +390,7 @@ mod tests {
             "filename": "f",
         }))
         .unwrap();
-        let theme = Theme::of(gpui::WindowAppearance::Light, crate::window::theme::Look::Light);
+        let theme = Theme::light_for_test();
         SLICES.with(|s| s.borrow_mut().insert(row.id, vec![slice(0, 9, 5)]));
         assert!(slices_bar(&row, theme).is_none());
         SLICES.with(|s| {
@@ -414,7 +414,7 @@ mod tests {
             _: &mut gpui::Window,
             _: &mut gpui::Context<Self>,
         ) -> impl gpui::IntoElement {
-            let bar = slices_bar(&self.0, Theme::of(gpui::WindowAppearance::Light, Look::Light)).unwrap();
+            let bar = slices_bar(&self.0, Theme::light_for_test()).unwrap();
             div()
                 .w(px(300.0))
                 .flex()

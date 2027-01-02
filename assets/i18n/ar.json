@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "أسود AMOLED",
  "High": "عالية",
  "Normal": "عادية",
  "Low": "منخفضة",
@@ -246,6 +247,9 @@
  "Server error": "خطأ في الخادم",
  "Server not found": "لم يُعثر على الخادم",
  "Server unreachable": "تعذّر الوصول إلى الخادم",
+ "Always on top": "دائمًا في المقدمة",
+ "Install updates automatically": "تثبيت التحديثات تلقائيًا",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} جاهز. سيبدأ في المرة التالية التي تفتح فيها EDM.",
  "Show progress when a download starts": "إظهار التقدم عند بدء تنزيل",
  "Download progress — {}": "تقدّم التنزيل — {}",
  "Show a message when a download finishes": "إظهار رسالة عند انتهاء تنزيل",

@@ -13,6 +13,14 @@
 
 use gpui::{rgb, rgba, Rgba, WindowAppearance};
 
+#[derive(Clone, Copy, PartialEq)]
+enum Look {
+    System,
+    AmoledBlack,
+}
+
+impl gpui::Global for Look {}
+
 /// The colours a view draws with.
 #[derive(Debug, Clone, Copy)]
 pub struct Theme {
@@ -98,12 +106,18 @@ impl Theme {
     /// The colours for the system's appearance, as this system draws them.
     /// Under Windows' High Contrast, its own colours, whatever the look
     /// (contract B45: "on every look (light, dark, high contrast)").
-    pub fn of(appearance: WindowAppearance, look: Look) -> Theme {
-        Theme::in_force(
-            appearance,
-            look,
-            edm_desktop_base::contrast::system(),
-        )
+    pub fn for_window(window: &gpui::Window, cx: &gpui::App) -> Theme {
+        let look = cx.try_global::<Look>().copied().unwrap_or(Look::System);
+        Theme::of(window.appearance(), look)
+    }
+
+    #[cfg(test)]
+    pub(crate) fn light_for_test() -> Theme {
+        Theme::in_force(WindowAppearance::Light, Look::System, None)
+    }
+
+    fn of(appearance: WindowAppearance, look: Look) -> Theme {
+        Theme::in_force(appearance, look, edm_desktop_base::contrast::system())
     }
 
     /// Because AMOLED Black is a dark look whatever the system's appearance.
@@ -124,10 +138,12 @@ impl Theme {
         if let Some(palette) = palette {
             return high_contrast(&palette);
         }
-        tint::tinted(
-            reference(look, Self::dark(look, appearance)),
-            Self::dark(look, appearance),
-        )
+        let dark = Self::dark(look, appearance);
+        let theme = match look {
+            Look::System => reference(dark),
+            Look::AmoledBlack => amoled(),
+        };
+        tint::tinted(theme, dark)
     }
 
     /// These colours with the system's accent where buttons and the selection take it, as the
@@ -484,12 +500,21 @@ pub fn frame(colour: Rgba) -> Rgba {
 /// drawn as the computer's). Every window follows, as the system's own
 /// setting would have it.
 pub fn follow(choice: &str, cx: &mut gpui::App) {
+    let look = if choice == "amoled_black" {
+        Look::AmoledBlack
+    } else {
+        Look::System
+    };
+    cx.set_global(look);
     let asked = asked(choice);
     // After the update in hand: macOS tells each window of its new look at once, and a window
     // that is being updated (the main window as it opens, Options as a choice is put in force)
     // could not take it, so its look stayed the one it opened with (the maintainer,
     // 2026-12-14: "theme state is not chaging").
-    cx.defer(move |cx| cx.set_window_appearance(asked));
+    cx.defer(move |cx| {
+        cx.set_window_appearance(asked);
+        cx.refresh_windows();
+    });
 }
 
 /// The appearance `choice` asks for: none for the computer's own.
@@ -497,8 +522,7 @@ fn asked(choice: &str) -> Option<WindowAppearance> {
     match choice {
         "system" => None,
         "light" => Some(WindowAppearance::Light),
-        "dark" => Some(WindowAppearance::Dark),
-        "amoled_black" => Some(WindowAppearance::Dark),
+        "dark" | "amoled_black" => Some(WindowAppearance::Dark),
         _ => None,
     }
 }
@@ -508,48 +532,39 @@ mod tests;
 mod tint;
 pub use tint::choose as choose_accent;
 
-/// The minimal reference design's colours
-/// (`minimalist_download_manager_ui_reference_sheet.html`, the maintainer, 2026-12-13):
-/// neutral greys, no blue, charcoal (light) or off-white (dark) ink as the one accent.
-/// The same on every system; High Contrast still takes the system's own.
-mod reference {
-    use gpui::{rgba, rgb, Rgba, Theme};
-
-    pub fn amoled() -> Theme {
-        Theme {
-            background: rgb(0x0a0a0c),
-            text: rgba(0xf2f2f3),
-            muted: rgba(0xb0b0b3),
-            stripe: rgb(0x111112),
-            separator: rgb(0x262628),
-            sidebar: rgb(0x0d0d0f),
-            selection: rgb(0x1a1a1c),
-            on_selection: rgba(0xf2f2f3),
-            menu: rgb(0x111112),
-            warning: rgba(0xff6b6b),
-            control: rgb(0x1c1c1e),
-            control_border: rgb(0x2c2c2e),
-            field: rgb(0x18181a),
-            window: rgb(0x0a0a0c),
-            accent: rgba(0x1b1b6e),
-            on_accent: rgba(0xf2f2f3),
-            accent_text: rgba(0xf2f2f3),
-            bar: rgba(0x1b1b6e),
-            high_contrast: false,
-            success: rgba(0x3bd97a),
-        }
+/// AMOLED Black keeps the same palette on every platform.
+fn amoled() -> Theme {
+    Theme {
+        background: rgb(0x0a0a0c),
+        text: rgb(0xf2f2f3),
+        muted: rgb(0xb0b0b3),
+        stripe: rgb(0x111112),
+        separator: rgb(0x262628),
+        sidebar: rgb(0x0d0d0f),
+        selection: rgb(0x1a1a1c),
+        on_selection: rgb(0xf2f2f3),
+        menu: rgb(0x111112),
+        warning: rgb(0xff6b6b),
+        control: rgb(0x1c1c1e),
+        control_border: rgb(0x2c2c2e),
+        field: rgb(0x18181a),
+        window: rgb(0x0a0a0c),
+        accent: rgb(0x1b1b6e),
+        on_accent: rgb(0xf2f2f3),
+        accent_text: rgb(0xf2f2f3),
+        // A lighter shade so progress and switches read against the near-black surfaces.
+        bar: rgb(0x7575d6),
+        high_contrast: false,
+        success: rgb(0x3bd97a),
     }
 }
 
 /// The minimal reference design's colours (`minimalist_download_manager_ui_reference_sheet.html`,
 /// the maintainer, 2026-12-13): neutral greys, no blue, charcoal (light) or off-white (dark) ink
 /// as the one accent. The same on every system; High Contrast still takes the system's own.
-fn reference(look: Look, dark: bool) -> Theme {
-    if look == Look::AmoledBlack {
-        return reference::amoled();
-    }
+fn reference(dark: bool) -> Theme {
     if dark {
-        let t = Theme {
+        Theme {
             background: rgb(0x161618),
             text: rgb(0xededec),
             // Lighter than the spec's #71717A, which read 3.7 on the list.
@@ -573,8 +588,7 @@ fn reference(look: Look, dark: bool) -> Theme {
             bar: rgb(0x2b7fe0),
             high_contrast: false,
             success: rgb(0x6ee7b7),
-        };
-        t
+        }
     } else {
         // The warm paper palette (the maintainer's design spec, 2026-12-14): every value is the
         // spec's hex, but for words that must read at 4.5 to 1. Secondary words take the spec's
@@ -604,13 +618,5 @@ fn reference(look: Look, dark: bool) -> Theme {
             high_contrast: false,
             success: rgb(0x15803d),
         }
-    }
-}
-
-/// The language the compact dialog and its quick-open menu item use.
-pub fn compact_progress_words(lang: &'static str) -> &'static str {
-    match lang {
-        "en" => "Compact progress",
-        _ => "Compact progress",
     }
 }

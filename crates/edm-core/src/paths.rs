@@ -183,6 +183,12 @@ pub const SCREENSHOTS: &str = "screenshots";
 /// Where and how large the main window was left.
 pub const WINDOW: &str = "window.json";
 
+/// How large the other windows were left.
+pub const WINDOW_SIZES: &str = "window-sizes.json";
+
+/// The folder a newer EDM's setup waits in until the next start (Windows).
+pub const UPDATE: &str = "update";
+
 /// Its being there says the bar offering the browser's extension was closed.
 pub const BROWSER_HINT_HIDDEN: &str = "browser-hint.hidden";
 

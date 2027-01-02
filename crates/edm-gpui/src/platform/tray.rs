@@ -16,7 +16,9 @@
 //! window ends EDM, as where a desktop has no tray.
 
 #[cfg(not(target_os = "android"))]
-use std::sync::Arc;
+use std::sync::{Arc, Mutex};
+#[cfg(not(target_os = "android"))]
+use std::time::{Duration, Instant};
 
 #[cfg(not(target_os = "android"))]
 use edm_shell::app::commands::Command;
@@ -47,6 +49,69 @@ pub enum Asked {
     Run(Command, bool),
 }
 
+#[cfg(not(target_os = "android"))]
+const DOUBLE_CLICK: Duration = Duration::from_millis(450);
+
+#[cfg(not(target_os = "android"))]
+fn icon_click(
+    pending: &Arc<Mutex<Option<Instant>>>,
+    asked: &async_channel::Sender<Asked>,
+    executor: &gpui::BackgroundExecutor,
+) {
+    let now = executor.now();
+    let Ok(mut click) = pending.lock() else {
+        return;
+    };
+    if let Some(first) = click.take() {
+        if now.saturating_duration_since(first) <= DOUBLE_CLICK {
+            let _ = asked.try_send(Asked::Show);
+            return;
+        }
+        let _ = asked.try_send(Asked::ShowCompact);
+    }
+    *click = Some(now);
+    drop(click);
+    let pending = pending.clone();
+    let asked = asked.clone();
+    let timer = executor.timer(DOUBLE_CLICK);
+    executor
+        .spawn(async move {
+            timer.await;
+            if let Ok(mut click) = pending.lock() {
+                if *click == Some(now) {
+                    *click = None;
+                    let _ = asked.try_send(Asked::ShowCompact);
+                }
+            }
+        })
+        .detach();
+}
+
+#[cfg(all(test, not(target_os = "android")))]
+#[test]
+fn the_second_tray_click_cancels_the_pending_single_click() {
+    let cx = gpui::TestAppContext::single();
+    let executor = cx.background_executor.clone();
+    let (asked, heard) = async_channel::unbounded();
+    let pending = Default::default();
+    icon_click(&pending, &asked, &executor);
+    executor.run_until_parked();
+    assert!(heard.is_empty());
+
+    executor.advance_clock(DOUBLE_CLICK / 2);
+    icon_click(&pending, &asked, &executor);
+    assert_eq!(heard.try_recv(), Ok(Asked::Show));
+    executor.advance_clock(DOUBLE_CLICK);
+    executor.run_until_parked();
+    assert!(heard.is_empty());
+
+    icon_click(&pending, &asked, &executor);
+    executor.run_until_parked();
+    executor.advance_clock(DOUBLE_CLICK);
+    executor.run_until_parked();
+    assert_eq!(heard.try_recv(), Ok(Asked::ShowCompact));
+}
+
 /// The tray, and the items whose words and tick follow the window.
 #[cfg(not(target_os = "android"))]
 pub struct Tray {
@@ -71,7 +136,10 @@ pub struct Tray {
 impl Tray {
     /// The tray, each choice of its menu and a click on its icon sent to
     /// `asked`.
-    pub fn new(asked: async_channel::Sender<Asked>) -> Result<Tray, Error> {
+    pub fn new(
+        asked: async_channel::Sender<Asked>,
+        executor: gpui::BackgroundExecutor,
+    ) -> Result<Tray, Error> {
         use edm_desktop_base::tray::{menu_words, PRESETS};
         let [show, limiter, scheduler, quit, tooltip] = edm_desktop_base::tray::words();
         let show = MenuItem::new(show, true, None);
@@ -149,8 +217,7 @@ impl Tray {
         // A left click on the icon: a double-click shows the main window;
         // a single click shows the small progress window if a download is
         // running and Options has it on, else the main window.
-        let asked_for_icon = asked.clone();
-        let mut last_click = std::sync::Mutex::new(Option::<std::time::Instant>::None);
+        let pending = Default::default();
         TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
             if let TrayIconEvent::Click {
                 button: MouseButton::Left,
@@ -158,23 +225,7 @@ impl Tray {
                 ..
             } = event
             {
-                let now = std::time::Instant::now();
-                let was_double = {
-                    let mut last = last_click.lock().unwrap();
-                    match *last {
-                        Some(last) if now.duration_since(last) <= std::time::Duration::from_millis(450) => {
-                            true
-                        }
-                        _ => false,
-                    }
-                };
-                *last_click.lock().unwrap() = Some(now);
-                let asked = if was_double {
-                    Asked::Show
-                } else {
-                    Asked::ShowCompact
-                };
-                let _ = asked_for_icon.try_send(asked);
+                icon_click(&pending, &asked, &executor);
             }
         }));
         // One id across launches: the system remembers an item's place by it.
@@ -339,7 +390,7 @@ impl Downloads {
             return;
         }
         let (asked, heard) = async_channel::unbounded::<Asked>();
-        match Tray::new(asked) {
+        match Tray::new(asked, cx.background_executor().clone()) {
             Ok(tray) => {
                 self.system.tray = Some(tray);
                 // Registered again with a panel that starts after EDM, or
@@ -389,17 +440,13 @@ impl Downloads {
     /// A single click on the tray icon: show the small progress window if
     /// a download is running and Options has it on, else the main window.
     pub(crate) fn show_compact_from_tray(&mut self, cx: &mut Context<Self>) {
-        use edm_core::State;
-        // If a download is running, show the compact progress window for it.
-        let running = self
-            .rows
-            .iter()
-            .find(|r| matches!(r.state, State::Running));
-        if let Some(row) = running {
-            self.show_compact(row.id, cx);
-            return;
+        if !crate::platform::ON_A_PHONE && self.known.drawn.general.compact_progress {
+            if let Some(row) = self.running_rows().first() {
+                self.show_compact(row.id, cx);
+                return;
+            }
         }
-        // No download running: bring the main window forward instead.
+        // No compact progress: bring the main window forward instead.
         self.show_main(cx);
     }
 

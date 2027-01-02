@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "AMOLED 블랙",
  "High": "높음",
  "Normal": "보통",
  "Low": "낮음",
@@ -246,6 +247,9 @@
  "Server error": "서버 오류",
  "Server not found": "서버를 찾을 수 없음",
  "Server unreachable": "서버에 연결할 수 없음",
+ "Always on top": "항상 위에 표시",
+ "Install updates automatically": "업데이트 자동 설치",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} 준비가 완료되었습니다. 다음에 EDM을 열면 시작됩니다.",
  "Show progress when a download starts": "다운로드 시작 시 진행률 표시",
  "Download progress — {}": "다운로드 진행률 — {}",
  "Show a message when a download finishes": "다운로드 완료 시 메시지 표시",

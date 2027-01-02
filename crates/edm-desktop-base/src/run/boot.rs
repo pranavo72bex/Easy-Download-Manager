@@ -195,11 +195,7 @@ pub fn start(
         Arc::default();
     {
         let (flag, wake_shown) = (Arc::clone(&show_asked), Arc::clone(&wake));
-        let (asked, ask_flag, wake_asked) = (
-            Arc::clone(&handed_over),
-            Arc::clone(&show_asked),
-            Arc::clone(&wake),
-        );
+        let (asked, wake_asked) = (Arc::clone(&handed_over), Arc::clone(&wake));
         let wake_quit = Arc::clone(&wake);
         runtime.spawn(shell::watch_inbox(
             queue.clone(),
@@ -207,10 +203,9 @@ pub fn start(
                 flag.store(true, Ordering::Relaxed);
                 wake_shown(Wake::Now);
             },
-            // A video from the panel: shown in the window's own dialog.
+            // A download from the browser: the window routes it, and says whether to come forward.
             move |request| {
                 edm_core::lock(&asked).push_back(request);
-                ask_flag.store(true, Ordering::Relaxed);
                 wake_asked(Wake::Now);
             },
             // `--unregister` of an uninstall: ended as a stop signal ends EDM.

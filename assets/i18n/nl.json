@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "AMOLED-zwart",
  "High": "Hoog",
  "Normal": "Normaal",
  "Low": "Laag",
@@ -246,6 +247,9 @@
  "Server error": "Serverfout",
  "Server not found": "Server niet gevonden",
  "Server unreachable": "Server onbereikbaar",
+ "Always on top": "Altijd bovenaan",
+ "Install updates automatically": "Updates automatisch installeren",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} is klaar. Deze start de volgende keer dat u EDM opent.",
  "Show progress when a download starts": "Voortgang tonen als een download begint",
  "Download progress — {}": "Downloadvoortgang — {}",
  "Show a message when a download finishes": "Een melding tonen als een download klaar is",

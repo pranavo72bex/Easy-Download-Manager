@@ -60,9 +60,9 @@ fn window_sizes_are_as_they_were() {
         ),
         (
             WindowSize::Complete,
-            (560.0, 220.0),
-            (560.0, 220.0),
-            (560.0, 220.0),
+            (560.0, 300.0),
+            (560.0, 300.0),
+            (560.0, 300.0),
         ),
         (
             WindowSize::Compact,

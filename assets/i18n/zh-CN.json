@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "AMOLED 黑色",
  "High": "高",
  "Normal": "普通",
  "Low": "低",
@@ -246,6 +247,9 @@
  "Server error": "服务器错误",
  "Server not found": "找不到服务器",
  "Server unreachable": "无法连接服务器",
+ "Always on top": "始终置顶",
+ "Install updates automatically": "自动安装更新",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} 已准备就绪，下次打开 EDM 时启动。",
  "Show progress when a download starts": "下载开始时显示进度",
  "Download progress — {}": "下载进度 — {}",
  "Show a message when a download finishes": "下载完成时显示消息",

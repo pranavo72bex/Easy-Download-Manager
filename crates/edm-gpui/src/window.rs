@@ -21,6 +21,7 @@ pub(crate) mod rowmenu;
 pub(crate) mod safe;
 pub(crate) mod screen;
 pub(crate) mod sidebar;
+pub(crate) mod sizes;
 pub(crate) mod statusbar;
 pub(crate) mod table;
 pub(crate) mod theme;

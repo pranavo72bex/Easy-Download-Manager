@@ -114,6 +114,8 @@ SITES = {
     # DASH, picture and sound apart; what plays without a sign-in depends on the region.
     "bilibili": {"listing": "https://www.bilibili.com/v/popular/all",
                  "discover": FIRST_LINK_JS % r"bilibili\.com/video/BV[0-9A-Za-z]+"},
+    "linkedin": {"url": "https://www.linkedin.com/posts/erinwinick_nasa-astronaut-applications-are-open-for-activity-7171204285383258112-iLn6",
+                 "signin_url": "https://www.linkedin.com/login"},
     # A PeerTube instance (Blender's own), its videos Creative Commons.
     "peertube": {"listing": "https://video.blender.org/videos/browse?scope=local",
                  "discover": FIRST_LINK_JS % r"^https://video\.blender\.org/w/[0-9A-Za-z]+$"},
@@ -200,12 +202,12 @@ PLAY = """(() => { const allVideos = () => { const out = []; const promoted = v 
 WALL = """(() => { const click = __CLICK__; const words = /log ?in|sign ?in|sign up|continue with|登录/i;
   const seen = e => { const r = e.getBoundingClientRect(); return r.width > 0 && r.height > 0
     && getComputedStyle(e).visibility !== 'hidden'; };
-  const dialogs = [...document.querySelectorAll('[role=dialog], [aria-modal=true], #login-modal,'
+  const dialogs = [...document.querySelectorAll('[role=dialog], dialog[open], [aria-modal=true], #login-modal,'
     + ' [data-e2e*=login-modal], .bili-mini-mask')].filter(d => seen(d) && d.getBoundingClientRect().width > 100);
   const login = dialogs.find(d => words.test((d.innerText || '').slice(0, 400)));
   if (!login) return null;
-  const close = [...login.querySelectorAll('[data-e2e*=close], [aria-label*=close i],'
-    + ' button[class*=close i], div[class*=CloseWrapper], .bili-mini-close-icon'),
+  const close = [...login.querySelectorAll('[data-e2e*=close], [aria-label*=close i], [aria-label*=dismiss i],'
+    + ' button[class*=close i], button[class*=dismiss i], div[class*=CloseWrapper], .bili-mini-close-icon'),
     ...document.querySelectorAll('[data-e2e=modal-close-inner-button]')].find(seen);
   const said = (login.innerText || '').trim().split(/\\s+/).join(' ').slice(0, 80);
   // Instagram's close mark is an <svg aria-label="Close">, which has no click(): its button is
@@ -669,6 +671,13 @@ def sites(base, origin, engine_dl, engine_home, worker):
         print(f"  {r['site']:12} {said}   lines={r.get('lines')}")
 
 
+def tried(base, name, engine_dl, worker):
+    try:
+        return one(base, name, SITES[name], engine_dl, worker)
+    except Exception as e:  # one site breaking must not stop the others
+        return {"site": name, "result": f"check failed: {e!r}"}
+
+
 def each_site(base, engine_dl, worker, results):
     """Each wanted site checked in turn, with the shipped rules in EDM's home."""
     if PROBE:
@@ -682,10 +691,17 @@ def each_site(base, engine_dl, worker, results):
             globalThis.__dmseen.push([d.tabId, d.type, d.statusCode, d.frameId, (d.initiator || '').slice(0, 40), u.slice(0, 100), keys, tag, mime]); },
           { urls: ['<all_urls>'] }, ['responseHeaders']); return 1; })()""")
     for name in WANT:
-        try:
-            r = one(base, name, SITES[name], engine_dl, worker)
-        except Exception as e:  # one site breaking must not stop the others
-            r = {"site": name, "result": f"check failed: {e!r}"}
+        r = tried(base, name, engine_dl, worker)
+        # The daily watch (--json) tries a site once more before it is called broken: one page load
+        # that went wrong turned a whole day red.
+        if JSON_OUT and table.site_status(r) in ("fail", "error"):
+            print("FIRST TRY", json.dumps(r, default=str), flush=True)
+            again = tried(base, name, engine_dl, worker)
+            if table.first_stands(table.site_status(r), table.site_status(again)):
+                print("SECOND TRY", json.dumps(again, default=str), flush=True)
+                r["detail"] = f"{table.site_detail(r)} (the second try could not be judged: {again['result']})"
+            else:
+                r = {**again, "first_try": r["result"]}
         results.append(r)
         DONE.append(r)
         print("SITE", json.dumps(r, default=str), flush=True)
@@ -695,18 +711,19 @@ def each_site(base, engine_dl, worker, results):
 
 
 DONE = []
+spec = importlib.util.spec_from_file_location("site_table", HERE / "site-table.py")
+table = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(table)
 
 
 def write_json():
     """Each wanted site's result for site-table.py; a site the run never reached
     (the browser or the extension did not start) is said to be that."""
-    spec = importlib.util.spec_from_file_location("site_table", HERE / "site-table.py")
-    table = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(table)
     checks = list(cc.results)
     first = next(((n, d) for ok, n, d in checks if not ok), None)
     rows = [{"site": r["site"], "status": table.site_status(r), "detail": r.get("detail") or table.site_detail(r),
              "url": r.get("url") or r.get("found")} for r in DONE]
+    rows = [table.tried_twice(row, r["first_try"]) if r.get("first_try") else row for row, r in zip(rows, DONE)]
     reached = {r["site"] for r in DONE}
     rows += [{"site": n, "status": "error",
               "detail": "the check stopped before this site" + (f": {first[0]} ({first[1]})" if first else "")}

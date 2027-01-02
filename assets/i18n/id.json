@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "Hitam AMOLED",
  "High": "Tinggi",
  "Normal": "Normal",
  "Low": "Rendah",
@@ -246,6 +247,9 @@
  "Server error": "Kesalahan server",
  "Server not found": "Server tidak ditemukan",
  "Server unreachable": "Server tidak terjangkau",
+ "Always on top": "Selalu di atas",
+ "Install updates automatically": "Pasang pembaruan secara otomatis",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} siap. Versi ini dimulai saat Anda membuka EDM berikutnya.",
  "Show progress when a download starts": "Tampilkan kemajuan saat unduhan dimulai",
  "Download progress — {}": "Kemajuan unduhan — {}",
  "Show a message when a download finishes": "Tampilkan pesan saat unduhan selesai",

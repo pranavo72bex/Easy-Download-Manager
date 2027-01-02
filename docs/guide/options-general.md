@@ -52,6 +52,13 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
   downloads it beside it.
 - **Check for updates weekly:** EDM asks the project's release page
   once a week whether there is a newer EDM (see [About EDM](about.md)).
+- **Install updates automatically** (off at first): a newer EDM the weekly
+  check finds is downloaded and checked in the background, and is the one
+  that starts the next time you open EDM. The switch is available for the
+  Linux AppImage, EDM installed by its setup on Windows, and macOS copies
+  where your account can write to both EDM.app and its parent folder. On
+  macOS it is hidden for portable copies, copies run from a disk image,
+  and copies that keep their data inside EDM.app.
 
 ## Sounds
 
@@ -73,7 +80,10 @@ Each change is used and kept as you make it: the page says **Auto-saved** beside
   minute. **Stop** and **Resume** are in it, and **›** goes to the next
   running download. It closes after the last one. Closed by you, it stays
   closed until another download starts; double-click a download that is
-  running or stopped to open it again.
+  running or stopped to open it again. While this is on, a download from the
+  browser opens this window alone, not EDM's main one. It opens at the size
+  you left it. The pin keeps it over other windows until you turn it off,
+  after a restart too (not under Wayland).
 - **Show a message when a download finishes:** the
   [Download complete](download-complete.md) window.
 - **Offer to download links I copy:** "EDM looks at what you copy and offers

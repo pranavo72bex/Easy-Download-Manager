@@ -198,6 +198,8 @@ pub(crate) struct Questions {
     /// A browser's hand-off is being asked about (Download details or
     /// Download links): the next waits for it.
     pub(crate) handed_open: bool,
+    /// How many the browser handed over the last look knew of and left waiting.
+    pub(crate) handed_left: usize,
     /// Hand-offs cancelled, by site (`handoff::Cancels`): the second asks
     /// whether to leave that site's downloads to the browser.
     pub(super) cancelled_hand_offs: edm_shell::app::handoff::Cancels,
@@ -217,6 +219,7 @@ impl Questions {
             quit_asked: false,
             programs_opened: Default::default(),
             handed_open: false,
+            handed_left: 0,
             cancelled_hand_offs: Default::default(),
             countdown_shown: false,
         }
@@ -396,7 +399,7 @@ pub(crate) struct Port {
     /// installed, by a script's click a moment ago.
     pub(crate) scripted: edm_shell::app::control_api::ScriptGuard,
     /// Set when a second launch, the browser or the Dock asks for the window.
-    pub(super) show_asked: Arc<AtomicBool>,
+    pub(crate) show_asked: Arc<AtomicBool>,
 }
 
 /// Work handed off the window's thread, and what it brings back: checks,

@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "",
  "High": "",
  "Normal": "",
  "Low": "",
@@ -250,6 +251,9 @@
  "Server error": "",
  "Server not found": "",
  "Server unreachable": "",
+ "Always on top": "",
+ "Install updates automatically": "",
+ "EDM {} is ready. It starts the next time you open EDM.": "",
  "Show progress when a download starts": "",
  "Download progress — {}": "",
  "Show a message when a download finishes": "",

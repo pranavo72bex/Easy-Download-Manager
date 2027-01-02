@@ -336,6 +336,30 @@ files. It does not:
   failed download retried opens it again, it stays open between two downloads in line, and its
   graph keeps speeds by age. Options, any setting: one changed and changed back while Options is
   open is put back in force (`Options::apply_now` tells a change from what it last applied).
+- 2027-01-01, issue 416's second list (the maintainer: "implement these suggestion in this
+  update"). With the small progress window on, a browser's download no longer raises EDM's window:
+  the native host starts EDM with `--hidden`, and a running EDM raises it only for a link already
+  in the list or one that could not be added. The small window says its status
+  in its title and has a pin in Maximize's place (none under Wayland or on a phone, where
+  Maximize stays). Its size and the pin are kept in `window-sizes.json` (`window/sizes.rs`), and
+  with them the sizes of Options, Statistics, the activity and the connections windows, for the
+  same comfort. A window as tall as what it holds (`widgets::fit`) still sizes itself.
+  `general.install_updates`, off at first (`edm-shell/src/app/update/silent.rs`): the weekly
+  check's find is fetched and checked against the signed manifest's digest, never installed while
+  EDM runs. An AppImage is replaced where it is; Windows' setup waits in the home's `update`
+  folder and runs at the next start by the person (`/S /R`), once. Not on macOS (until issue 423), a package or a
+  portable copy: there the switch is not shown and About offers the update. Not run on a real
+  Windows.
+- 2027-01-01, issue 423 (found on macOS with 0.10.12). GPUI opens a macOS window at its content's
+  size and gives its bounds with the system's title bar, so a kept size grew 32 points at each
+  opening: `window/sizes.rs` keeps the content's there. The main window draws under its title bar
+  and was right. And `general.install_updates` works on macOS: the new disk image's EDM.app is
+  copied beside the installed one, its signature checked, and the two change places in one step
+  (`renamex_np`, `platform/bundle.rs`). About offers the update for portable copies, copies
+  run from a disk image, and copies that keep their data inside EDM.app or that the account
+  cannot replace because it cannot write to EDM.app or its parent. Signed ad hoc, a new
+  version may be asked again for a folder's permission, as one
+  installed by hand is.
 - 2026-12-27, row CN1 planned in steps in `docs/gaps.md` (CN1a to CN1e). `edm.crawl` will be the
   third connector of EDM's own program, off until used: it reads a site's pages and saves an
   offline copy, and answers page by page with `connector.pages`. The Grabber's window, `Search`,
@@ -350,3 +374,32 @@ files. It does not:
   folder to save an offline copy into and is answered with the pages, files and start file saved.
   `connector.cancel` stops either and it still answers with what it had. Checked: `cargo test -p
   edm-connector` (21 tests) and `cargo test -p edm-core --lib connectors` (18 tests).
+- 2026-12-31, LinkedIn posts: a video in a LinkedIn post, on the feed too, is downloaded from the
+  post's own page. Both panels take the post's address from the element the player is in
+  (`edmPostOf` in `extension/content.js`), as the feed's address names no post, and the page
+  reader takes the best of the files the page lists for its player (`data-sources`) before the one
+  in its JSON-LD, which is a smaller copy; a list without the file JSON-LD or Open Graph names is another clip's
+  and is passed over. LinkedIn also serves a newer page with neither: there
+  it takes the tallest file of the list in the player's script (`"sources":[…]`), a way tried on
+  any site only after the files the page publishes for itself and those its player names. On the feed its elements name no
+  post, and the panel hands over the player's own stream. The page is read without a sign-in: a post only members
+  can see still needs a player whose own file the panel can take. Checked signed out in Chrome on
+  Linux on two public posts, with the address changed to `/feed/` and the player given a stream
+  without a file, and on a saved copy of the newer page: whole with sound, 1280 tall. A
+  signed-in feed is not checked.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5fcfec2358001f923bae584cd2fb99736469b90c6e3706d0fcadb24f6abd82bc -->
+
+- 2026-12-31, the site watch: a first try's failure stands when the second try is blocked, a
+  YouTube failure before the bot check (or of the offline check) is a failure, and an issue that
+  names no site closes only when every site works.
+
+- 2027-01-02, issue 416 follow-up: one tray click opens progress when it is enabled and a download
+  is running, or shows the main window otherwise. A second click within the click interval brings
+  the main window forward without opening progress first. The progress window shows the file's
+  category icon beside its name. Download complete can be resized and remembers its bounds
+  in `window-sizes.json`; Wayland places the window itself. Options adds AMOLED Black alongside
+  the existing themes. It follows the choice in all app windows, with High Contrast taking precedence.
+
+<!-- /coderabbit-ai-generated:v1 -->

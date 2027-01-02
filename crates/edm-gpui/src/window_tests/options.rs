@@ -502,8 +502,13 @@ fn appearance_sets_the_theme_and_the_size_of_text_for_the_whole_window() {
     h.click("Dark");
     h.until_shown("Dark");
     h.until("the theme in force", |h| kept(h).general.theme == "dark");
+    h.click("Dark");
+    h.click("AMOLED Black");
+    h.until("AMOLED Black in force", |h| {
+        kept(h).general.theme == "amoled_black"
+    });
     ok(&mut h);
-    assert_eq!(kept(&mut h).general.theme, "dark");
+    assert_eq!(kept(&mut h).general.theme, "amoled_black");
 }
 
 /// Options › Advanced says how to have a phone as the second network, in steps folded away

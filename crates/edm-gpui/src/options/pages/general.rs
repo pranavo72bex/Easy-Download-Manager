@@ -86,28 +86,19 @@ fn appearance(
             .map(|(_, words)| t(words))
             .unwrap_or_else(|| t("Auto"))
     };
-    // A phone's own words for following its dark theme.
-    let theme_words = move |word: &str| {
-        if crate::platform::ON_A_PHONE && word == "system" {
-            t("Auto")
-        } else if word == "amoled_black" {
-            t("AMOLED Black")
-        } else {
-            crate::widgets::popup::theme_words(word, |w| theme_words(w))
-        }
-    };
-    // A phone's own words for following its dark theme.
-    let theme_words_for_popup_items = move |word: &str| {
-        theme_words(word)
-    };
     p.setting(
         t("Theme"),
         true,
         popup::button(
             "theme",
             theme_words(&s.general.theme).into(),
-            THEMES.iter().map(|w| theme_words_for_popup_items(w).into()).collect(),
-            THEMES.iter().position(|w| *w == s.general.theme),
+            options::THEMES
+                .iter()
+                .map(|(_, label)| t(label).into())
+                .collect(),
+            options::THEMES
+                .iter()
+                .position(|(w, _)| *w == s.general.theme),
             theme,
             &screen,
         ),
@@ -300,6 +291,18 @@ fn starting_rest(p: &mut Page, cx: &mut Context<Options>, s: &Settings) {
             true,
             |s| s.general.check_updates = !s.general.check_updates,
         );
+        // Only where this copy of EDM can be: elsewhere About offers the update.
+        if edm_shell::app::update::silent::possible() {
+            check(
+                p,
+                cx,
+                "install-updates",
+                t("Install updates automatically"),
+                s.general.install_updates,
+                s.general.check_updates,
+                |s| s.general.install_updates = !s.general.install_updates,
+            );
+        }
     }
 }
 

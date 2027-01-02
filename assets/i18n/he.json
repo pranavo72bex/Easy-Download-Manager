@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "שחור AMOLED",
  "High": "גבוהה",
  "Normal": "רגילה",
  "Low": "נמוכה",
@@ -246,6 +247,9 @@
  "Server error": "שגיאת שרת",
  "Server not found": "השרת לא נמצא",
  "Server unreachable": "לא ניתן להגיע לשרת",
+ "Always on top": "תמיד למעלה",
+ "Install updates automatically": "התקן עדכונים אוטומטית",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} מוכן. הוא יופעל בפעם הבאה שתפתח את EDM.",
  "Show progress when a download starts": "הצג התקדמות כשהורדה מתחילה",
  "Download progress — {}": "התקדמות ההורדה — {}",
  "Show a message when a download finishes": "הצג הודעה כשהורדה מסתיימת",

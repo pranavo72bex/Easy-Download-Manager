@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "AMOLED Siyah",
  "High": "Yüksek",
  "Normal": "Normal",
  "Low": "Düşük",
@@ -246,6 +247,9 @@
  "Server error": "Sunucu hatası",
  "Server not found": "Sunucu bulunamadı",
  "Server unreachable": "Sunucuya ulaşılamıyor",
+ "Always on top": "Her zaman üstte",
+ "Install updates automatically": "Güncellemeleri otomatik olarak yükle",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} hazır. EDM’yi bir sonraki açışınızda başlar.",
  "Show progress when a download starts": "İndirme başlayınca ilerlemeyi göster",
  "Download progress — {}": "İndirme ilerlemesi — {}",
  "Show a message when a download finishes": "İndirme bitince bir ileti göster",

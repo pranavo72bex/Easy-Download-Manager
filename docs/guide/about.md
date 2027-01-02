@@ -38,7 +38,15 @@ away, and **Install now**, which opens the installer and then exits EDM
 second button is **Open folder**, which shows the downloaded file.
 
 With **Options › General › Check for updates weekly** on, EDM checks by
-itself once a week and opens About EDM when a newer version is out.
+itself once a week and opens About EDM when a newer version is out. With
+**Install updates automatically** on as well, EDM downloads and checks the
+newer version in the background instead, and the status bar says "EDM … is
+ready. It starts the next time you open EDM." The EDM that is running is not
+touched. That switch is there for the AppImage on Linux, for EDM installed by its
+setup on Windows, and on macOS when your account can write to both EDM.app
+and its parent folder. On macOS, portable copies, copies run from a disk
+image, and copies that keep their data inside EDM.app still get the manual
+update offer.
 
 **Escape** closes the window.
 

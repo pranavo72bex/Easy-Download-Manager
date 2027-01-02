@@ -1,4 +1,5 @@
 {
+ "AMOLED Black": "Negro AMOLED",
  "High": "Alta",
  "Normal": "Normal",
  "Low": "Baja",
@@ -246,6 +247,9 @@
  "Server error": "Error del servidor",
  "Server not found": "Servidor no encontrado",
  "Server unreachable": "Servidor inaccesible",
+ "Always on top": "Siempre visible",
+ "Install updates automatically": "Instalar las actualizaciones automáticamente",
+ "EDM {} is ready. It starts the next time you open EDM.": "EDM {} está listo. Se iniciará la próxima vez que abra EDM.",
  "Show progress when a download starts": "Mostrar el progreso al empezar una descarga",
  "Download progress — {}": "Progreso de la descarga — {}",
  "Show a message when a download finishes": "Mostrar un mensaje al terminar una descarga",
