@@ -162,7 +162,11 @@ impl Render for DropTarget {
                         gpui::svg()
                             .path("icons/drop.svg")
                             .size(px(crate::widgets::native::ICON_LARGE))
-                            .text_color(if over { theme.on_accent } else { theme.accent }),
+                            .text_color(if over {
+                                theme.on_accent
+                            } else {
+                                theme.accent_text
+                            }),
                     )
                     .when_some(fraction, |d, f| {
                         let inner = SIDE - 6.0 - 12.0;

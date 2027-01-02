@@ -70,6 +70,16 @@ impl Downloads {
 
     /// The small progress window on download `id`, where Options has it on.
     pub(crate) fn show_compact(&mut self, id: Id, cx: &mut Context<Self>) {
+        self.open_compact(id, false, cx);
+    }
+
+    /// Tray clicks may bring EDM forward; automatic progress windows may not.
+    #[cfg(not(target_os = "android"))]
+    pub(crate) fn raise_compact(&mut self, id: Id, cx: &mut Context<Self>) {
+        self.open_compact(id, true, cx);
+    }
+
+    fn open_compact(&mut self, id: Id, activate: bool, cx: &mut Context<Self>) {
         if crate::platform::ON_A_PHONE || !self.known.drawn.general.compact_progress {
             return;
         }
@@ -79,6 +89,9 @@ impl Downloads {
         let me = cx.entity().downgrade();
         let open = self.windows.compact_window;
         cx.defer(move |cx| {
+            if activate {
+                cx.activate(true);
+            }
             let raised = open.is_some_and(|w| {
                 w.update(cx, |_, window, _| window.activate_window())
                     .is_ok()
@@ -86,6 +99,9 @@ impl Downloads {
             if !raised {
                 crate::dialogs::compact::open(me.clone(), cx, move |handle, cx| {
                     let _ = me.update(cx, |view, _| view.windows.compact_window = Some(handle));
+                    if activate {
+                        let _ = handle.update(cx, |_, window, _| window.activate_window());
+                    }
                 });
             }
         });

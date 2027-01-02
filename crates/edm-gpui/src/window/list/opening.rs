@@ -96,7 +96,7 @@ pub(super) fn in_window(this: &Downloads, window: &mut Window, cx: &mut Context<
     // light and dark.
     cx.observe_window_appearance(window, |_, window, cx| {
         // The text fields and menus (gpui-component's) follow too.
-        gpui_component::Theme::sync_system_appearance(Some(window), cx);
+        crate::window::theme::sync_components(Some(window), cx);
         crate::window::follow_motion_later(cx);
         cx.notify();
     })

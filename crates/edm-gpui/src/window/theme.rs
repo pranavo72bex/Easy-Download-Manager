@@ -495,6 +495,26 @@ pub fn frame(colour: Rgba) -> Rgba {
     }
 }
 
+fn component_appearance(appearance: WindowAppearance, look: Look, phone: bool) -> WindowAppearance {
+    if phone && look == Look::AmoledBlack {
+        WindowAppearance::Dark
+    } else {
+        appearance
+    }
+}
+
+/// Keeps component inputs in the dark palette on Android, where the platform
+/// does not override the window's appearance.
+pub(crate) fn sync_components(window: Option<&gpui::Window>, cx: &mut gpui::App) {
+    let appearance = window.map_or_else(|| cx.window_appearance(), gpui::Window::appearance);
+    let look = cx.try_global::<Look>().copied().unwrap_or(Look::System);
+    gpui_component::Theme::change(
+        component_appearance(appearance, look, crate::platform::ON_A_PHONE),
+        None,
+        cx,
+    );
+}
+
 /// The look Options › General asks for: Light, Dark, or AMOLED Black
 /// whatever the computer's, else the computer's (`classic` is
 /// drawn as the computer's). Every window follows, as the system's own
@@ -513,6 +533,9 @@ pub fn follow(choice: &str, cx: &mut gpui::App) {
     // 2026-12-14: "theme state is not chaging").
     cx.defer(move |cx| {
         cx.set_window_appearance(asked);
+        if crate::platform::ON_A_PHONE {
+            sync_components(None, cx);
+        }
         cx.refresh_windows();
     });
 }

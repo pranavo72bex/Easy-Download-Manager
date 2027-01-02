@@ -50,11 +50,31 @@ pub enum Asked {
 }
 
 #[cfg(not(target_os = "android"))]
-const DOUBLE_CLICK: Duration = Duration::from_millis(450);
+fn double_click_interval() -> Duration {
+    #[cfg(windows)]
+    {
+        use windows_sys::Win32::UI::Input::KeyboardAndMouse::GetDoubleClickTime;
+        // SAFETY: This system settings getter takes no arguments and has no caller preconditions.
+        Duration::from_millis(u64::from(unsafe { GetDoubleClickTime() }))
+    }
+    #[cfg(target_os = "macos")]
+    {
+        Duration::try_from_secs_f64(objc2_app_kit::NSEvent::doubleClickInterval())
+            .unwrap_or(Duration::from_millis(450))
+    }
+    #[cfg(not(any(windows, target_os = "macos")))]
+    {
+        Duration::from_millis(450)
+    }
+}
+
+#[cfg(not(target_os = "android"))]
+type ClickSequence = Arc<Mutex<Option<(Instant, Duration)>>>;
 
 #[cfg(not(target_os = "android"))]
 fn icon_click(
-    pending: &Arc<Mutex<Option<Instant>>>,
+    pending: &ClickSequence,
+    interval: Duration,
     asked: &async_channel::Sender<Asked>,
     executor: &gpui::BackgroundExecutor,
 ) {
@@ -62,23 +82,23 @@ fn icon_click(
     let Ok(mut click) = pending.lock() else {
         return;
     };
-    if let Some(first) = click.take() {
-        if now.saturating_duration_since(first) <= DOUBLE_CLICK {
+    if let Some((first, first_interval)) = click.take() {
+        if now.saturating_duration_since(first) <= first_interval {
             let _ = asked.try_send(Asked::Show);
             return;
         }
         let _ = asked.try_send(Asked::ShowCompact);
     }
-    *click = Some(now);
+    *click = Some((now, interval));
     drop(click);
     let pending = pending.clone();
     let asked = asked.clone();
-    let timer = executor.timer(DOUBLE_CLICK);
+    let timer = executor.timer(interval);
     executor
         .spawn(async move {
             timer.await;
             if let Ok(mut click) = pending.lock() {
-                if *click == Some(now) {
+                if *click == Some((now, interval)) {
                     *click = None;
                     let _ = asked.try_send(Asked::ShowCompact);
                 }
@@ -94,20 +114,23 @@ fn the_second_tray_click_cancels_the_pending_single_click() {
     let executor = cx.background_executor.clone();
     let (asked, heard) = async_channel::unbounded();
     let pending = Default::default();
-    icon_click(&pending, &asked, &executor);
+    let interval = Duration::from_millis(700);
+    icon_click(&pending, interval, &asked, &executor);
     executor.run_until_parked();
     assert!(heard.is_empty());
 
-    executor.advance_clock(DOUBLE_CLICK / 2);
-    icon_click(&pending, &asked, &executor);
+    executor.advance_clock(Duration::from_millis(550));
+    executor.run_until_parked();
+    assert!(heard.is_empty());
+    icon_click(&pending, interval, &asked, &executor);
     assert_eq!(heard.try_recv(), Ok(Asked::Show));
-    executor.advance_clock(DOUBLE_CLICK);
+    executor.advance_clock(interval);
     executor.run_until_parked();
     assert!(heard.is_empty());
 
-    icon_click(&pending, &asked, &executor);
+    icon_click(&pending, interval, &asked, &executor);
     executor.run_until_parked();
-    executor.advance_clock(DOUBLE_CLICK);
+    executor.advance_clock(interval);
     executor.run_until_parked();
     assert_eq!(heard.try_recv(), Ok(Asked::ShowCompact));
 }
@@ -225,7 +248,7 @@ impl Tray {
                 ..
             } = event
             {
-                icon_click(&pending, &asked, &executor);
+                icon_click(&pending, double_click_interval(), &asked, &executor);
             }
         }));
         // One id across launches: the system remembers an item's place by it.
@@ -439,10 +462,11 @@ impl Downloads {
 
     /// A single click on the tray icon: show the small progress window if
     /// a download is running and Options has it on, else the main window.
+    #[cfg(not(target_os = "android"))]
     pub(crate) fn show_compact_from_tray(&mut self, cx: &mut Context<Self>) {
         if !crate::platform::ON_A_PHONE && self.known.drawn.general.compact_progress {
             if let Some(row) = self.running_rows().first() {
-                self.show_compact(row.id, cx);
+                self.raise_compact(row.id, cx);
                 return;
             }
         }

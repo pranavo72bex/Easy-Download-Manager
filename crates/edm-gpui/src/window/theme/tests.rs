@@ -422,3 +422,14 @@ fn the_soft_choice_keeps_its_words_readable() {
         }
     }
 }
+
+#[test]
+fn phone_components_stay_dark_with_amoled_even_when_the_system_is_light() {
+    let light = WindowAppearance::Light;
+    assert_eq!(
+        component_appearance(light, Look::AmoledBlack, true),
+        WindowAppearance::Dark
+    );
+    assert_eq!(component_appearance(light, Look::System, true), light);
+    assert_eq!(component_appearance(light, Look::AmoledBlack, false), light);
+}

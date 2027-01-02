@@ -712,7 +712,7 @@ pub fn start_components(cx: &mut gpui::App) {
         theme.light_theme = light;
         theme.dark_theme = dark;
     }
-    gpui_component::Theme::sync_system_appearance(None, cx);
+    crate::window::theme::sync_components(None, cx);
 }
 
 /// The system's own font, as GPUI resolves `.SystemUIFont` there.

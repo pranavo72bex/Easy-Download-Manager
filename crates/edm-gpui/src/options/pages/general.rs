@@ -79,26 +79,23 @@ fn appearance(
     s: &Settings,
 ) {
     let (theme, screen) = (p.theme, p.screen.clone());
-    let theme_words = |word: &str| {
-        options::THEMES
-            .iter()
-            .find(|(w, _)| *w == word)
-            .map(|(_, words)| t(words))
-            .unwrap_or_else(|| t("Auto"))
+    let current = if s.general.theme == "classic" {
+        "system"
+    } else {
+        &s.general.theme
     };
+    let selected = theme_choices().position(|(word, _)| word == current);
+    let label = selected
+        .and_then(|i| theme_choices().nth(i))
+        .map_or_else(|| t("Auto"), |(_, label)| t(label));
     p.setting(
         t("Theme"),
         true,
         popup::button(
             "theme",
-            theme_words(&s.general.theme).into(),
-            options::THEMES
-                .iter()
-                .map(|(_, label)| t(label).into())
-                .collect(),
-            options::THEMES
-                .iter()
-                .position(|(w, _)| *w == s.general.theme),
+            label.into(),
+            theme_choices().map(|(_, label)| t(label).into()).collect(),
+            selected,
             theme,
             &screen,
         ),

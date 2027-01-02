@@ -37,6 +37,13 @@ mod torrents;
 mod trusted_root;
 mod video;
 
+/// The popup and its picker share the same order; saved Classic values follow Auto.
+fn theme_choices() -> impl Iterator<Item = (&'static str, &'static str)> {
+    options::THEMES
+        .into_iter()
+        .filter(|(word, _)| *word != "classic")
+}
+
 /// A field for a number.
 const NUMBER: f32 = native::NUMBER_FIELD;
 /// A field for a name or an address.
@@ -593,7 +600,7 @@ pub(crate) fn pick(o: &mut Options, pick: &Pick) {
             }
         }
         "theme" => {
-            if let Some((word, _)) = options::THEMES.get(i) {
+            if let Some((word, _)) = theme_choices().nth(i) {
                 s.general.theme = word.to_string();
             }
         }
