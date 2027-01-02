@@ -617,7 +617,7 @@ impl Render for Downloads {
                 let _ = me.update(cx, |this, cx| this.refresh_menus(cx));
             });
         }
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         self.screen.begin();
         let screen = self.screen.clone();
         let update_bar = self.update_bar(theme, &screen, cx);

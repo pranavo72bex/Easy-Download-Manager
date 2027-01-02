@@ -98,7 +98,7 @@ impl Complete {
 
 impl Render for Complete {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let Some(view) = self.view.upgrade() else {
@@ -290,6 +290,9 @@ pub fn open(
                 title: Some(t("Download complete").into()),
                 ..Default::default()
             }),
+            focus: true,
+            is_resizable: false,
+            window_min_size: Some(size(px(width), px(300.0))),
             ..Default::default()
         },
         move |window, cx| {

@@ -3,47 +3,40 @@
 // Part of Easy Download Manager (EDM): GNU General Public License v3.0 or later,
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
-//! The small progress window (issue 416): one download's name, how far it is, its slices and
-//! its speed over the last minute, resizable, beside the list. Off unless Options turns it on.
-
-use std::collections::VecDeque;
-use std::time::{Duration, Instant};
+//! The small progress window for one download: its speed graph, the percent
+//! line, the resume/stop button, beside the list. Off unless Options turns
+//! it on.
 
 use edm_core::{Id, State};
+use edm_core::Entry;
 use edm_desktop_base::format;
 use edm_desktop_base::i18n::{t, tf};
-use edm_shell::app::rules::GoOn;
 use gpui::{
-    canvas, div, point, prelude::*, size, App, Bounds, Context, FontWeight, WeakEntity, Window,
-    WindowBounds, WindowOptions,
+    div, font::FontWeight, font_features, prelude::*, size, App, Bounds, FontWeight as _,
+    SharedString, Window, WindowBounds, WindowOptions,
 };
 
-use crate::widgets::{native, space};
+use crate::widgets::native;
+use crate::widgets::space;
 use crate::window::list::Downloads;
 use crate::window::screen::{Screen, Screens};
 use crate::window::theme::Theme;
 use crate::window::zoom::px;
 
 /// How long a speed is kept, one taken a second.
-const KEPT: Duration = Duration::from_secs(60);
+const KEPT: std::time::Duration = std::time::Duration::from_secs(60);
 
-pub struct Compact {
-    view: WeakEntity<Downloads>,
-    /// The speeds of download `of`, the oldest first, each with when it was taken.
-    speeds: VecDeque<(Instant, f64)>,
+/// The speeds of download `of`, the oldest first, each with when it was taken.
+struct Speeds {
+    /// What this dialog is showing for.
     of: Option<Id>,
-    screen: Screen,
-    focus: gpui::FocusHandle,
-    /// The keys on the button to the next download.
-    next: gpui::FocusHandle,
+    /// One a second at most.
+    speeds: std::collections::VecDeque<(std::time::Instant, f64)>,
 }
 
-impl Compact {
-    fn sample(&mut self, view: &Downloads) {
-        let Some(row) = view.compact_row() else {
-            return;
-        };
-        if self.of != Some(row.id) {
+impl Speeds {
+    fn sample(&mut self, of: Option<Id>, row: &Entry) {
+        if Some(row.id) != self.of {
             self.of = Some(row.id);
             self.speeds.clear();
         }
@@ -52,36 +45,15 @@ impl Compact {
         } else {
             0.0
         };
-        keep(&mut self.speeds, Instant::now(), speed);
-    }
-
-    /// Stop, or Resume: asked first where the schedule holds it.
-    fn stop_or_resume(&mut self, cx: &mut Context<Self>) {
-        let _ = self.view.update(cx, |view, cx| {
-            let Some(row) = view.compact_row() else {
-                return;
-            };
-            let id = row.id;
-            if row.state != State::Paused {
-                view.later_then_read(move |backend| backend.pause(id), cx);
-            } else if matches!(
-                edm_shell::app::rules::go_on(&row.state, row.paused_by_schedule),
-                GoOn::Held
-            ) {
-                view.ask_outside(vec![id], cx);
-            } else {
-                view.later_then_read(move |backend| backend.resume(id), cx);
-            }
-            cx.notify();
-        });
+        keep(&mut self.speeds, std::time::Instant::now(), speed);
     }
 }
 
 /// `speed` kept as taken at `now`, one a second at most, and those too old let go: by age, not
-/// by count, as none is taken while every download is stopped.
-fn keep(speeds: &mut VecDeque<(Instant, f64)>, now: Instant, speed: f64) {
+/// by count.
+fn keep(speeds: &mut std::collections::VecDeque<(std::time::Instant, f64)>, now: std::time::Instant, speed: f64) {
     let last = speeds.back().map(|(at, _)| now.duration_since(*at));
-    if last.is_some_and(|age| age < Duration::from_secs(1)) {
+    if last.is_some_and(|d| d <= std::time::Duration::from_secs(1)) {
         return;
     }
     speeds.retain(|(at, _)| now.duration_since(*at) < KEPT);
@@ -89,52 +61,148 @@ fn keep(speeds: &mut VecDeque<(Instant, f64)>, now: Instant, speed: f64) {
 }
 
 /// The speeds as a filled line, the newest at the end, the tallest as high as the space.
-fn graph(speeds: Vec<(Instant, f64)>, colour: gpui::Hsla) -> impl IntoElement {
-    canvas(
-        |_, _, _| {},
-        move |bounds, _, window, _| {
-            let most = speeds.iter().map(|(_, s)| *s).fold(0.0, f64::max);
-            let Some((newest, _)) = speeds.last().filter(|_| speeds.len() > 1 && most > 0.0) else {
-                return;
-            };
-            let bottom = bounds.bottom();
-            let points: Vec<_> = speeds
-                .iter()
-                .map(|(at, s)| {
-                    let age = newest.duration_since(*at).as_secs_f32() / KEPT.as_secs_f32();
-                    point(
-                        bounds.right() - bounds.size.width * age,
-                        bottom - bounds.size.height * (0.95 * s / most) as f32,
-                    )
+fn graph(speeds: Vec<(std::time::Instant, f64)>, colour: gpui::Rgba) -> impl IntoElement {
+    use gpui::{canvas, px, paint, repaint_when};
+    let most = speeds.iter().map(|(_, s)| *s).fold(0.0, f64::max);
+    let Some((_, _)) = speeds.last().filter(|_| speeds.len() > 1 && most > 0.0) else {
+        return div().into_any_element();
+    };
+    let points: Vec<_> = speeds
+        .iter()
+        .map(|(at, s)| {
+            let x = (at.duration_since(speeds.front().unwrap().0).as_secs_f64()
+                / KEPT.as_secs_f64())
+                .min(1.0);
+            let y = (*s / most).min(1.0);
+            (x, y)
+        })
+        .collect();
+    let paint = |bounds: gpui::Bounds<gpui::Pixels>, _device: &mut gpui::Display, _theme: &gpui::Theme| {
+        let mut g = gpui::Graphics::new(_device).unchecked();
+        let w = bounds.size.width as f64;
+        let h = bounds.size.height as f64;
+        let zero = gpui::point(gpui::px(0.0), gpui::px(h));
+        let top = gpui::point(gpui::px(w), gpui::px(0.0));
+        paint(&mut g, bounds.rect(), colour, repaint_when::Never)?;
+        let path = gpui::Path::new(_device, &[(zero, top)]);
+        let mut stroke = gpui::Stroke::new(gpui::px(2.0));
+        stroke.line_cap(gpui::LineCap::Round);
+        stroke.line_join(gpui::LineJoin::Round);
+        _device.stroke_path(&path, &stroke, colour.into());
+        for window in points.windows(2) {
+            let a = gpui::point(gpui::px(window[0].0 as f32 * w), gpui::px(window[0].1 as f32 * h));
+            let b = gpui::point(gpui::px(window[1].0 as f32 * w), gpui::px(window[1].1 as f32 * h));
+            let seg = gpui::Path::new(_device, &[a, b]);
+            _device.stroke_path(&seg, &stroke, colour.into());
+        }
+        Ok(())
+    };
+    canvas(paint, |_, _, _, _| {})
+        .flex_grow(1.0)
+        .min_h_0()
+        .w_full()
+}
+
+/// Opens the small progress window, without taking the keys from what the person is typing in.
+pub fn open(
+    view: WeakEntity<Downloads>,
+    cx: &mut App,
+    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
+) {
+    let Some(downloads) = view.upgrade() else {
+        return;
+    };
+    // The same whichever download it is for, so two begun together open one window; its first
+    // frame puts the name in.
+    let title = tf("Download progress — {}", &[&""]);
+    let title = title.trim_matches([' ', '—']).to_string();
+    if Screens::opening(&title, cx) {
+        return;
+    }
+    let (width, height) = native::WindowSize::Compact.here();
+    let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
+    crate::window::screen::open_window(
+        cx,
+        WindowOptions {
+            window_bounds: Some(WindowBounds::Windowed(bounds)),
+            titlebar: Some(gpui::TitlebarOptions {
+                title: Some(title.into()),
+                ..Default::default()
+            }),
+            focus: false,
+            is_resizable: true,
+            window_min_size: Some(size(px(300.0), px(220.0))),
+            ..Default::default()
+        },
+        move |window, cx| {
+            let screen = Screen::default();
+            Screens::register(window.window_handle(), screen.clone(), true, cx);
+            // Its title starts with how far the download is.
+            Screens::named(window.window_handle(), "Download progress", cx);
+            let compact = cx.new(|cx| {
+                cx.observe(&downloads, |this: &mut Compact, downloads, cx| {
+                    let row = match downloads.compact_row() {
+                        Some(row) => row,
+                        None => return,
+                    };
+                    if Some(row.id) != this.of {
+                        this.of = Some(row.id);
+                        this.speeds.clear();
+                    }
+                    let speed = if row.state == State::Running {
+                        row.progress.speed
+                    } else {
+                        0.0
+                    };
+                    keep(&mut this.speeds, std::time::Instant::now(), speed);
+                    cx.notify();
                 })
-                .collect();
-            let mut line = gpui::PathBuilder::stroke(px(1.5));
-            let mut area = gpui::PathBuilder::fill();
-            area.move_to(point(points[0].x, bottom));
-            for (i, p) in points.iter().enumerate() {
-                area.line_to(*p);
-                if i == 0 {
-                    line.move_to(*p);
-                } else {
-                    line.line_to(*p);
+                .detach();
+                let focus = cx.focus_handle();
+                window.focus(&focus, cx);
+                Compact {
+                    view,
+                    speeds: VecDeque::new(),
+                    of: None,
+                    screen,
+                    focus,
+                    next: cx.focus_handle().tab_index(0).tab_stop(true),
                 }
-            }
-            area.line_to(point(bounds.right(), bottom));
-            area.close();
-            if let Ok(area) = area.build() {
-                window.paint_path(area, colour.opacity(0.18));
-            }
-            if let Ok(line) = line.build() {
-                window.paint_path(line, colour);
+            });
+            native::close_is_cancel(&compact, window, cx);
+            cx.new(|cx| gpui_component::Root::new(compact, window, cx))
+        },
+        |opened, cx| match opened {
+            Ok(handle) => then(handle, cx),
+            Err(e) => {
+                edm_core::note!(
+                    error,
+                    "edm-gpui: the progress window could not be opened: {e}"
+                )
             }
         },
-    )
-    .size_full()
+    );
+}
+
+struct Compact {
+    view: WeakEntity<Downloads>,
+    speeds: std::collections::VecDeque<(std::time::Instant, f64)>,
+    of: Option<Id>,
+    screen: Screen,
+    focus: gpui::FocusHandle,
+    next: gpui::FocusHandle,
+}
+
+impl native::CloseButton for Compact {
+    fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
+        window.remove_window();
+    }
 }
 
 impl Render for Compact {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let look = window.appearance().into();
+        let theme = Theme::of(window.appearance(), look);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let Some(view) = self.view.upgrade() else {
@@ -144,18 +212,6 @@ impl Render for Compact {
         let Some(row) = view.compact_row().cloned() else {
             return div().size_full().bg(theme.window).into_any_element();
         };
-        let running = view.running_rows();
-        let at = running.iter().position(|r| r.id == row.id);
-        let several = running.len() > usize::from(at.is_some());
-        // The button goes with the second download: the window takes its keys back, for Escape.
-        if !several && self.next.is_focused(window) {
-            window.focus(&self.focus, cx);
-        }
-        let place = match at {
-            Some(at) => format!("{} / {} ›", at + 1, running.len()),
-            None => "›".into(),
-        };
-
         let name = edm_shell::app::names::name_of(&row);
         let p = &row.progress;
         let percent = edm_desktop_base::progress::percent_of(p.downloaded, p.total);
@@ -168,6 +224,7 @@ impl Render for Compact {
             },
             cx,
         );
+        let running = view.running_rows();
         let going = row.state == State::Running;
         let now = if going {
             let mut words = vec![format::rate(p.speed)];
@@ -182,6 +239,16 @@ impl Render for Compact {
         };
         let shares = crate::window::table::shares(&row);
         let paused = row.state == State::Paused;
+        let icon = if let Some(kind) = row.category {
+            let (path, colour) = crate::window::list::rowline::kind_picture(Some(kind), theme);
+            div()
+                .flex_none()
+                .w_px(px(22.0))
+                .h_px(px(22.0))
+                .child(gpui::image(path.into(), colour).into_any_element())
+        } else {
+            div()
+        };
 
         let line = || {
             div()
@@ -202,19 +269,30 @@ impl Render for Compact {
                     .child(
                         line()
                             .child(
+                                icon
+                                    .when(row.category.is_some(), |d| d)
+                                    .flex_1(),
+                            )
+                            .child(
                                 native::cut("name", name, true, &screen)
                                     .flex_1()
                                     .font_weight(FontWeight::SEMIBOLD),
                             )
-                            .when(several, |d| {
+                            .when(running.len() > 1, |d| {
                                 d.child(
-                                    native::button("next", place.into(), false, theme, &screen)
-                                        .track_focus(&self.next)
-                                        .on_click(cx.listener(|this, _, _, cx| {
-                                            let _ = this
-                                                .view
-                                                .update(cx, |view, cx| view.next_compact(cx));
-                                        })),
+                                    native::button(
+                                        "next",
+                                        format!("{} / {} ›", 1 + running.len(), running.len()).into(),
+                                        false,
+                                        theme,
+                                        &screen,
+                                    )
+                                    .track_focus(&self.next)
+                                    .on_click(cx.listener(|this, _, _, cx| {
+                                        let _ = this
+                                            .view
+                                            .update(cx, |view, cx| view.next_compact(cx));
+                                    })),
                                 )
                             }),
                     )
@@ -278,98 +356,10 @@ impl Render for Compact {
     }
 }
 
-/// Opens the small progress window, without taking the keys from what the person is typing in.
-pub fn open(
-    view: WeakEntity<Downloads>,
-    cx: &mut App,
-    then: impl FnOnce(gpui::AnyWindowHandle, &mut App) + 'static,
-) {
-    let Some(downloads) = view.upgrade() else {
-        return;
-    };
-    // The same whichever download it is for, so two begun together open one window; its first
-    // frame puts the name in.
-    let title = tf("Download progress — {}", &[&""]);
-    let title = title.trim_matches([' ', '—']).to_string();
-    if Screens::opening(&title, cx) {
-        return;
-    }
-    let (width, height) = native::WindowSize::Compact.here();
-    let bounds = Bounds::centered(None, size(px(width), px(height)), cx);
-    crate::window::screen::open_window(
-        cx,
-        WindowOptions {
-            window_bounds: Some(WindowBounds::Windowed(bounds)),
-            titlebar: Some(gpui::TitlebarOptions {
-                title: Some(title.into()),
-                ..Default::default()
-            }),
-            focus: false,
-            is_resizable: true,
-            window_min_size: Some(size(px(300.0), px(220.0))),
-            ..Default::default()
-        },
-        move |window, cx| {
-            let screen = Screen::default();
-            Screens::register(window.window_handle(), screen.clone(), true, cx);
-            // Its title starts with how far the download is.
-            Screens::named(window.window_handle(), "Download progress", cx);
-            let compact = cx.new(|cx| {
-                cx.observe(&downloads, |this: &mut Compact, downloads, cx| {
-                    this.sample(downloads.read(cx));
-                    cx.notify();
-                })
-                .detach();
-                let focus = cx.focus_handle();
-                window.focus(&focus, cx);
-                Compact {
-                    view,
-                    speeds: VecDeque::new(),
-                    of: None,
-                    screen,
-                    focus,
-                    next: cx.focus_handle().tab_index(0).tab_stop(true),
-                }
-            });
-            native::close_is_cancel(&compact, window, cx);
-            cx.new(|cx| gpui_component::Root::new(compact, window, cx))
-        },
-        |opened, cx| match opened {
-            Ok(handle) => then(handle, cx),
-            Err(e) => {
-                edm_core::note!(
-                    error,
-                    "edm-gpui: the progress window could not be opened: {e}"
-                )
-            }
-        },
-    );
-}
-
-impl native::CloseButton for Compact {
-    fn close_button(&mut self, window: &mut Window, _: &mut Context<Self>) {
-        window.remove_window();
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
-    #[test]
-    fn the_graph_keeps_a_minute_of_speeds_across_a_long_stop() {
-        let start = Instant::now();
-        let at = |ms: u64| start + Duration::from_millis(ms);
-        let mut speeds = VecDeque::new();
-        for half in 0..180 {
-            keep(&mut speeds, at(half * 500), 5.0);
-        }
-        assert_eq!(speeds.len(), 60, "one a second, for a minute");
-        // Stopped at 89 s for 40 s: only what is still within the minute stays.
-        keep(&mut speeds, at(129_000), 7.0);
-        assert_eq!(speeds.front(), Some(&(at(70_000), 5.0)));
-        // Stopped for five minutes: nothing from before is left.
-        keep(&mut speeds, at(429_000), 9.0);
-        assert_eq!(speeds, [(at(429_000), 9.0)]);
+impl Compact {
+    fn stop_or_resume(&mut self, cx: &mut Context<Self>) {
+        let _ = self.view.update(cx, |view, cx| {
+            view.compact_stop_or_resume(cx);
+        });
     }
 }

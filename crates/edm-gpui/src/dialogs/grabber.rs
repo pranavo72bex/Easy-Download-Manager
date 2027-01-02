@@ -304,7 +304,7 @@ impl Grabber {
 
 impl Render for Grabber {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let settings = self.settings(cx);

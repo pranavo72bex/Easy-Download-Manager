@@ -54,7 +54,7 @@ impl About {
 
 impl Render for About {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let state = edm_core::lock(&self.checked).clone();
@@ -194,7 +194,7 @@ pub struct Tip {
 
 impl Render for Tip {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let tips = project::tips();

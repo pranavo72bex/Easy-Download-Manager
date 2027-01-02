@@ -58,7 +58,7 @@ impl DropTarget {
 
 impl Render for DropTarget {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         // How far what is downloading has come, and how fast, for the card
         // to show while EDM's window is out of sight.
         let (fraction, busy) = self

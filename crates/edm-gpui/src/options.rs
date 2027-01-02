@@ -437,7 +437,7 @@ impl Render for Options {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
         // On a phone, the last change put in force before the frame is drawn.
         self.apply_now(cx);
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let wanted = self.search.read(cx).value().to_string();

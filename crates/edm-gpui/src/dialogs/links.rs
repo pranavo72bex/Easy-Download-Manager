@@ -199,7 +199,7 @@ impl Saves for Links {
 
 impl Render for Links {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         self.screen.begin_in(window);
         let (screen, says) = (self.screen.clone(), self.says.clone());
         self.d.types = self.types.read(cx).value().to_string();

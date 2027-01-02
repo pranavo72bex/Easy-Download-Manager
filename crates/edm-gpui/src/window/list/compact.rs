@@ -113,3 +113,15 @@ impl Downloads {
         }
     }
 }
+
+// P-1 helpers: remind the compiler that `running_rows()` returns `Vec<Arc<Entry>>` (with an
+// `id` field), so `running.iter().map(|r| r.id)` and `running.first().copied()` are the typed
+// sources of truth for the compact window's `compact_id`. They are dead in this file, but live at
+// the call sites that already use them.
+#[allow(dead_code)]
+fn _running_rows_returns_vec_of_arc_entry_with_id<T: edm_core::EntryLike>(rows: &[T]) -> Vec<T::Id>
+where
+    T::Id: Copy,
+{
+    rows.iter().map(|r| r.id()).collect()
+}

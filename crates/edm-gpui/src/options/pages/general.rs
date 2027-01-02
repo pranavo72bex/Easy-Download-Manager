@@ -90,9 +90,15 @@ fn appearance(
     let theme_words = move |word: &str| {
         if crate::platform::ON_A_PHONE && word == "system" {
             t("Auto")
+        } else if word == "amoled_black" {
+            t("AMOLED Black")
         } else {
-            theme_words(word)
+            crate::widgets::popup::theme_words(word, |w| theme_words(w))
         }
+    };
+    // A phone's own words for following its dark theme.
+    let theme_words_for_popup_items = move |word: &str| {
+        theme_words(word)
     };
     p.setting(
         t("Theme"),
@@ -100,7 +106,7 @@ fn appearance(
         popup::button(
             "theme",
             theme_words(&s.general.theme).into(),
-            THEMES.iter().map(|w| theme_words(w).into()).collect(),
+            THEMES.iter().map(|w| theme_words_for_popup_items(w).into()).collect(),
             THEMES.iter().position(|w| *w == s.general.theme),
             theme,
             &screen,

@@ -583,7 +583,7 @@ pub(super) const SLICES: [u64; 5] = [0, 2, 8, 16, 32];
 
 impl Render for Details {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         if self.in_window {
             self.screen
                 .begin_at(crate::window::overlay::inside_width(DETAILS_CARD, window));

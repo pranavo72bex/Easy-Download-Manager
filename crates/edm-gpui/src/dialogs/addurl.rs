@@ -436,7 +436,7 @@ impl AddUrl {
 
 impl Render for AddUrl {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance());
+        let theme = Theme::of(window.appearance(), Look::System);
         if self.in_window {
             self.screen.begin_at(crate::window::overlay::inside_width(
                 crate::window::overlay::CARD_WIDTH,
