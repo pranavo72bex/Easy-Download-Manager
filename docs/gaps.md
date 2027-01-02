@@ -1675,7 +1675,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration step; move Rust file to blood/ per step guidelines
 - [!] **C3.069** `crates/edm-gpui/src/dialogs/backup.rs` lines 317-426 → `blood/edm-ui/edm/ui/backup.blood`. Name already in Blood, compare: `open_now`. No Rust test found: write one from what the code says.
   blocked: code migration step; move Rust file to blood/ per step guidelines
-- [ ] **C3.070** `crates/edm-gpui/src/dialogs/backup.rs` lines 427-511 → `blood/edm-ui/edm/ui/backup.blood`. Write: `close_button`, `read_backup`, `worded`, `restored_words`, `back_up_dm`. Uses: files. No Rust test found: write one from what the code says.
+- [!] **C3.070** `crates/edm-gpui/src/dialogs/backup.rs` lines 427-511 → `blood/edm-ui/edm/ui/backup.blood`. Write: `close_button`, `read_backup`, `worded`, `restored_words`, `back_up_dm`. Uses: files. No Rust test found: write one from what the code says.
+  blocked: code migration step; move Rust file to blood/ per step guidelines
 - [ ] **C3.071** `crates/edm-gpui/src/dialogs/backup.rs` lines 512-621 → `blood/edm-ui/edm/ui/backup.blood`. Write: `restore_dm`, `restore_chosen`, `back_up_to`, `restore_from`. No Rust test found: write one from what the code says.
 - [ ] **C3.072** `crates/edm-gpui/src/dialogs/backup.rs` lines 622-656 → `blood/edm-ui/edm/ui/backup.blood`. Write: `restore_backup`. No Rust test found: write one from what the code says.
 - [ ] **C3.073** `crates/edm-gpui/src/dialogs/cliplinks.rs` lines 1-133 → `blood/edm-ui/edm/ui/cliplinks.blood`. Write: `tick_all`, `choice`. Name already in Blood, compare: `add`, `cancel`, `folder`. Tests: `a_typed_path_is_asked_for_only_where_no_chooser_is` in `crates/edm-gpui/src/dialogs/listfile.rs`, `export_offers_the_download_folders_list` in `crates/edm-gpui/src/dialogs/listfile.rs`, `windows_that_set_a_program_save_through_the_guard` in `crates/edm-gpui/src/tests.rs`.
