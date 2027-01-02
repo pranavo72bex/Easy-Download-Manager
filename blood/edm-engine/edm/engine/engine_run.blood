@@ -215,7 +215,7 @@ priv fn put_row(home: str, kept: std.sync.Mutex<Kept>, row: std.json.Value) -> b
     all[at] = row.clone()
     if keep_rows(home, kept, all) { return true }
     std.sys.Stdio.eprintln("the list of downloads could not be saved")
-    kept.with { mut k => k.rows = all.clone(); k.said_at = .None; k.due_ids.clear(); for row in k.rows { k.due_ids.push(row_id(row) ?? 0u64) } }
+    kept.with { mut k => k.rows = all.clone(); k.said_at = .None; k.due_all() }
     false
 }
 

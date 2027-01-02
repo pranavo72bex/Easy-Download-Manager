@@ -57,7 +57,7 @@ priv fn tell(kept: std.sync.Mutex<Kept>, share: std.sync.Mutex<Share>, id: u64, 
     kept.with { mut k => k.inspect.insert(id, lines.clone()) }
     let step = at ?? return true
     kept.with { mut k => match place_of(k.rows, id) {
-        .Some(i) if row_state(k.rows[i]) == "running" => { k.rows[i] = moved(k.rows[i], step) ?? k.rows[i].clone(); k.due_ids.push(row_id(k.rows[i]) ?? 0u64); true }
+        .Some(i) if row_state(k.rows[i]) == "running" => { k.rows[i] = moved(k.rows[i], step) ?? k.rows[i].clone(); k.due_one(row_id(k.rows[i]) ?? 0u64); true }
         _ => false
     } }
 }
@@ -134,7 +134,7 @@ priv fn nap(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync
         let said = words((until - now) / 1000000u64)
         let (alone, over) = share.with { mut s => (s.napping >= s.working, s.over) }
         let on = kept.with { mut k => match place_of(k.rows, id) {
-            .Some(i) if row_state(k.rows[i]) == "running" => { if alone { if !k.retries.contains(id) { k.look = true }; k.retries.insert(id, said.clone()); k.due_ids.push(row_id(k.rows[i]) ?? 0u64) }; true }
+            .Some(i) if row_state(k.rows[i]) == "running" => { if alone { if !k.retries.contains(id) { k.look = true }; k.retries.insert(id, said.clone()); k.due_one(row_id(k.rows[i]) ?? 0u64) }; true }
             _ => false
         } }
         if !on { share.with { mut s => s.over = true; s.halted = true } }
@@ -142,7 +142,7 @@ priv fn nap(kept: std.sync.Mutex<Kept>, ends: std.sync.WaitFlag, share: std.sync
         now = std.sys.Clock.now()
     }
     share.with { mut s => s.napping -= 1 }
-    kept.with { mut k => k.retries.remove(id); k.due_ids.push(id) }
+    kept.with { mut k => k.retries.remove(id); k.due_one(id) }
 }
 
 /// The range for a connection that has none: one left by another, or half of the largest. The

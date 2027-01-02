@@ -1496,7 +1496,7 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 
 - [x] **D4.01** **The test first:** a helper in `doors_tests.blood` that makes the text of all rows again and compares it, byte for byte, with what `rows` gives.
 - [x] **D4.02** Call that helper after add, pause, go on, remove, rename, move and a step of a download.
-- [ ] **D4.03** Keep each row's line beside it in `Kept` with a mark `due`. Every change still marks all. The test passes.
+- [x] **D4.03** Keep each row's line beside it in `Kept` with a mark `due`. Every change still marks all. The test passes.
 - [ ] **D4.04** A step of a download (`engine_lanes.blood`) marks only its own row.
 - [ ] **D4.05** Measure one changed row of 10,000 in `speed_tests.blood`. Under 2 ms? Write the number under D4.
 - [ ] **D4.06** Do this before D4.05. In `engine_lanes.blood`, `k.said_at = .None` beside `k.due_ids.push(...)` makes `rows_turn` take the minute for changed and mark **all** rows. Take it out where only one row changed (three places). Test: after one step, only one line is made again.
