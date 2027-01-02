@@ -55,7 +55,7 @@ jobs:
       - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2
         with:
           save-if: ${{ github.ref == 'refs/heads/main' }}
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: cargo-ndk
       # The runner's own NDK (ubuntu-latest carries the newest as ANDROID_NDK_LATEST_HOME), so
@@ -224,7 +224,7 @@ jobs:
         with:
           toolchain: 1.100.1 # as rust-toolchain.toml
           targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
-      - uses: taiki-e/install-action@4fead11d320dd82fe0017341561c0da863a5896b # v2.91.7
+      - uses: taiki-e/install-action@fe39cc19c8f6b1bc171c48a13a5da942d7cdecbd # v2.91.13
         with:
           tool: cargo-ndk
       # The NDK's version is printed: a rebuild that is to match this one uses the same.
