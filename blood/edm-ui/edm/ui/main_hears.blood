@@ -43,6 +43,7 @@ pub fn State.settings_text(s: State) -> str {
     let phone = if s.browser_from_phone { s.browser_phone_key.clone() } else { "" }
     text.push("phone_key\t${phone}\n")
     text.push("accent\t${accent_word(s.prefs.accent)}\n")
+    text.push("text_size\t${edm.engine.TEXT_SIZE.percent(s.text_size)}\n")
     for ix in 0..edm.engine.GENERAL.len() { text.push("${edm.engine.GENERAL[ix].key}\t${if s.prefs.has(ix) { "1" } else { "0" }}\n") }
     text
 }
@@ -86,6 +87,7 @@ pub fn State.hear_settings(mut s: State, text: str) {
             s.prefs.accent = 0u64
             for ix in 1..ACCENTS.len() { if accent_word(ix) == value { s.prefs.accent = ix } }
         }
+        if name == "text_size" { s.text_size = edm.engine.TEXT_SIZE.read(std.json.Value.Str { value: value.clone() }) ?? 1.0 }
         for ix in 0..edm.engine.GENERAL.len() { if name == edm.engine.GENERAL[ix].key { s.prefs.set(ix, value == "1") } }
     }
 }

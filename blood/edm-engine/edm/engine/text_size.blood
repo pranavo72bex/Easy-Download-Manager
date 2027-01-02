@@ -79,6 +79,11 @@ pub fn TextSizes.read(t: TextSizes, said: std.json.Value) -> Option<f32> {
     }
 }
 
+/// The text size `text` (a settings file's text) says; 1.0 when it has none or not a usable one.
+pub fn text_size_of(text: str) -> f32 {
+    match member(text, "text_size") { .Some(v) => TEXT_SIZE.read(v) ?? 1.0, .None => 1.0 }
+}
+
 /// A number in a settings file: a factor (0.85), or a percentage above 10 (80).
 priv fn held_number(t: TextSizes, n: f64) -> Option<f32> {
     let f = n.to_f32();

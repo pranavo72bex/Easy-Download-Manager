@@ -179,6 +179,10 @@ pub fn on(mut s: State, move msg: Msg, mut cmds: ui.Cmds<Msg>) {
             if which is .MenuBar || which is .AtSignIn || which is .ClickNLoad || which is .FromPhone || which is .CatchEnabled || which is .VideoPanel || which is .SignInEverywhere || which is .FoldersCategorize || which is .ConnectionsAuto || which is .HiddenMenu1 || which is .HiddenMenu2 || which is .HiddenMenu3 || which is .HiddenMenu4 || which is .General { s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         }
         .PickAccent { ix } => if ix < ACCENTS.len() { s.prefs.accent = ix; s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
+        .PickTextSize { ix } => if ix < edm.engine.TEXT_SIZE.stops.len() {
+            s.text_size = edm.engine.TEXT_SIZE.held(edm.engine.TEXT_SIZE.stops[ix])
+            s.pending.push(PendingOrder.Settings { text: s.settings_text() })
+        }
         .PickDouble { word } => { s.double_click = word.clone(); s.pending.push(PendingOrder.Settings { text: s.settings_text() }) }
         .SavePlaces { done } => {
             s.places.leaving = done

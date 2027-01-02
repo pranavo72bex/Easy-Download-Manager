@@ -73,7 +73,7 @@ priv fn options_sheet(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, 
                 across(mut v, "language-line", p)
                 setting(mut v, "theme", "Theme", p, 40.0) { mut v => select(mut v, "box", "Theme", s, p, .Theme, 100.0, true, from) }
                 across(mut v, "theme-line", p)
-                setting(mut v, "text-size", "Text size", p, 58.5) { mut v => text_size(mut v, p) }
+                setting(mut v, "text-size", "Text size", p, 58.5) { mut v => text_size(mut v, s, p) }
                 across(mut v, "size-line", p)
                 setting(mut v, "color", "Color", p, 64.0) { mut v => accents(mut v, s, p) }
                 across(mut v, "color-line", p)

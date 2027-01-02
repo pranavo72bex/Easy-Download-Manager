@@ -399,6 +399,21 @@ priv fn press(mut s: edm.ui.State, id: ui.Id, times: u64 = 1u64) {
     }
 }
 
+test "a press on a text size stop puts that size on" {
+    let s = sample()
+    s.sheet = .Some(.Options)
+    let steps = ui.Id.root().child("root").child("sheet-dim").child("sheet-card").child("options-body").child("page").child("look").child("text-size").child("size").child("steps")
+    press(mut s, steps.child("step-5"))
+    assert s.text_size == 2.0
+    press(mut s, steps.child("step-0"))
+    assert s.text_size == 0.6
+    press(mut s, steps.child("step-3"))
+    assert s.text_size == 1.2
+    let made = s.pending.pop()?
+    assert made == edm.ui.PendingOrder.Settings { text: s.settings_text() }
+    assert s.settings_text().contains("text_size\t120\n")
+}
+
 priv fn in_props(keys: Vec<str>) -> ui.Id {
     let id = ui.Id.root().child("root").child("sheet-dim").child("sheet-card")
     for k in keys { id = id.child(k) }

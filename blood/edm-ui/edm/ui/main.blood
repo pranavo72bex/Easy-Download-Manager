@@ -86,6 +86,8 @@ pub enum Msg {
     Choose { ix: u64 }
     Flip { which: Switch }
     PickAccent { ix: u64 }
+    /// A stop of the text size's slider: an index into `TEXT_SIZE.stops`.
+    PickTextSize { ix: u64 }
     RestorePrefs
     /// Saves Options › Folders; `done` closes Options once it is saved.
     SavePlaces { done: bool }
@@ -309,6 +311,8 @@ pub struct State {
     /// The sheet window the open choices belong to; none is the main window.
     pick_in: Option<Sheet> = Option.None
     prefs: Prefs = Prefs {}
+    /// The window's scale: one of `TEXT_SIZE.stops`, 1.0 the default.
+    text_size: f32 = 1.0
     hours: Hours = Hours {}
     limits: Limits = Limits {}
     /// Whether the open Scheduler or limiter shows what is saved yet: until then Save does nothing.
