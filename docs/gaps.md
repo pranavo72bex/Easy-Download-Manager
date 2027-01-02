@@ -1551,7 +1551,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: depends on C3.004 which is blocked (narrow drawer and search require substantial UI work)
 - [!] **C3.007** **The add-to-browser bar buttons do nothing** (1, the rule) Read `window/bars.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
   blocked: implementing the host browser check for auto-hide requires substantial UI work beyond a single rule; the explicit flag works
-- [ ] **C3.008** **The add-to-browser bar buttons do nothing** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
+- [!] **C3.008** **The add-to-browser bar buttons do nothing** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
+  blocked: depends on C3.007 which is blocked
 - [ ] **C3.009** **The add-to-browser bar buttons do nothing** (3, the look and staying) It is drawn as GPUI draws it, and the choice is still there after closing and opening. Test both.
 - [ ] **C3.010** **Wide: the title-bar menu labels Tasks, File, Downloads, View and Help open no menus** (1, the rule) Read `window/menus.rs`. Write under this step, in at most five lines, what a click does there. Then the rule in `blood/edm-engine`, with its test.
 - [ ] **C3.011** **Wide: the title-bar menu labels Tasks, File, Downloads, View and Help open no menus** (2, the click) In `main_on.blood` or the dialog's own file the click calls that rule. Test it with `press`, as `main_tests.blood` does.
