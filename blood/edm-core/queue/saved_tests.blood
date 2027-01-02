@@ -36,3 +36,36 @@ test "a list has format 0 and an object says its number" {
     // A nested format field is not the file's own number.
     assert edm.core.saved.format_of(view(bytes("{\"rows\": [{\"format\": 9}]}"))) == 0
 }
+
+test "object detection accepts Rust ASCII whitespace" {
+    assert edm.core.saved.is_object(view(bytes("\u{000c} {\"format\":1}")))
+    assert !edm.core.saved.is_object(view(bytes("\u{000b} {\"format\":1}")))
+}
+
+test "format requires a valid object with one unsigned integer field" {
+    assert edm.core.saved.format_of(view(bytes("{\"other\":\"format\",\"format\":3}"))) == 3
+    assert edm.core.saved.format_of(view(bytes("{\"\\u0066ormat\":4}"))) == 4
+    assert edm.core.saved.format_of(view(bytes("{\"format\":1"))) == 0
+    assert edm.core.saved.format_of(view(bytes("{\"format\":1} trailing"))) == 0
+    assert edm.core.saved.format_of(view(bytes("{\"format\":1.5}"))) == 0
+    assert edm.core.saved.format_of(view(bytes("{\"format\":1.0}"))) == 0
+    assert edm.core.saved.format_of(view(bytes("{\"format\":1e0}"))) == 0
+    assert edm.core.saved.format_of(view(bytes("{\"format\":1,\"format\":2}"))) == 0
+    assert edm.core.saved.format_of(view(bytes("{\"format\":4294967296}"))) == 0
+}
+
+test "saved rows are read from both shapes without losing fields" {
+    let list = "[{\"name\":\"a\",\"size\":1,\"colour\":\"red\"}]"
+    let rows = edm.core.saved.rows_from_slice(std.bytes.of_str(list))
+    assert rows.is_some()
+    let wrapped = "{\"format\":7,\"rows\":$list,\"other\":true}"
+    assert edm.core.saved.rows_from_slice(std.bytes.of_str(wrapped)) == rows
+    let values = rows ?? std.json.Value.Null
+    assert values.encode() == list
+}
+
+test "a missing, duplicate or non-array rows field is refused" {
+    for text in ["{\"format\":1}", "{\"rows\":[],\"rows\":[]}", "{\"rows\":null}", "[1", "null"] {
+        assert edm.core.saved.rows_from_slice(std.bytes.of_str(text)).is_none()
+    }
+}

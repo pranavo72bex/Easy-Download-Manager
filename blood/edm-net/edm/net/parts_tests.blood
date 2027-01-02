@@ -78,6 +78,20 @@ test "the plan is read as it was written, and an older range's bytes are not the
     }
 }
 
+test "a saved range plan requires exact pairs and a string or absent validator" {
+    provide { std.sys.MemFs } {
+        file("plan.json", "{\"size\":9,\"resumable\":true,\"ranges\":[[0,8]]}")?
+        assert edm.net.parts.read_plan("parts").is_some()
+        for bad in [
+            "{\"size\":9,\"resumable\":true,\"ranges\":[[0,8,3]]}",
+            "{\"size\":9,\"resumable\":true,\"ranges\":[[0,8]],\"validator\":17}",
+        ] {
+            file("plan.json", bad)?
+            assert edm.net.parts.read_plan("parts").is_none()
+        }
+    }
+}
+
 test "ranges are joined in the file's order, and only where they meet" {
     let ranges = [edm.net.parts.Range { start: 0, end: 3, have: 3 }, edm.net.parts.Range { start: 5, end: 8, have: 3 }, edm.net.parts.Range { start: 3, end: 5, have: 2 }].to_vec()
     for (lead, joined) in [("bcde", true), ("bcdX", false)] {

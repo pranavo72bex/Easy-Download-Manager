@@ -51,6 +51,21 @@ test "nasa is not meaningless" {
     assert !edm.core.naming.is_meaningless("NASA.mp4")
 }
 
+test "mixed names use the same length and uppercase boundaries as Rust" {
+    assert !edm.core.naming.is_meaningless("Aabc1234567.mp4")
+    assert edm.core.naming.is_meaningless("Aabc12345678.mp4")
+    assert edm.core.naming.is_meaningless("ABCd12345678.mp4")
+    assert !edm.core.naming.is_meaningless("ABCD12345678.mp4")
+    assert !edm.core.naming.is_meaningless("Abcde1234567.mp4")
+    assert !edm.core.naming.is_meaningless("Aabc_12345678.mp4")
+    assert edm.core.naming.is_meaningless("éAabc12345678.mp4")
+}
+
+test "hex names use Rust's sixteen-byte boundary" {
+    assert !edm.core.naming.is_meaningless("abcdef123456789.mp4")
+    assert edm.core.naming.is_meaningless("abcdef1234567890.mp4")
+}
+
 test "title with colon and special chars" {
     let name = edm.core.naming.title_name("NASA on X: \"Everybody, wave!\" / Moon", "mp4")
     assert name.is_some()
@@ -71,6 +86,17 @@ test "long title cut at word boundary" {
 test "empty title gives none" {
     assert edm.core.naming.title_name("", "mp4").is_none()
     assert edm.core.naming.title_name("   ", "mp4").is_none()
+}
+
+test "title names keep Rust's Unicode and reserved-name behavior" {
+    assert edm.core.naming.title_name("\u{00a0}My  Movie\u{00a0}", "mkv") == Option.Some("My Movie.mkv")
+    assert edm.core.naming.title_name("NUL.txt", "mp4").is_none()
+    assert edm.core.naming.title_name("document", "") == Option.Some("document.")
+    assert edm.core.naming.title_name("é".repeat(61), "mp4") == Option.Some("${"é".repeat(60)}.mp4")
+}
+
+test "URL name leaves encoded separators alone" {
+    assert edm.core.naming.last_path_segment("https://example.test/a%2Fb.mp4?x=1") == "a%2Fb.mp4"
 }
 
 test "header name beats everything" {

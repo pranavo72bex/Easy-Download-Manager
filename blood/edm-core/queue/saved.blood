@@ -4,8 +4,8 @@
 // with the attribution term in NOTICE. See the LICENSE and NOTICE files.
 
 //! The format number each JSON object EDM saves carries: `"format": N`.
-//! The pure rules from `crates/edm-core/src/saved.rs`. Reading and writing
-//! JSON values stays with the Rust serialization layer.
+//! The pure rules from `crates/edm-core/src/saved.rs`. Format numbers are
+//! read from JSON in Blood; file I/O stays with the effects layer.
 
 namespace edm.core.saved
 
@@ -23,7 +23,25 @@ pub fn is_object(json: [u8]) -> bool {
 
 /// Whether `b` is an ASCII space character.
 priv fn is_space(b: u8) -> bool {
-    b == 32 || b == 9 || b == 10 || b == 13
+    b == 32 || b == 9 || b == 10 || b == 12 || b == 13
+}
+
+/// Reads a bare list or the `rows` array of an older saved object.
+/// Keep rows as JSON so the caller can validate what it understands without losing other fields.
+pub fn rows_from_slice(json: [u8]) -> Option<std.json.Value> {
+    let saved = std.json.Value.parse_bytes(json) ?? return .None
+    if saved.is_array() { return .Some(move saved) }
+    if saved is .Object { keys, values } {
+        let at: Option<u64> = .None
+        for i in 0..keys.len() {
+            if keys[i] != "rows" { continue }
+            if at is .Some(_) { return .None }
+            at = .Some(i)
+        }
+        let index = at ?? return .None
+        if values[index].is_array() { return .Some(values[index].clone()) }
+    }
+    .None
 }
 
 /// The format number a saved file says it is in: 0 where it says none (a file
@@ -32,66 +50,21 @@ pub fn format_of(json: [u8]) -> u32 {
     if !is_object(json) {
         return 0u32
     }
-    let depth = 0u32
-    let i = 0u64
-    while i < json.len() {
-        let b = json[i]
-        if b == 34 {
-            let start = i + 1
-            let escaped = false
-            i = i + 1
-            while i < json.len() {
-                let c = json[i]
-                if escaped {
-                    escaped = false
-                } else if c == 92 {
-                    escaped = true
-                } else if c == 34 {
-                    break
-                }
-                i = i + 1
-            }
-            if i >= json.len() {
-                return 0u32
-            }
-            let key = std.text.from_utf8_slice(json[start..i]) ?? ""
-            if depth == 1 && key == "format" {
-                i = i + 1
-                while i < json.len() && is_space(json[i]) {
-                    i = i + 1
-                }
-                if i >= json.len() || json[i] != 58 {
-                    return 0u32
-                }
-                i = i + 1
-                while i < json.len() && is_space(json[i]) {
-                    i = i + 1
-                }
-                let digits_start = i
-                while i < json.len() && json[i] >= 48 && json[i] <= 57 {
-                    i = i + 1
-                }
-                if i == digits_start {
-                    return 0u32
-                }
-                let digits = std.text.from_utf8_slice(json[digits_start..i]) ?? ""
-                let parsed = std.num.parse_u64(digits) catch {
-                    std.Malformed { .. } => return 0u32,
-                    std.Overflow { .. } => return 0u32,
-                }
-                if parsed > 4294967295 {
-                    return 0u32
-                }
-                return parsed.to_u32()
-            }
-        } else if b == 123 {
-            depth = depth + 1
-        } else if b == 125 {
-            if depth > 0 {
-                depth = depth - 1
-            }
+    // Decode the entire object first, as the Rust deserializer does. This also
+    // handles escaped keys and rejects malformed text after the format field.
+    let parsed = std.json.Value.parse_bytes(json) ?? return 0u32
+    if parsed is .Object { keys, values } {
+        let seen = false
+        let format = 0u32
+        for i in 0..keys.len() {
+            if keys[i] != "format" { continue }
+            if seen { return 0u32 }
+            seen = true
+            let n = values[i].as_u64() ?? return 0u32
+            if n > 4294967295u64 { return 0u32 }
+            format = n.to_u32()
         }
-        i = i + 1
+        return format
     }
     0u32
 }

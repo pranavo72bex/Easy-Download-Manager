@@ -141,14 +141,20 @@ priv fn parse_number(text: str) -> Option<u64> {
 
 /// Takes back what `kept` wrote; anything else is no use and left.
 pub fn Meter.restore(mut m: Meter, text: str) {
-    let words = text.split(" ")
     let items: Vec<str> = Vec.new<str>()
-    for word in words {
-        let trimmed = edm.core.space.trim(word)
-        if !trimmed.is_empty() {
-            items.push(trimmed.clone())
+    let word = ""
+    for c in text.chars() {
+        if edm.core.space.is_space(c.to_u64()) {
+            if !word.is_empty() {
+                items.push(word.clone())
+                word = ""
+                if items.len() == 2 { break }
+            }
+        } else {
+            std.text.push_char(mut word, c)
         }
     }
+    if items.len() < 2 && !word.is_empty() { items.push(word) }
     if items.len() == 0 {
         return
     }

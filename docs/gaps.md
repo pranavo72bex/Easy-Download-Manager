@@ -2178,18 +2178,66 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration step; move Rust file to blood/ per step guidelines
 - [!] **E5.29** `crates/edm-core/src/motw.rs` lines 1-81 → `blood/edm-core/files/motw.blood`. Write: `quarantine_text_in_rust`. Name already in Blood, compare: `zone_text`, `plain`, `quarantine_text`, `mark`. Uses: files, clock. Tests: `the_mark_names_the_internet_zone_and_no_sign_in` in `crates/edm-core/src/motw.rs`, `a_finished_file_on_macos_carries_the_quarantine_attribute` in `crates/edm-core/src/motw.rs`, `a_finished_file_on_windows_carries_the_mark` in `crates/edm-core/src/motw.rs`.
   blocked: code migration step; move Rust file to blood/ per step guidelines
-- [ ] **E5.30** `crates/edm-core/src/motw.rs` lines 82-106 → `blood/edm-core/files/motw.blood`. Write: `set_quarantine`. Uses: C. No Rust test found: write one from what the code says.
-- [ ] **E5.31** `crates/edm-core/src/naming.rs` lines 1-115 → `blood/edm-core/files/naming.blood`. Write: `is_meaningless_in_rust`. Name already in Blood, compare: `is_meaningless`, `is_uuid`, `title_name`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `nasa_is_not_meaningless` in `crates/edm-core/src/naming/tests.rs`, `gifpaiwya_is_meaningless` in `crates/edm-core/src/naming/tests.rs`.
-- [ ] **E5.32** `crates/edm-core/src/naming.rs` lines 116-229 → `blood/edm-core/files/naming.blood`. Write: `title_name_in_rust`. Name already in Blood, compare: `choose`, `last_path_segment`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `empty_title_gives_none` in `crates/edm-core/src/naming/tests.rs`, `header_name_beats_everything` in `crates/edm-core/src/naming/tests.rs`.
-- [ ] **E5.33** `crates/edm-core/src/network_allowance.rs` lines 1-47 → `blood/edm-core/files/network_allowance.blood`. Write: `set_allowance`. Name already in Blood, compare: `count`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `writes_to_one_file_at_once_all_succeed` in `crates/edm-core/src/tests.rs`, `a_network_whose_allowance_is_spent_takes_no_connections_until_its_period_ends` in `crates/edm-core/src/network_allowance/tests.rs`.
-- [ ] **E5.34** `crates/edm-core/src/pagemedia.rs` lines 1-90 → `blood/edm-core/files/pagemedia.blood`. Write: `card_at`, `download_from`. Name already in Blood, compare: `asked`. Uses: network. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `a_browsers_name_told_too_many_requests_is_asked_again_by_dms_own_once` in `crates/edm-core/tests/browser_agent_limited.rs`, `a_folder_name_cannot_escape_the_download_folder` in `crates/edm-core/src/category/tests.rs`.
-- [ ] **E5.35** `crates/edm-core/src/paths.rs` lines 1-46 → `blood/edm-core/files/paths.blood`. Write: `adopt_old_home`. Uses: files. Tests: `the_home_an_app_from_before_the_rename_kept_is_moved_into_place` in `crates/edm-core/src/paths.rs`, `a_home_already_there_is_kept_and_the_old_one_left_alone` in `crates/edm-core/src/paths.rs`.
+- [!] **E5.30** `crates/edm-core/src/motw.rs` lines 82-106 → `blood/edm-core/files/motw.blood`. Write: `set_quarantine`. Uses: C. No Rust test found: write one from what the code says.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:b0e5ee4fb65cc228a5284861b2ec52d948e0797f2f01d5e3a78a02a71b7e424e -->
+
+  blocked: the Blood engine already invokes macOS `xattr` from its effects layer. Direct-call equivalence and the actual quarantine attribute need a macOS test; this Linux sandbox cannot verify them.
+
+<!-- /coderabbit-ai-generated:v1 -->
+- [!] **E5.31** `crates/edm-core/src/naming.rs` lines 1-115 → `blood/edm-core/files/naming.blood`. Write: `is_meaningless_in_rust`. Name already in Blood, compare: `is_meaningless`, `is_uuid`, `title_name`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `nasa_is_not_meaningless` in `crates/edm-core/src/naming/tests.rs`, `gifpaiwya_is_meaningless` in `crates/edm-core/src/naming/tests.rs`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:64b6df614de22cd8c03934b1e521a85c22f7540e996ddc909ca3d3d30b21d7d2 -->
+
+  blocked: Blood already implements this rule as `is_meaningless`; its Rust-derived boundary tests pass. The requested direct Rust-versus-Blood parity check remains unrun because this migration's instructions exclude Rust builds.
+
+<!-- /coderabbit-ai-generated:v1 -->
+- [!] **E5.32** `crates/edm-core/src/naming.rs` lines 116-229 → `blood/edm-core/files/naming.blood`. Write: `title_name_in_rust`. Name already in Blood, compare: `choose`, `last_path_segment`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `empty_title_gives_none` in `crates/edm-core/src/naming/tests.rs`, `header_name_beats_everything` in `crates/edm-core/src/naming/tests.rs`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:f2f2647228fa171d65294d7a42571d259184833e231a09b02369697a261c9801 -->
+
+  blocked: Blood already implements these rules as `title_name`, `choose` and `last_path_segment`; Rust-derived boundary tests pass. Direct Rust-versus-Blood parity remains unrun because this migration's instructions exclude Rust builds.
+
+<!-- /coderabbit-ai-generated:v1 -->
+- [!] **E5.33** `crates/edm-core/src/network_allowance.rs` lines 1-47 → `blood/edm-core/files/network_allowance.blood`. Write: `set_allowance`. Name already in Blood, compare: `count`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `writes_to_one_file_at_once_all_succeed` in `crates/edm-core/src/tests.rs`, `a_network_whose_allowance_is_spent_takes_no_connections_until_its_period_ends` in `crates/edm-core/src/network_allowance/tests.rs`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1b278c5abc18a0d68ea7aec1764d9c7923fbc0cd9a2243bc7f607dad57d9fadf -->
+
+  blocked: `blood/edm-core/queue/network_allowance.blood` now has independently tested per-network meters. The engine still needs to own them and apply their waits when multi-network routing is implemented; direct Rust parity is also unrun.
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d2d7c1ef2898bef6250ba755676ca3cf75a5534e6ccbeaba0ed5cd657b815141 -->
+
+- [ ] **E5.34** **Needs K1, K2.** `crates/edm-core/src/pagemedia.rs` lines 1-90 → `blood/edm-core/files/pagemedia.blood`. Write: `card_at`, `download_from`. Name already in Blood, compare: `asked`. Uses: network. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `a_browsers_name_told_too_many_requests_is_asked_again_by_dms_own_once` in `crates/edm-core/tests/browser_agent_limited.rs`, `a_folder_name_cannot_escape_the_download_folder` in `crates/edm-core/src/category/tests.rs`.
+
+<!-- /coderabbit-ai-generated:v1 -->
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:1542e91007c9cf9f4e6b580eef28704099fa638879e34642326db9b4ca8cd8c6 -->
+
+- [!] **E5.35** `crates/edm-core/src/paths.rs` lines 1-46 → `blood/edm-engine/edm/engine/engine_home.blood`. Write: `adopt_old_home`. Uses: files. Tests: `the_home_an_app_from_before_the_rename_kept_is_moved_into_place` in `crates/edm-core/src/paths.rs`, `a_home_already_there_is_kept_and_the_old_one_left_alone` in `crates/edm-core/src/paths.rs`. Blood helper and fixture tests are in place. Startup use waits on Phase 7.3: back up a copy and use the same lock as Rust.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - [ ] **E5.36** `crates/edm-core/src/paths.rs` lines 47-195 → `blood/edm-core/files/paths.blood`. Write: `drop_old_caches`. Uses: files. Tests: `the_caches_nothing_reads_any_more_go_and_a_persons_file_stays` in `crates/edm-core/src/paths.rs`.
 - [ ] **E5.37** `crates/edm-core/src/paths.rs` lines 196-221 → `blood/edm-core/files/paths.blood`. Name already in Blood, compare: `journal`, `secrets`, `quota`, `recheck_at`, `unreadable`. Tests: `the_queue_companions_sit_beside_the_queue_file_under_their_old_names` in `crates/edm-core/src/paths.rs`, `the_queue_and_its_secrets_stay_bare_lists_and_read_back_the_same_rows` in `crates/edm-core/src/queue/journal/tests.rs`, `a_file_of_secrets_that_cannot_be_read_is_kept_aside_not_deleted_by_the_next_save` in `crates/edm-core/tests/queue.rs`.
 - [ ] **E5.38** `crates/edm-core/src/plan.rs` lines 1-117 → `blood/edm-core/transfer/plan.blood`. Name already in Blood, compare: `span`, `cursor`, `finished`, `slices_for`, `plan`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `an_honest_host_is_shown_as_written` in `crates/edm-core/src/lookalike.rs`, `covers_every_byte_when_the_size_does_not_divide_evenly` in `crates/edm-core/src/plan/tests.rs`.
 - [ ] **E5.39** `crates/edm-core/src/plan.rs` lines 118-230 → `blood/edm-core/transfer/plan.blood`. Write: `plan_in_rust`, `covers_exactly`. Name already in Blood, compare: `range_end`, `ranges`. Tests: `a_span_that_differs_is_described_for_the_trace` in `crates/edm-core/src/download/assemble/seams.rs`, `a_file_is_cut_into_whole_ranges_with_no_gap_or_overlap` in `crates/edm-core/src/download/dash/tests.rs`, `a_sound_from_a_server_that_ignores_ranges_is_refused` in `crates/edm-core/src/download/dash/tests.rs`.
 - [ ] **E5.40** `crates/edm-core/src/plan.rs` lines 231-331 → `blood/edm-core/transfer/plan.blood`. Write: `plan_ensures`, `pieces_ensures`. Name already in Blood, compare: `pieces`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `a_template_numbers_its_pieces_and_leads_with_the_init` in `crates/edm-core/src/dash/tests.rs`, `time_templates_and_the_main_sound_over_a_louder_commentary` in `crates/edm-core/src/dash/tests.rs`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:83b66e55fbe7bec0ad417a72bea27d2b0e1f747eafb46177415ec38efbbd0824 -->
+
 - [ ] **E5.41** `crates/edm-core/src/plan.rs` lines 332-443 → `blood/edm-core/transfer/plan.blood`. Write: `pieces_in_rust`, `record_path`, `record`, `recorded`. Uses: files. Tests: `a_recorded_plan_reads_back_as_it_was_written` in `crates/edm-core/src/plan/tests.rs`, `a_plan_that_does_not_cover_its_file_once_is_not_read` in `crates/edm-core/src/plan/tests.rs`, `a_live_recording_paused_before_anything_arrives_says_it_has_nothing` in `crates/edm-core/tests/hls_cover.rs`.
+
+  Partial: the Blood downloader already reads `plan.json` in `edm.net.parts`. Its reader now rejects oversized range tuples and non-string validators, like Rust. Full recorded-plan parity remains open.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - [ ] **E5.42** `crates/edm-core/src/plan.rs` lines 444-537 → `blood/edm-core/transfer/plan.blood`. Write: `connections_for`, `verify_covers_once`, `verify_a_plan_covers_once`. Name already in Blood, compare: `covers_once`, `segments`. Tests: `the_ranges_under_a_span_are_named` in `crates/edm-core/src/download/assemble/seams.rs`, `an_encrypted_hls_pair_cut_by_byte_ranges_is_fetched_decrypted_and_joined` in `crates/edm-core/src/download/dash/tests/hls_pairs.rs`, `a_stream_is_put_into_an_mp4_from_its_segments_by_the_room_there_is` in `crates/edm-core/src/download/hls/remux_tests.rs`.
 - [ ] **E5.43** `crates/edm-core/src/plan.rs` lines 538-584 → `blood/edm-core/transfer/plan.blood`. Write: `verify_range_end`, `verify_equal_shares_fit`, `ranges_tile`, `verify_ranges_up_to_four`, `verify_ranges_eight`. No Rust test found: write one from what the code says.
 - [ ] **E5.44** `crates/edm-core/src/plan.rs` lines 585-659 → `blood/edm-core/transfer/plan.blood`. Write: `verify_segment_span`, `verify_segment_cursor`, `verify_segment_finished`, `verify_slices_for`, `verify_plan`. No Rust test found: write one from what the code says.
@@ -2208,6 +2256,13 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [ ] **E5.57** `crates/edm-core/src/progress.rs` lines 144-164 → `blood/edm-core/transfer/progress.blood`. Name already in Blood, compare: `eta`. No Rust test found: write one from what the code says.
 - [ ] **E5.58** `crates/edm-core/src/quota.rs` lines 1-95 → `blood/edm-core/queue/quota.blood`. Write: `allowance`. Name already in Blood, compare: `set`, `roll`, `add`, `spent`. Tests: `what_is_used_survives_a_restart` in `crates/edm-core/src/quota.rs`, `a_period_begun_in_the_future_is_stale_and_a_corrupt_one_is_harmless` in `crates/edm-core/src/quota.rs`, `a_small_step_back_of_the_clock_keeps_the_period` in `crates/edm-core/src/quota.rs`.
 - [ ] **E5.59** `crates/edm-core/src/quota.rs` lines 96-139 → `blood/edm-core/queue/quota.blood`. Name already in Blood, compare: `used`, `kept`, `restore`. Tests: `what_is_used_survives_a_restart` in `crates/edm-core/src/quota.rs`, `a_period_begun_in_the_future_is_stale_and_a_corrupt_one_is_harmless` in `crates/edm-core/src/quota.rs`, `no_allowance_is_no_cap` in `crates/edm-core/src/quota.rs`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:a7ff76f2765bb56ffd6468ac57472cf9344b703bfecab60068abe897f38104a2 -->
+
+  Partial: `restore` now splits saved values on Rust's Unicode whitespace. The other parity cases and direct comparison remain to be checked.
+
+<!-- /coderabbit-ai-generated:v1 -->
 - [ ] **E5.60** `crates/edm-core/src/retry.rs` lines 1-120 → `blood/edm-core/transfer/retry.blood`. Part 1 of 2 of a long piece: if it cuts a type or a function in two, go on to its end and begin the next part there. Write: `backoff_in_rust`, `run_making_progress`, `run_making_progress_telling`. Name already in Blood, compare: `backoff`, `run`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `a_cancel_is_not_waited_out` in `crates/edm-core/src/retry/tests.rs`, `quick_attempts_spend_the_tries_no_faster_than_backoff_did` in `crates/edm-core/src/retry/tests.rs`.
 - [ ] **E5.61** `crates/edm-core/src/retry.rs` lines 121-164 → `blood/edm-core/transfer/retry.blood`. Part 2 of 2 of a long piece: if it cuts a type or a function in two, go on to its end and begin the next part there. Write: `backoff_in_rust`, `run_making_progress`, `run_making_progress_telling`. Name already in Blood, compare: `backoff`, `run`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `a_cancel_is_not_waited_out` in `crates/edm-core/src/retry/tests.rs`, `quick_attempts_spend_the_tries_no_faster_than_backoff_did` in `crates/edm-core/src/retry/tests.rs`.
 - [ ] **E5.62** `crates/edm-core/src/retry.rs` lines 165-297 → `blood/edm-core/transfer/retry.blood`. Write: `run_making_progress_unless`. Uses: clock. Tests: `waits` in `crates/edm-core/src/retry/tests.rs`.
@@ -2217,6 +2272,19 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
 - [ ] **E5.66** `crates/edm-core/src/retry.rs` lines 524-635 → `blood/edm-core/transfer/retry.blood`. Write: `next_lane`, `run_up_to`, `run_up_to_telling`, `wait`. Name already in Blood, compare: `pause`. Uses: clock. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `a_turn_waits_for_one_given_back` in `crates/edm-core/src/heavy.rs`, `only_a_cancel_stops_the_work` in `crates/edm-core/src/heavy.rs`.
 - [ ] **E5.67** `crates/edm-core/src/retry.rs` lines 636-662 → `blood/edm-core/transfer/retry.blood`. Write: `verify_backoff`, `verify_quick_nap`. No Rust test found: write one from what the code says.
 - [ ] **E5.68** `crates/edm-core/src/saved.rs` lines 1-83 → `blood/edm-core/queue/saved.blood`. Write: `is_object_in_rust`, `rows_from_slice`. Name already in Blood, compare: `is_object`, `format_of`. Tests: `a_list_reads_back_in_either_shape` in `crates/edm-core/src/saved.rs`, `an_object_is_written_with_its_number_among_its_fields` in `crates/edm-core/src/saved.rs`, `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d57a1a388b18f2415abb52e5026be3b8ae1a6caa7e79e78922584259747c28ea -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5a45583e26a0348d9f20649da3f4fabe60830948906be1c286d46d5b0e943c10 -->
+
+  Blood now reads the format number and both saved-list shapes via `rows_from_slice`. The engine uses it without changing validation of individual rows. The Rust parity harness remains outstanding.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
 - [ ] **E5.69** `crates/edm-core/src/schedule.rs` lines 1-120 → `blood/edm-core/queue/schedule.blood`. Write: `weekday_now`, `date_now`, `now_local`. Name already in Blood, compare: `is_time`, `minutes`. Tests: `fraction_does_not_run_past_the_end` in `crates/edm-core/src/progress/tests.rs`, `quick_attempts_spend_the_tries_no_faster_than_backoff_did` in `crates/edm-core/src/retry/tests.rs`, `waiting_grows_with_each_attempt_and_stops_growing` in `crates/edm-core/src/retry/tests.rs`.
 - [ ] **E5.70** `crates/edm-core/src/schedule.rs` lines 121-198 → `blood/edm-core/queue/schedule.blood`. Write: `minutes_in_rust`. Name already in Blood, compare: `open`, `open_at`, `once_span`, `since_day_one`. Tests: `blood_answers_as_rust_does` in `crates/edm-core/src/blood_parity.rs`, `asking_the_clock_agrees_with_asking_directly` in `crates/edm-core/src/schedule/tests.rs`, `a_schedule_of_anything_answers` in `crates/edm-core/tests/fuzz.rs`.
 - [ ] **E5.71** `crates/edm-core/src/schedule.rs` lines 199-280 → `blood/edm-core/queue/schedule.blood`. Name already in Blood, compare: `open_now`, `once_over`, `minutes_until_next_start`. Tests: `a_once_only_date_that_is_not_a_date_falls_back_to_the_weekly_window` in `crates/edm-core/src/schedule/tests.rs`, `a_once_only_start_wakes_the_computer_on_its_date_alone` in `crates/edm-core/src/schedule/tests.rs`, `the_next_start_is_the_window_or_a_queue_whichever_comes_first` in `crates/edm-core/src/schedule/tests.rs`.

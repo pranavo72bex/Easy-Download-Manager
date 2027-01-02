@@ -29,14 +29,13 @@ priv fn is_row(row: std.json.Value) -> bool {
         .None => false
     }
     let going = match row.get_view("progress") { .Some(p) => p.is_object(), .None => false }
-    known && going && row_id(row) is .Some && row_word(row, "url") != ""
+    let url = row.get_view("url") ?? return false
+    known && going && row_id(row) is .Some && url.as_str() is .Some
 }
 
 /// The rows of a list's text: the bare list, or the `rows` of an object an early build wrote.
 priv fn rows_of(text: str) -> Option<Vec<std.json.Value>> {
-    let read = std.json.Value.parse(text) ?? return .None
-    let list = if read.is_object() { read.get_view("rows")?.to_owned() } else { move read }
-    if !list.is_array() { return .None }
+    let list = edm.core.saved.rows_from_slice(std.bytes.of_str(text))?
     let rows = Vec.new<std.json.Value>()
     for i in 0..list.len() {
         let row = list.at_view(i)?
@@ -51,17 +50,43 @@ priv fn place_of(rows: Vec<std.json.Value>, id: u64) -> Option<u64> {
     .None
 }
 
+/// A journal header must have the same shape as the released app's Header.
+priv fn journal_over(line: str, base: str) -> bool {
+    let header = std.json.Value.parse(line) ?? return false
+    if header is .Object { keys, values } {
+        let found_base = false
+        let found_format = false
+        for i in 0..keys.len() {
+            if keys[i] == "base" {
+                if found_base { return false }
+                let name = values[i].as_str() ?? return false
+                if name != base { return false }
+                found_base = true
+            } else if keys[i] == "format" {
+                if found_format { return false }
+                found_format = true
+                let n = values[i].as_u64() ?? return false
+                if n > 4294967295u64 { return false }
+            }
+        }
+        return found_base
+    }
+    false
+}
+
 /// `rows`, read from a file whose base is `base`, after the journal's changes. A journal over
 /// another file changes nothing; a line that cannot be read ends it there.
 pub fn replayed(move rows: Vec<std.json.Value>, base: str, journal: str) -> Vec<std.json.Value> {
     let lines = journal.split("\n")
-    if lines.is_empty() || word_of(lines[0], "base", "") != base { return rows }
+    if lines.is_empty() || !journal_over(lines[0], base) { return rows }
     // Where each id stands; the rows gone leave their place empty until the end.
     let at = Map.new<u64, u64>()
     let gone = Vec.new<bool>()
     for i in 0..rows.len() { at.insert(row_id(rows[i]) ?? 0u64, i); gone.push(false) }
     for n in 1..lines.len() {
         let change = std.json.Value.parse(lines[n]) ?? break
+        // Rust's externally tagged Change accepts exactly one variant key.
+        if change is .Object { keys, .. } { if keys.len() != 1 { break } } else { break }
         if change.get_view("row") is .Some(row) {
             if !is_row(row) { break }
             let id = row_id(row) ?? break
@@ -83,7 +108,7 @@ pub fn replayed(move rows: Vec<std.json.Value>, base: str, journal: str) -> Vec<
 
 /// The list in EDM's home. Nothing is written or moved: one that cannot be read is said.
 pub fn read_list(home: str) -> Listed needs { std.sys.Fs } {
-    let path = std.path.join(home, "queue.json")
+    let path = std.path.join(home, edm.core.paths.QUEUE)
     let unread = Listed { rows: Vec.new<std.json.Value>(), problem: "the saved queue could not be read" }
     let there = std.sys.Fs.exists(path) ?? return unread
     if !there { return Listed { rows: Vec.new<std.json.Value>() } }
@@ -91,7 +116,7 @@ pub fn read_list(home: str) -> Listed needs { std.sys.Fs } {
     let text = std.text.from_utf8_slice(bytes) ?? return unread
     // The mark some editors put before UTF-8 is not JSON.
     let rows = rows_of(if text.starts_with("\u{feff}") { text[3..].clone() } else { text.clone() }) ?? return unread
-    let journal = std.sys.Fs.read_text(std.path.join(home, "queue.journal")) ?? ""
+    let journal = std.sys.Fs.read_text(edm.core.paths.journal(path)) ?? ""
     Listed { rows: replayed(move rows, edm.core.queue.base_of(bytes), journal) }
 }
 
@@ -119,8 +144,15 @@ priv fn write_whole(home: str, name: str, text: str) needs { std.sys.Fs } fails 
 // shortcut: the whole list at every change, use the journal once downloads change rows often (stage 5).
 pub fn save_list(home: str, rows: Vec<std.json.Value>) needs { std.sys.Fs } fails { std.sys.IoError, std.json.Bad } {
     let text = list_text(rows)
-    write_whole(home, "queue.json", if rows.len() <= 500u64 { std.json.format_pretty(text)? } else { text })?
-    std.sys.Fs.remove_tree(std.path.join(home, "queue.journal"))?
+    write_whole(home, edm.core.paths.QUEUE, if rows.len() <= 500u64 { std.json.format_pretty(text)? } else { text })?
+    let journal = edm.core.paths.journal(std.path.join(home, edm.core.paths.QUEUE))
+    try {
+        // Blood's remove also accepts empty directories; the released app only unlinks files.
+        if std.sys.Fs.stat(journal)?.kind == std.sys.FileKind.Dir {
+            fail std.sys.IoError { kind: .IsDir, path: journal.clone() }
+        }
+        std.sys.Fs.remove(journal)?
+    } catch { e => if e.kind != .NotFound { fail e } }
 }
 
 /// Takes the logins and cookies of the rows `ids` out of `secrets.json`. Fails where the file is sealed or

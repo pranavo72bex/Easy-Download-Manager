@@ -71,6 +71,41 @@ test "a journal over another file is passed over" {
     }
 }
 
+test "a journal with an invalid header is passed over" {
+    let b = base(six())
+    for header in [
+        "{\"base\":\"$b\",\"format\":\"1\"}",
+        "{\"base\":\"$b\",\"format\":-1}",
+        "{\"base\":\"$b\",\"format\":4294967296}",
+        "{\"base\":\"$b\",\"base\":\"$b\"}",
+        "{\"base\":\"$b\",\"format\":1,\"format\":1}",
+    ] {
+        provide { std.sys.MemFs } {
+            home(six(), "$header\n{\"gone\":1}\n")?
+            assert ids(edm.engine.read_list("/home").rows) == "1 2 3 4 5 6 "
+        }
+    }
+}
+
+test "an older or newer valid journal header is read" {
+    let b = base(six())
+    for header in ["{\"base\":\"$b\"}", "{\"base\":\"$b\",\"format\":4294967295,\"other\":true}"] {
+        provide { std.sys.MemFs } {
+            home(six(), "$header\n{\"gone\":1}\n")?
+            assert ids(edm.engine.read_list("/home").rows) == "2 3 4 5 6 "
+        }
+    }
+}
+
+test "a journal entry with more than one key ends replay" {
+    let header = "{\"base\":\"${base(six())}\",\"format\":1}"
+    let journal = "$header\n{\"gone\":1}\n{\"gone\":2,\"other\":true}\n{\"gone\":3}\n"
+    provide { std.sys.MemFs } {
+        home(six(), journal)?
+        assert ids(edm.engine.read_list("/home").rows) == "2 3 4 5 6 "
+    }
+}
+
 test "a list that cannot be read is said and left alone" {
     for broken in ["[{\"id\":1", "[{\"id\":1}]", "7", "[${row(1u64, kind("sleeping"))}]"] {
         provide { std.sys.MemFs } {
@@ -79,6 +114,15 @@ test "a list that cannot be read is said and left alone" {
             assert got.rows.is_empty() && got.problem != ""
             assert std.sys.Fs.read_text("/home/queue.json")? == broken
         }
+    }
+}
+
+test "an empty URL is still a readable string" {
+    let one = row(1u64, kind("queued")).replace("https://e.com/1.zip", "")
+    provide { std.sys.MemFs } {
+        home("[$one]", "")?
+        let got = edm.engine.read_list("/home")
+        assert got.problem == "" && ids(got.rows) == "1 "
     }
 }
 
@@ -101,6 +145,20 @@ test "a list saved and read again is the same, and its journal is gone" {
             assert std.sys.Fs.read_text("/home/queue.json")?.contains("1.50")
             assert !std.sys.Fs.exists("/home/queue.journal")?
         }
+    }
+}
+
+test "saving the queue leaves a directory at the journal path untouched" {
+    provide { std.sys.MemFs } {
+        std.sys.Fs.make_dir_all("/home/queue.journal")?
+        let empty: Option<()> = try edm.engine.save_list("/home", [])
+        assert empty.is_none()
+        assert std.sys.Fs.stat("/home/queue.journal")?.kind == std.sys.FileKind.Dir
+        std.sys.Fs.write("/home/queue.journal/keep", std.bytes.of_str("keep"))?
+        let saved: Option<()> = try edm.engine.save_list("/home", [])
+        assert saved.is_none()
+        assert std.sys.Fs.read_text("/home/queue.journal/keep")? == "keep"
+        assert std.sys.Fs.read_text("/home/queue.json")? == "[]"
     }
 }
 

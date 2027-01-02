@@ -36,6 +36,26 @@ test "what is used survives a restart" {
     assert edm.core.quota.Meter.used(again) == 0
 }
 
+test "restoring a quota splits Rust whitespace between its values" {
+    for text in ["1000000\t1000", "1000000\n1000", "\u{00a0}1000000\u{2003}1000 extra"] {
+        let meter = edm.core.quota.Meter.new()
+        edm.core.quota.Meter.set(mut meter, edm.core.quota.Allowance { bytes: 1000, period_ms: 3600000 })
+        edm.core.quota.Meter.restore(mut meter, text)
+        assert meter.began_ms == Option.Some(1000000u64)
+        assert meter.used == 1000u64
+        assert edm.core.quota.Meter.spent(mut meter, 1000000u64) == Option.Some(3600000u64)
+    }
+}
+
+test "restoring malformed usage leaves the previous meter alone" {
+    let meter = edm.core.quota.Meter.new()
+    edm.core.quota.Meter.set(mut meter, edm.core.quota.Allowance { bytes: 1000, period_ms: 3600000 })
+    edm.core.quota.Meter.add(mut meter, 600, 1000000)
+    edm.core.quota.Meter.restore(mut meter, "1000000\tbad")
+    assert meter.began_ms == Option.Some(1000000u64)
+    assert meter.used == 600u64
+}
+
 test "a small step back of the clock keeps the period" {
     let now: u64 = 1_000_000
     let meter = edm.core.quota.Meter.new()

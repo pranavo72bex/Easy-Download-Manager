@@ -84,7 +84,67 @@ files. It does not:
   `Sheet::Properties` now carries the download id, per-window state is stashed and
   restored so typed text is not lost, and each window renders its own state. Checks pass.
 
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:5fe0fe5e4dd7966acad6a974df14d84ec14f53a65bf2d16e6d14397366a43fdc -->
+
 ## Changes since 2026-12-15
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:fdd172687bf42d5e3a690774843d013a5f0c823a5ed1b2dd8bedcf7f05d1752e -->
+
+- The Blood queue reads both saved list formats through the shared decoder and rejects ambiguous wrappers. Saving a queue leaves directories named `queue.journal` untouched.
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8d01bd7068c3aa04f4e34de61348c3d5cfda0c7915b5874422d0124e61a9df74 -->
+
+- The Blood downloader rejects malformed saved range plans with extra values in a range or an invalid validator field.
+- 2027-01-02: Blood can move a legacy data folder into place. The helper leaves an existing destination alone and falls back to the legacy path if the rename fails. Startup will keep requiring an explicit data folder until Phase 7.3’s backup and shared lock are in place.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:0185dc18c5bc849a89e9e32c28f57f8bf5cf1f0ee0be2691f0348242df7fe513 -->
+
+- Blood restores download-limit usage from saved values separated by tabs, newlines or Unicode whitespace, as the Rust reader does. Invalid usage values leave the existing meter unchanged.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:8bd97c6e003f6ce9fac62941fd9253a980ad9f96beb619c16e7cd1af195969c6 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:d4e17521b2abe7135b922b42c38214180467627b638d6a1cf7e00044fbd78a66 -->
+
+- Blood's queue reader accepts an empty URL string, as Rust does, while retaining support for the partial rows already read by Blood.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:2118db07b15a7529f9ebe31d9da478e8db044054c7ea9cd1e0d6e056dd9cda4c -->
+
+- Blood's queue journal reader rejects malformed headers and stops at entries with multiple variant keys, as the Rust reader does. Earlier valid entries remain applied.
+
+<!-- /coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated:v1 -->
+
+<!-- coderabbit-ai-generated-section:v1:7545a581865483ab2bd2a496bbe98ff1c42003cba4706b19e5e3ce7a3d9dcf57 -->
+
+- Blood's saved-file format reader follows Rust when it recognizes ASCII whitespace and reads format numbers: invalid JSON, duplicate format fields and non-integer numbers return format 0. Escaped JSON keys are read correctly.
+
+<!-- /coderabbit-ai-generated:v1 -->
 
 - 2026-12-15: docs/gaps.md cleared; old snapshot docs deleted (decisions, feature-status,
   parity, scorecard, feature-matrix, audits, reference-behavior, windows-checklist, the GPUI

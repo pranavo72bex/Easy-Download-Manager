@@ -119,11 +119,16 @@ pub fn write_plan(parts_dir: str, ranges: std.Vec<Range>, version: str) needs { 
 // is there that reads and holds every byte once.
 pub fn read_plan(parts_dir: str) -> Option<(std.Vec<Range>, str)> needs { std.sys.Fs } {
     let plan = std.json.Value.parse(std.sys.Fs.read_text(plan_path(parts_dir)) ?? return .None) ?? return .None
+    let version = match plan.get_view("validator") {
+        .Some(v) => if v.is_null() { "" } else { v.as_str()? },
+        .None => "",
+    }
     let said = plan.get_view("ranges")?
     let out = Vec.new<Range>()
     let pairs = Vec.new<(u64, u64)>()
     for i in 0..said.len() {
         let pair = said.at_view(i)?
+        if !pair.is_array() || pair.len() != 2u64 { return .None }
         let (start, end) = (pair.at_view(0)?.as_u64()?, pair.at_view(1)?.as_u64()?)
         if end < start || end == 18446744073709551615 { return .None }
         let held: u64 = match try std.sys.Fs.stat(edm.net.range.range_path(parts_dir, i)) { .Ok(s) => s.len, .Err(_) => 0 }
@@ -132,7 +137,6 @@ pub fn read_plan(parts_dir: str) -> Option<(std.Vec<Range>, str)> needs { std.sy
     }
     pairs.sort()
     if !edm.core.plan_record.covers_once(pairs, .Some(plan.get_view("size")?.as_u64()?)) { return .None }
-    let version = match plan.get_view("validator") { .Some(v) => v.as_str() ?? "", .None => "" }
     .Some((out, version))
 }
 
