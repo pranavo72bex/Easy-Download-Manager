@@ -31,8 +31,22 @@ pub fn State.is_chosen(s: State, id: u64) -> bool { place_in(s.chosen, .Some(id)
 /// Works out the rows shown again from every download and keeps the answer.
 pub fn State.reshow(mut s: State) {
     s.shown.clear()
-    for e in s.downloads { if s.shows(e) { s.shown.push(e.id) } }
+    s.at = Map.new<u64, u64>()
+    let ix = 0u64
+    for e in s.downloads {
+        s.at.insert(e.id, ix)
+        if s.shows(e) { s.shown.push(e.id) }
+        ix += 1u64
+    }
     s.shown_made = true
+}
+
+/// The download with `id`; none when no download has it.
+pub fn State.entry_of(s: State, id: u64) -> Option<Entry> {
+    let at: Option<u64> = s.at.lookup(id)
+    if at is .Some(ix) { if ix < s.downloads.len() { return .Some(s.downloads[ix].clone()) } }
+    for e in s.downloads { if e.id == id { return .Some(e.clone()) } }
+    .None
 }
 
 /// The rows shown, in the list's order. The answer is kept in `shown` and made again only

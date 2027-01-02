@@ -271,6 +271,8 @@ pub struct State {
     shown: Vec<u64> = Vec.new<u64>()
     /// `shown` was worked out for the downloads and the place and search text held now.
     shown_made: bool = false
+    /// Where each download is in `downloads`, by id; filled by `reshow`.
+    at: Map<u64, u64> = Map.new<u64, u64>()
     pending: Vec<PendingOrder> = Vec.new<PendingOrder>()
     /// "1.4 MB/s", all running downloads together.
     rate: str = ""

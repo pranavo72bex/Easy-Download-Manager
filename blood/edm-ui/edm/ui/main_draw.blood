@@ -340,12 +340,11 @@ priv fn table(mut v: ui.View<Msg>, s: State, p: edm.ui.palette.Palette, room: f3
     let view = s.list_view(v.vp().w, v.vp().h)
     let rows = s.rows_drawn(view, row)
     v.list("rows", ui.Box { h: .Fill, pad: ui.Insets { left: 4.0, right: 4.0, top: 1.0 } }, rows) { mut v =>
-        let at = 0u64
-        for e in s.downloads {
-            if !s.shows(e) { continue }
-            let ix = at
-            at += 1u64
-            if ix < rows.first || ix >= rows.end { continue }
+        let ids = s.shown_rows()
+        let stop = std.num.min(rows.end, ids.len())
+        for ix in rows.first..stop {
+            let id = ids[ix]
+            let .Some(e) = s.entry_of(id) else { continue }
             v.col("slot-${e.id}", ui.Box { h: .Fixed(row) }) { mut v =>
                 let chosen = s.is_chosen(e.id)
                 let bg = if chosen { p.chosen } else if ix % 2u64 == 1u64 { p.alternate } else { p.body }
