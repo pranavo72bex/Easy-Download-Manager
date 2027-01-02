@@ -2116,7 +2116,8 @@ How many: R0 5, B2 3, B3 3, A8 3, A12 5, A13 5, D3 3, D2 6, D4 6, D5 4, D6 3, C4
   blocked: code migration step; move Rust file to blood/ per step guidelines
 - [!] **E4.13** `crates/edm-shell/src/shell/args.rs` lines 167-287 → `blood/edm-core/shell/shell_args.blood`. Write: `orders`. Tests: `a_relative_save_folder_is_the_callers_and_never_kept_relative` in `crates/edm-shell/src/shell/tests.rs`, `only_links_are_taken_from_the_command_line` in `crates/edm-shell/src/shell/tests.rs`, `a_torrent_on_this_computer_is_taken_by_path_or_file_address` in `crates/edm-shell/src/shell/tests.rs`.
   blocked: code migration step; move Rust file to blood/ per step guidelines
-- [ ] **E4.14** `crates/edm-shell/src/shell/args.rs` lines 288-343 → `blood/edm-core/shell/shell_args.blood`. Write: `switches_after`, `full_folder`, `unrecognised`. Tests: `a_mistyped_command_is_found_and_real_arguments_are_not` in `crates/edm-shell/src/shell/tests.rs`, `new_download_is_read_and_left_for_the_window_that_opens_add_url` in `crates/edm-shell/src/shell/tests.rs`, `quiet_asks_nothing_for_the_links_after_it` in `crates/edm-shell/src/shell/tests.rs`.
+- [!] **E4.14** `crates/edm-shell/src/shell/args.rs` lines 288-343 → `blood/edm-core/shell/shell_args.blood`. Write: `switches_after`, `full_folder`, `unrecognised`. Tests: `a_mistyped_command_is_found_and_real_arguments_are_not` in `crates/edm-shell/src/shell/tests.rs`, `new_download_is_read_and_left_for_the_window_that_opens_add_url` in `crates/edm-shell/src/shell/tests.rs`, `quiet_asks_nothing_for_the_links_after_it` in `crates/edm-shell/src/shell/tests.rs`.
+  blocked: code migration step; move Rust file to blood/ per step guidelines
 
 #### Steps of E5. The engine's rules
 
