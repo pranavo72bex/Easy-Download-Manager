@@ -32,7 +32,7 @@ impl gpui::Render for TallBody {
         window: &mut gpui::Window,
         cx: &mut gpui::Context<Self>,
     ) -> impl gpui::IntoElement {
-        let theme = crate::window::theme::Theme::of(window.appearance(), Look::System);
+        let theme = crate::window::theme::Theme::of(window.appearance(), crate::window::theme::Look::System);
         self.screen.begin_in(window);
         crate::window::screen::Screens::register(
             window.window_handle(),

@@ -390,7 +390,7 @@ mod tests {
             "filename": "f",
         }))
         .unwrap();
-        let theme = Theme::of(gpui::WindowAppearance::Light, Look::Light);
+        let theme = Theme::of(gpui::WindowAppearance::Light, crate::window::theme::Look::Light);
         SLICES.with(|s| s.borrow_mut().insert(row.id, vec![slice(0, 9, 5)]));
         assert!(slices_bar(&row, theme).is_none());
         SLICES.with(|s| {

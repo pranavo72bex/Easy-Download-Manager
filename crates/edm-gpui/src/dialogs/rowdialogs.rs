@@ -181,7 +181,7 @@ impl UpdateLink {
 
 impl Render for UpdateLink {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance(), Look::System);
+        let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let root = crate::widgets::native::dialog(
@@ -351,7 +351,7 @@ impl MoveToQueue {
 
 impl Render for MoveToQueue {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance(), Look::System);
+        let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let typing = !self.new.read(cx).value().trim().is_empty();
@@ -498,7 +498,7 @@ impl MoveRenameDialog {
 
 impl Render for MoveRenameDialog {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance(), Look::System);
+        let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let one = self.ids.len() == 1;

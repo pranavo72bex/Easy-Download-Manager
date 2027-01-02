@@ -368,7 +368,7 @@ fn input(
     masked: bool,
     value: impl FnOnce(&Options) -> String,
 ) -> AnyElement {
-    let theme = Theme::of(window.appearance(), Look::System);
+    let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
     let field = o.field(key, value, masked, window, cx);
     let not_a_number = o.not_numbers.contains(key);
     let screen = o.screen.clone();

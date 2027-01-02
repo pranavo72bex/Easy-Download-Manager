@@ -98,7 +98,7 @@ impl Complete {
 
 impl Render for Complete {
     fn render(&mut self, window: &mut Window, cx: &mut Context<Self>) -> impl IntoElement {
-        let theme = Theme::of(window.appearance(), Look::System);
+        let theme = Theme::of(window.appearance(), crate::window::theme::Look::System);
         self.screen.begin_in(window);
         let screen = self.screen.clone();
         let Some(view) = self.view.upgrade() else {
